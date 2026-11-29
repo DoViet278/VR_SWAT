@@ -72,7 +72,7 @@ public struct MirrorReport
 /// - Mỗi bước có timeout (không tính lúc đồng đội đang giao chiến / canh nghi phạm).
 /// - NPC địch đầu hàng: giao canh cho đồng đội gần nhất trong 10 m; bị còng / chết thì xóa.
 ///
-/// Menu lệnh VR: TeammateCommandMenu (tự thêm nếu scene chưa có). API: Issue(cmd, door, flashFirst) và CanIssue(...).
+/// Menu lệnh VR: VRSwat.Squad.SquadCommandMenuInput trên XR Origin (giữ X / A). API: Issue(cmd, door, flashFirst) và CanIssue(...).
 /// Phím test: 1 Stack up, 2 Open and clear, 3 Breach and clear, 4 Fall in, 5 Open door, 6 Pick lock, 7 Throw flash,
 /// G bật/tắt flash (cửa = cửa gần người chơi nhất có điểm stack, người chơi đứng đúng phía stack).
 /// </summary>
@@ -120,10 +120,8 @@ public class SquadController : MonoBehaviour
     [Tooltip("Không có TeammateRoomCorners.roomVolume: đếm người trong khoảng này phía bên kia cửa (m).")]
     [SerializeField] private float _mirrorRange = 8f;
 
-    [Header("Menu lệnh VR")]
-    [Tooltip("Scene chưa có TeammateCommandMenu thì tự thêm vào object này.")]
-    [SerializeField] private bool _autoAddCommandMenu = true;
-    [Tooltip("Chọn cửa trong khoảng này (m) quanh người chơi.")]
+    [Header("Chọn cửa")]
+    [Tooltip("Chọn cửa trong khoảng này (m) quanh người chơi (menu lệnh VR, phím test).")]
     [SerializeField] private float _doorRange = 6f;
 
     [Header("Test")]
@@ -241,8 +239,6 @@ public class SquadController : MonoBehaviour
     {
         if (Instance != null && Instance != this) Debug.LogWarning("[Squad] Có nhiều SquadController trong scene.", this);
         Instance = this;
-        if (_autoAddCommandMenu && FindAnyObjectByType<TeammateCommandMenu>() == null)
-            gameObject.AddComponent<TeammateCommandMenu>();
     }
 
     private void OnEnable()
@@ -633,11 +629,29 @@ public class SquadController : MonoBehaviour
 
     private IEnumerator ThrowFlash(DoorController door)
     {
+        // Người ném: ưu tiên Flasher, nhưng người đang canh nghi phạm đầu hàng / đang giao chiến không ném được
+        // (lệnh bị gác lại và WaitDone không tính giờ khi canh) -> đổi sang đồng đội rảnh tay.
+        // Đang chờ mà người ném bị kéo đi canh / giao chiến TRƯỚC khi rút bom (nghi phạm đầu hàng đúng lúc đó):
+        // chuyển lệnh cho người còn rảnh, không để cả đội đứng chờ.
         Teammate f = Flasher;
+        if (f != null && Distracted(f)) f = FreeFlasher(f) ?? f;
         if (f == null || !CanThrowFlash(f)) yield break;
-        Vector3 center = RoomCenter(door);
+        Vector3 center = FlashTarget(door);
         int id = f.GiveOrder(TeammateOrder.ThrowFlash, center, center, door);
-        yield return WaitDone(f, id);
+        float elapsed = 0f;
+        while (Pending(f, id, ref elapsed, _stepTimeout))
+        {
+            if (Distracted(f) && !ThrowerBusy(f) && FreeFlasher(f) is Teammate alt)
+            {
+                Debug.Log($"[Squad] {f.CallSign} đang canh nghi phạm, {alt.CallSign} ném flash thay.", this);
+                // Hủy lệnh ném của người cũ (canh xong không ném thêm quả thứ hai).
+                f.GiveOrder(TeammateOrder.HoldAim, f.transform.position, DoorAimPoint(door), door);
+                f = alt;
+                id = f.GiveOrder(TeammateOrder.ThrowFlash, center, center, door);
+                elapsed = 0f;
+            }
+            yield return null;
+        }
 
         // Flash của chính đội: quay mặt khỏi cửa tới khi flash nổ (giảm choáng, NPCStun tính theo hướng mặt).
         if (_flashTurnAwayMax > 0f)
@@ -655,6 +669,22 @@ public class SquadController : MonoBehaviour
             yield return new WaitForSeconds(Mathf.Min(_flashWait, 0.5f)); // quay lại cửa
         }
         else yield return new WaitForSeconds(_flashWait);
+    }
+
+    private static bool Distracted(Teammate t) => t.HasGuardTarget || t.HasEnemyTarget;
+
+    private static bool ThrowerBusy(Teammate t)
+    {
+        NPCGrenadeThrower thrower = t.GetComponentInChildren<NPCGrenadeThrower>();
+        return thrower != null && thrower.IsBusy;
+    }
+
+    /// <summary>Đồng đội khác còn sống, rảnh tay (không canh / không giao chiến) và còn flash.</summary>
+    private Teammate FreeFlasher(Teammate except)
+    {
+        foreach (Teammate m in Members())
+            if (m != null && m != except && !m.IsDead && !Distracted(m) && CanThrowFlash(m)) return m;
+        return null;
     }
 
     /// <summary>Còn quả flashbang (chưa nổ) trong range quanh point.</summary>
@@ -1133,6 +1163,24 @@ public class SquadController : MonoBehaviour
 
     /// <summary>Giữa 2 điểm clear (trên sàn): nơi ném flash.</summary>
     private static Vector3 RoomCenter(DoorController door) => (door.clearLeft.position + door.clearRight.position) * 0.5f;
+
+    /// <summary>
+    /// Điểm ném flashbang: sâu vào giữa phòng chứ không phải điểm clear sát cửa (cách khung cửa ~1 m, ném vào đó
+    /// trông như thả bom ngay ngưỡng cửa). Đo chiều sâu phòng theo hướng vào phòng bằng NavMesh.Raycast từ điểm clear
+    /// tới tường đối diện, ném tới khoảng giữa phần còn lại (thêm 0.5 - 3.5 m so với điểm clear).
+    /// </summary>
+    private static Vector3 FlashTarget(DoorController door)
+    {
+        Vector3 center = RoomCenter(door);
+        Vector3 into = Flat(center - DoorMid(door));
+        if (into.sqrMagnitude < 0.01f || !NavMesh.SamplePosition(center, out NavMeshHit start, 1f, NavMesh.AllAreas)) return center;
+        into.Normalize();
+        const float probe = 8f;
+        float depth = NavMesh.Raycast(start.position, start.position + into * probe, out NavMeshHit wall, NavMesh.AllAreas)
+            ? wall.distance : probe;
+        Vector3 target = start.position + into * Mathf.Clamp(depth * 0.5f, 0.5f, 3.5f);
+        return NavMesh.SamplePosition(target, out NavMeshHit onMesh, 1f, NavMesh.AllAreas) ? onMesh.position : target;
+    }
 
     /// <summary>Chĩa súng vào giữa cửa (ngang ngực), nhìn từ chỗ stack vào phòng.</summary>
     private static Vector3 DoorAimPoint(DoorController door) => RoomCenter(door) + Vector3.up * 1.3f;

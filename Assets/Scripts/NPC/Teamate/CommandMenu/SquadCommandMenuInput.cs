@@ -22,11 +22,26 @@ namespace VRSwat.Squad
     ///
     /// Danh sách dòng phụ thuộc vào việc người chơi có đang NHẮM VÀO CỬA hay không:
     ///
-    ///   không nhắm vào cửa : THOÁT · FALL IN · STACK UP
-    ///   đang nhắm vào cửa  : THOÁT · FALL IN · STACK UP · OPEN AND CLEAR
+    ///   không nhắm vào cửa : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR
+    ///   nhắm cửa đang đóng : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR · OPEN AND CLEAR
+    ///   nhắm cửa đang mở   : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR (xám) · CLEAR
     ///
-    /// STACK UP vẫn hiện lúc không nhắm vào cửa, vì lệnh này luôn cần một cánh cửa: không nhắm
-    /// thì script lấy cửa gần người chơi nhất (<see cref="SquadController.FindDoorNearPlayer"/>).
+    /// Mỗi dòng gọi đúng một hành vi của đội qua <see cref="SquadController.Issue"/>:
+    ///   FALL IN        → SquadCommand.FallIn: cả đội đi theo người chơi.
+    ///   MOVE TO        → SquadCommand.MoveTo: cả đội đi lần lượt tới điểm đang chỉ (chỗ tia nhắm
+    ///                    chạm vào lúc mở menu, kéo về NavMesh). Xám khi điểm đó không đi tới được.
+    ///   STACK UP       → SquadCommand.StackUp: A/B vào hai điểm stack của cửa.
+    ///   THROW FLASH    → SquadCommand.ThrowFlash: stack up, mở cửa nếu đang đóng, người ném (B)
+    ///                    ném lựu đạn choáng vào phòng, cả đội quay mặt rồi chĩa súng vào phòng —
+    ///                    không xông vào. Xám khi cửa khóa hoặc hết lựu đạn choáng.
+    ///   OPEN DOOR      → SquadCommand.OpenDoor: stack up, A mở cửa, cả đội chĩa súng vào phòng,
+    ///                    không vào. Cửa khóa thì đội báo "cửa khóa".
+    ///   OPEN AND CLEAR → SquadCommand.OpenAndClear: mở (khóa thì phá khóa) rồi clear phòng.
+    ///   CLEAR          → cũng là SquadCommand.OpenAndClear, nhưng cửa đã mở sẵn nên đội xông
+    ///                    vào luôn (như SWAT 4: cửa mở thì không còn Open door / Open and clear).
+    ///
+    /// STACK UP, THROW FLASH và OPEN DOOR vẫn hiện lúc không nhắm vào cửa, vì các lệnh này luôn cần một cánh
+    /// cửa: không nhắm thì script lấy cửa gần người chơi nhất (<see cref="SquadController.FindDoorNearPlayer"/>).
     /// Quanh đó không có cửa nào hợp lệ thì dòng xám lại chứ không mất, để người chơi biết là CÓ
     /// lệnh này.
     ///
@@ -70,12 +85,16 @@ namespace VRSwat.Squad
         {
             public readonly SquadCommand Command;
             public readonly DoorController Door;
+
+            /// <summary>Điểm chỉ cho MOVE TO, null với các lệnh khác.</summary>
+            public readonly Vector3? Point;
             public readonly bool Valid;
 
-            public CommandRow(SquadCommand command, DoorController door)
+            public CommandRow(SquadCommand command, DoorController door, Vector3? point = null)
             {
                 Command = command;
                 Door = door;
+                Point = point;
                 Valid = true;
             }
         }
@@ -147,7 +166,11 @@ namespace VRSwat.Squad
 
         [SerializeField] private string fallInLabel = "FALL IN";
         [SerializeField] private string stackUpLabel = "STACK UP";
+        [SerializeField] private string throwFlashLabel = "THROW FLASH";
         [SerializeField] private string openAndClearLabel = "OPEN AND CLEAR";
+        [SerializeField] private string openDoorLabel = "OPEN DOOR";
+        [SerializeField] private string moveToLabel = "MOVE TO";
+        [SerializeField] private string clearLabel = "CLEAR";
 
         [Tooltip("Hiện dòng tiêu đề ở đầu panel (đang nhắm vào cửa nào, cửa đó khóa hay mở).")]
         [SerializeField] private bool showHeading = true;
@@ -180,6 +203,9 @@ namespace VRSwat.Squad
         private InputAction fallbackLeft, fallbackRight;
         private XRBaseInteractor openHand;
         private DoorController openDoor;
+
+        /// <summary>Điểm chỉ cho MOVE TO, lấy lúc mở menu. null = tia không chỉ được chỗ nào đi tới được.</summary>
+        private Vector3? openPoint;
         private bool open;
         private bool openByKeyboard;
         private bool openByLeftHand;
@@ -372,7 +398,7 @@ namespace VRSwat.Squad
 
             // Xét lại một lần nữa bên trong Issue: panel mở được vài giây, cửa hoặc đội có thể
             // đã đổi trạng thái.
-            squad.Issue(row.Command, row.Door);
+            squad.Issue(row.Command, row.Door, null, null, null, row.Point);
         }
 
         private void CloseMenu(bool confirmed)
@@ -389,13 +415,15 @@ namespace VRSwat.Squad
             IsOpen = false;
             openHand = null;
             openDoor = null;
+            openPoint = null;
             lastHighlight = -1;
         }
 
         // ===== dựng danh sách dòng =====
 
         /// <summary>
-        /// Dòng THOÁT, rồi FALL IN và STACK UP, rồi OPEN AND CLEAR nếu đang nhắm vào cửa.
+        /// Dòng THOÁT, rồi FALL IN, MOVE TO, STACK UP, THROW FLASH, OPEN DOOR; đang nhắm vào cửa thì
+        /// thêm OPEN AND CLEAR (cửa đóng / khóa) hoặc CLEAR (cửa đã mở).
         /// Lệnh không ra được ngay bây giờ thì dòng vẫn hiện nhưng xám lại, để người chơi biết
         /// là CÓ lệnh đó chứ không tưởng menu bị thiếu.
         /// </summary>
@@ -415,6 +443,13 @@ namespace VRSwat.Squad
                 squad.CanIssue(SquadCommand.FallIn, null, playerPos),
                 new CommandRow(SquadCommand.FallIn, null));
 
+            // MOVE TO: điểm chỉ = chỗ tia nhắm chạm vào lúc mở menu. Không có điểm đi tới được thì xám.
+            openPoint = FindAimedPoint(hand, keyboard);
+
+            Add(moveToLabel, squadTint,
+                openPoint.HasValue && squad.CanIssue(SquadCommand.MoveTo, null, playerPos, openPoint, out _),
+                new CommandRow(SquadCommand.MoveTo, null, openPoint));
+
             // STACK UP luôn cần cửa: không nhắm vào cửa nào thì lấy cửa gần người chơi nhất.
             DoorController stackDoor = openDoor != null ? openDoor : squad.FindDoorNearPlayer();
 
@@ -422,13 +457,32 @@ namespace VRSwat.Squad
                 stackDoor != null && squad.CanIssue(SquadCommand.StackUp, stackDoor, playerPos),
                 new CommandRow(SquadCommand.StackUp, stackDoor));
 
-            // OPEN AND CLEAR chỉ hiện khi đang nhắm hẳn vào một cánh cửa.
-            if (openDoor != null)
+            // THROW FLASH cũng luôn cần cửa, lấy cửa giống STACK UP. Xám khi cửa khóa / hết lựu đạn.
+            Add(throwFlashLabel, doorTint,
+                stackDoor != null && squad.CanIssue(SquadCommand.ThrowFlash, stackDoor, playerPos),
+                new CommandRow(SquadCommand.ThrowFlash, stackDoor));
+
+            // OPEN DOOR cũng luôn hiện, lấy cửa giống STACK UP. Xám khi cửa đã mở / không có cửa gần.
+            Add(openDoorLabel, doorTint,
+                stackDoor != null && squad.CanIssue(SquadCommand.OpenDoor, stackDoor, playerPos),
+                new CommandRow(SquadCommand.OpenDoor, stackDoor));
+
+            // Các lệnh mở / xông vào chỉ hiện khi đang nhắm hẳn vào một cánh cửa.
+            if (openDoor == null)
+                return;
+
+            if (SquadController.IsOpen(openDoor))
             {
-                Add(openAndClearLabel, doorTint,
+                // Cửa đã mở (hoặc đã phá): không còn gì để mở, chỉ còn xông vào.
+                Add(clearLabel, doorTint,
                     squad.CanIssue(SquadCommand.OpenAndClear, openDoor, playerPos),
                     new CommandRow(SquadCommand.OpenAndClear, openDoor));
+                return;
             }
+
+            Add(openAndClearLabel, doorTint,
+                squad.CanIssue(SquadCommand.OpenAndClear, openDoor, playerPos),
+                new CommandRow(SquadCommand.OpenAndClear, openDoor));
         }
 
         private void Add(string label, Color tint, bool usable, CommandRow row)
@@ -470,10 +524,20 @@ namespace VRSwat.Squad
             if (!TryGetAimRay(hand, keyboard, out Ray ray))
                 return null;
 
-            if (Physics.Raycast(ray, out RaycastHit hit, aimRange, aimMask, QueryTriggerInteraction.Ignore))
+            // Xa nhất được nhận cửa. Tia trúng vật chắn thì chỉ nhận cửa nằm TRƯỚC vật đó (cộng chút
+            // dư cho bề dày khung cửa): tường đứng chắn trước cửa thì không ra lệnh xuyên được, còn
+            // cửa đang mở mà tia lọt qua khung trúng tường trong phòng thì vẫn nhận cửa đó.
+            float maxDistance = aimRange;
+
+            if (RaycastIgnoringSquad(ray, out RaycastHit hit))
             {
                 // Collider nằm ở cánh (Leaf), DoorController nằm ở gốc cửa nên phải đi ngược lên.
-                return hit.collider.GetComponentInParent<DoorController>();
+                DoorController hitDoor = hit.collider.GetComponentInParent<DoorController>();
+
+                if (hitDoor != null)
+                    return hitDoor;
+
+                maxDistance = Mathf.Min(aimRange, hit.distance + DoorwayDepth);
             }
 
             if (aimTolerance <= 0f)
@@ -493,7 +557,7 @@ namespace VRSwat.Squad
 
                 Vector3 toDoor = DoorCenter(door) - ray.origin;
 
-                if (toDoor.sqrMagnitude > aimRange * aimRange)
+                if (toDoor.sqrMagnitude > maxDistance * maxDistance)
                     continue;
 
                 float angle = Vector3.Angle(ray.direction, toDoor);
@@ -506,6 +570,84 @@ namespace VRSwat.Squad
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// Điểm chỉ cho MOVE TO: chỗ tia nhắm chạm vào (lùi lại một chút để khỏi dính vào tường), tia
+        /// bay vào khoảng không thì lấy điểm cuối tia; rồi kéo về NavMesh gần nhất. null nếu quanh đó
+        /// không có NavMesh.
+        /// </summary>
+        private Vector3? FindAimedPoint(XRBaseInteractor hand, bool keyboard)
+        {
+            if (!TryGetAimRay(hand, keyboard, out Ray ray))
+                return null;
+
+            Vector3 target = RaycastIgnoringSquad(ray, out RaycastHit hit)
+                ? hit.point - ray.direction * 0.3f
+                : ray.GetPoint(aimRange);
+
+            if (UnityEngine.AI.NavMesh.SamplePosition(target, out UnityEngine.AI.NavMeshHit nav, 2.5f, UnityEngine.AI.NavMesh.AllAreas))
+                return nav.position;
+
+            return null;
+        }
+
+        /// <summary>Tia trúng vật cách khung cửa không quá ngần này (m) thì vẫn tính là nhắm vào cửa.</summary>
+        private const float DoorwayDepth = 1.5f;
+
+        private static readonly RaycastHit[] aimHits = new RaycastHit[16];
+
+        /// <summary>
+        /// Vật chắn gần nhất trên tia, bỏ qua những thứ trong <see cref="IgnoredByAim"/>: đồng đội đứng
+        /// ở chỗ stack hay ngay khung cửa, hay khẩu súng người chơi đang cầm, không được che mất cánh
+        /// cửa người chơi đang nhắm.
+        /// </summary>
+        private bool RaycastIgnoringSquad(Ray ray, out RaycastHit nearest)
+        {
+            nearest = default;
+            int count = Physics.RaycastNonAlloc(ray, aimHits, aimRange, aimMask, QueryTriggerInteraction.Ignore);
+            float best = float.PositiveInfinity;
+
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit h = aimHits[i];
+
+                if (h.distance >= best || IgnoredByAim(h.collider))
+                    continue;
+
+                best = h.distance;
+                nearest = h;
+            }
+
+            return best < float.PositiveInfinity;
+        }
+
+        /// <summary>
+        /// Vật không được chắn tia nhắm: đồng đội, thân rig người chơi, và đồ người chơi đang cầm / đang
+        /// gài trong túi (súng trong tay chĩa đi đâu thì nằm ngay đầu tia). Tay nắm cửa đang bị cầm
+        /// thì vẫn tính, vì đó chính là cánh cửa.
+        /// </summary>
+        private bool IgnoredByAim(Collider c)
+        {
+            if (c.GetComponentInParent<Teammate>() != null)
+                return true;
+
+            XROrigin origin = GetComponentInParent<XROrigin>();
+
+            if (origin != null && c.transform.IsChildOf(origin.transform))
+                return true;
+
+            if (c.GetComponentInParent<DoorController>() != null)
+                return false;
+
+            // Súng có interactable con (tay kéo, bơm...) không được chọn dù cả khẩu đang cầm: xét hết lên trên.
+            for (Transform t = c.transform; t != null; t = t.parent)
+            {
+                if (t.TryGetComponent(out UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable held) && held.isSelected)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>Giữa ô cửa, ngang tầm ngực. Có điểm stack thì lấy giữa hai điểm đó.</summary>
