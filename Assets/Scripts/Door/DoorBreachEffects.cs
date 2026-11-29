@@ -9,9 +9,6 @@ namespace VRSwat.Doors
     /// <see cref="DoorController.Breached"/> — sự kiện này trước giờ không có ai đăng ký, nên phá
     /// cửa xong cánh văng ra trong im lặng tuyệt đối.
     ///
-    /// Tách riêng khỏi <see cref="BreachCharge"/> để cửa bị phá bằng đường nào cũng có cùng một
-    /// phản ứng: hôm nay là thuốc nổ, mai có thể là đạn hoa cải qua <see cref="DoorBreachable"/>.
-    ///
     /// LƯU Ý: <see cref="BreachCharge"/> cũng có ô hiệu ứng nổ của riêng nó. Chỉ điền MỘT trong
     /// hai chỗ, không thì một vụ nổ sinh ra hai lần khói và hai lần tiếng.
     /// </summary>

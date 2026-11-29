@@ -15,9 +15,6 @@ public class Room05_Breach1 : TutorialRoomBase
 
     protected override IEnumerator Script()
     {
-        Say(TutorialLine.R5_TRY_HANDLE);
-        yield return WaitDoor(lockedDoor, DoorGoal.Rattled);
-
         if (lockpickKit && !lockpickKit.IsHeld)
         {
             Highlight(kitGlow);

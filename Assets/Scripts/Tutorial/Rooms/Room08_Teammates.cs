@@ -22,5 +22,8 @@ public class Room08_Teammates : TutorialRoomBase
 
         Say(TutorialLine.R8_STACKUP);
         yield return WaitSignal(Sig.SquadStacked, source: stackDoor.gameObject);
+
+        Say(TutorialLine.R8_OPEN_CLEAR);
+        yield return WaitSignal(Sig.SquadRoomClear, source: stackDoor.gameObject);
     }
 }

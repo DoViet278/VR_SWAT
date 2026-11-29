@@ -14,97 +14,64 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Tutorial.TutorialLines
   lines:
   - key: common_room_done
-    text: "T\u1ED1t l\u1EAFm! \u0110i ti\u1EBFp sang ph\xF2ng sau."
-    clip: {fileID: 0}
+    text: Well done! Move on to the next room.
+    clip: {fileID: 8300000, guid: 2991ba5ce95ba9a48937cb66069ba603, type: 3}
   - key: r1_welcome
-    text: "Ch\xE0o m\u1EEBng b\u1EA1n \u0111\u1EBFn v\u1EDBi \u1EE9ng d\u1EE5ng m\xF4
-      ph\u1ECFng SWAT VR. \u0110\xE2y l\xE0 m\xE0n ch\u01A1i h\u01B0\u1EDBng d\u1EABn
-      gi\xFAp c\xE1c b\u1EA1n nh\u1EADp m\xF4n \u0111\xFAng c\xE1ch tr\u01B0\u1EDBc
-      khi tr\u1EDF th\xE0nh m\u1ED9t \u0111\u1EB7c nhi\u1EC7m."
-    clip: {fileID: 0}
+    text: Welcome to the SWAT VR simulation. This is a training level to help you
+      learn the basics before you become an operator.
+    clip: {fileID: 8300000, guid: 2185aa71ac9151249840976e680c87ab, type: 3}
   - key: r1_move
-    text: "D\xF9ng c\u1EA7n \u0111i\u1EC1u khi\u1EC3n \u0111\u1EC3 \u0111i t\u1EDBi
-      v\u1EA1ch tr\u01B0\u1EDBc c\u1EEDa."
-    clip: {fileID: 0}
+    text: Use the thumbstick to walk to the line in front of the door.
+    clip: {fileID: 8300000, guid: c64f44b667688ef4a8483acb34801a90, type: 3}
   - key: r1_open_door
-    text: "N\u1EAFm tay n\u1EAFm v\xE0 k\xE9o c\u1EEDa \u0111\u1EC3 m\u1EDF."
-    clip: {fileID: 0}
-  - key: r2_grab_pistol
-    text: "C\u1EA7m kh\u1EA9u s\xFAng ng\u1EAFn tr\xEAn b\xE0n."
-    clip: {fileID: 0}
-  - key: r2_grab_rifle
-    text: "C\u1EA7m kh\u1EA9u s\xFAng tr\u01B0\u1EDDng tr\xEAn b\xE0n."
-    clip: {fileID: 0}
-  - key: r2_grab_shotgun
-    text: "C\u1EA7m kh\u1EA9u shotgun tr\xEAn b\xE0n."
-    clip: {fileID: 0}
+    text: Grab the handle and pull the door open.
+    clip: {fileID: 8300000, guid: c7d21feabd16e2c4ca821a15c720916e, type: 3}
   - key: r2_shoot3
-    text: "B\u1EAFn v\xE0o bia c\u1EE7a kh\u1EA9u n\xE0y cho t\u1EDBi khi s\xE1ng
-      h\u1EBFt \u0111\xE8n."
-    clip: {fileID: 0}
+    text: Pick up a weapon from the table and shoot its target until all the lights
+      turn on. Do this for every weapon.
+    clip: {fileID: 8300000, guid: 88db8925cff89f7418147dc5c93b7000, type: 3}
   - key: r3_shoot
-    text: "Bia s\u1EBD b\u1EADt l\xEAn v\xE0i gi\xE2y, b\u1EAFn tr\xFAng tr\u01B0\u1EDBc
-      khi bia h\u1EA1 xu\u1ED1ng."
-    clip: {fileID: 0}
-  - key: r3_civilian
-    text: "C\u1EA9n th\u1EADn! \u0110\xF3 l\xE0 d\xE2n th\u01B0\u1EDDng, \u0111\u1EEBng
-      b\u1EAFn."
-    clip: {fileID: 0}
+    text: Targets will pop up for a few seconds. Hit them before they drop back down.
+    clip: {fileID: 8300000, guid: d6852836c37dd894bb0123a0a7c74e46, type: 3}
   - key: r4_flash
-    text: "R\xFAt ch\u1ED1t v\xE0 n\xE9m l\u1EF1u \u0111\u1EA1n cho\xE1ng v\xE0o
-      v\xF2ng c\u1EE7a n\xF3."
-    clip: {fileID: 0}
+    text: Pull the pin and throw the flashbang into its ring.
+    clip: {fileID: 8300000, guid: 250ec462cda9bfa4687911094e1793f8, type: 3}
   - key: r4_frag
-    text: "R\xFAt ch\u1ED1t v\xE0 n\xE9m l\u1EF1u \u0111\u1EA1n n\u1ED5 v\xE0o v\xF2ng
-      c\u1EE7a n\xF3."
-    clip: {fileID: 0}
-  - key: r5_try_handle
-    text: "Th\u1EED v\u1EB7n tay n\u1EAFm c\u1EEDa."
-    clip: {fileID: 0}
+    text: Pull the pin and throw the frag grenade into its ring.
+    clip: {fileID: 8300000, guid: 5b1e7f57567b43e4fb94934e9e52088d, type: 3}
   - key: r5_grab_lockpick
-    text: "C\u1EEDa b\u1ECB kh\xF3a. C\u1EA7m b\u1ED9 d\u1EE5ng c\u1EE5 m\u1EDF kh\xF3a."
-    clip: {fileID: 0}
+    text: 'This door is locked. Grab the lockpick kit. Select it from the menu in
+      the lock hole '
+    clip: {fileID: 8300000, guid: f5f0707388b07934eb93d090ea5ebffc, type: 3}
   - key: r5_pick_lock
-    text: "\u0110\u01B0a d\u1EE5ng c\u1EE5 v\xE0o \u1ED5 kh\xF3a v\xE0 gi\u1EEF t\u1EDBi
-      khi m\u1EDF \u0111\u01B0\u1EE3c."
-    clip: {fileID: 0}
-  - key: r6_try_handle
-    text: "Th\u1EED v\u1EB7n tay n\u1EAFm c\u1EEDa."
-    clip: {fileID: 0}
+    text: Insert the tool into the lock and hold until it opens.
+    clip: {fileID: 8300000, guid: fd24873bf45abb34d802fc54cf38f4b2, type: 3}
   - key: r6_place_c4
-    text: "C\u1EEDa b\u1ECB kh\xF3a. C\u1EA7m kh\u1ED1i C4 v\xE0 d\xE1n l\xEAn c\u1EEDa."
-    clip: {fileID: 0}
+    text: This door is locked. Grab the C4 charge and stick it onto the door.
+    clip: {fileID: 8300000, guid: 25eb18b5a68ff8e4d8cdf17f0b7084bb, type: 3}
   - key: r6_detonate
-    text: "L\xF9i l\u1EA1i, c\u1EA7m k\xEDp n\u1ED5 v\xE0 b\xF3p c\xF2 \u0111\u1EC3
-      ph\xE1 c\u1EEDa."
-    clip: {fileID: 0}
+    text: Step back, grab the detonator and squeeze the trigger to blow the door.
+    clip: {fileID: 8300000, guid: b02eee368152b7447a0b1ad845b69c7c, type: 3}
   - key: r7_shout
-    text: "H\xF4 l\u1EDBn \u0111\u1EC3 \u0111\u1ED1i t\u01B0\u1EE3ng \u0111\u1EA7u
-      h\xE0ng."
-    clip: {fileID: 0}
-  - key: r7_shout_again
-    text: "H\u1EAFn ch\u01B0a ch\u1ECBu. H\xF4 l\u1EA1i l\u1EA7n n\u1EEFa."
-    clip: {fileID: 0}
+    text: Shout loudly to make the suspect surrender.
+    clip: {fileID: 8300000, guid: 9cb3d0a782347894f95d3a5e6822784e, type: 3}
   - key: r7_cuff
-    text: "C\xF2ng tay \u0111\u1ED1i t\u01B0\u1EE3ng v\xE0 con tin."
-    clip: {fileID: 0}
+    text: Handcuff the suspect and the hostage.
+    clip: {fileID: 8300000, guid: 463ee7e9a52040e49a762e30ba29d68f, type: 3}
   - key: r8_open_menu
-    text: "M\u1EDF menu ra l\u1EC7nh cho \u0111\u1ED3ng \u0111\u1ED9i."
-    clip: {fileID: 0}
+    text: Open the command menu to give orders to your teammates.
+    clip: {fileID: 8300000, guid: 33495753ca28a2f499ff3f2b96950a08, type: 3}
   - key: r8_fallin
-    text: "Ch\u1ECDn l\u1EC7nh \"Theo t\xF4i\" \u0111\u1EC3 \u0111\u1ED3ng \u0111\u1ED9i
-      \u0111i theo."
-    clip: {fileID: 0}
+    text: Select the "Fall in" command so your teammates follow you.
+    clip: {fileID: 8300000, guid: 207f87dda97b3574a811531080745a64, type: 3}
   - key: r8_stackup
-    text: "Ra l\u1EC7nh \u0111\u1ED3ng \u0111\u1ED9i \xE1p s\xE1t c\u1EEDa."
-    clip: {fileID: 0}
-  - key: r9_open_clear_a
-    text: "Ra l\u1EC7nh \u0111\u1ED9i m\u1EDF c\u1EEDa A v\xE0 d\u1ECDn ph\xF2ng."
-    clip: {fileID: 0}
-  - key: r9_try_b
-    text: "Ra l\u1EC7nh \u0111\u1ED9i ki\u1EC3m tra c\u1EEDa B."
-    clip: {fileID: 0}
-  - key: r9_breach_b
-    text: "C\u1EEDa B b\u1ECB kh\xF3a. Ra l\u1EC7nh \u0111\u1ED9i ph\xE1 c\u1EEDa
-      v\xE0 d\u1ECDn ph\xF2ng."
-    clip: {fileID: 0}
+    text: Order your teammates to stack up at the door.
+    clip: {fileID: 8300000, guid: b71fd8bdcdac98d4fa832453b439df96, type: 3}
+  - key: r8_open_clear
+    text: Use the "Open and clear" command so the team opens the door and clears
+      the room.
+    clip: {fileID: 8300000, guid: 565f230e8052996429b6b2c6ea70f40e, type: 3}
+  - key: r9_bang_clear
+    text: Use the "Open, bang and clear" command so the team opens the door, throws
+      a flashbang and clears the room.
+    clip: {fileID: 8300000, guid: 10907624144088b4c9c6c4f309cdea5c, type: 3}

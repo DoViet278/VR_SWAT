@@ -25,8 +25,6 @@ namespace VRSwat.Tutorial
         [SerializeField, Min(0.1f)] private float upTime = 5f;
 
         [Header("Luật")]
-        [Tooltip("Bia con tin: bắn trúng không được điểm mà báo lỗi")]
-        [SerializeField] private bool isCivilian = false;
         [Tooltip("Trúng 1 phát là hạ xuống luôn")]
         [SerializeField] private bool dropOnHit = true;
 
@@ -36,7 +34,6 @@ namespace VRSwat.Tutorial
         public UnityEvent onPopDown;
 
         public event Action<ITutorialTarget> Knocked;
-        public bool IsCivilian => isCivilian;
 
         public bool IsUp { get; private set; }      // đang dựng, bắn được
         public bool IsBusy { get; private set; }    // đang lên / đứng / đang xuống
@@ -103,11 +100,21 @@ namespace VRSwat.Tutorial
         // Hạ ngay không chạy animation (đầu game, reset phòng)
         public void SnapDown()
         {
-            if (routine != null) StopCoroutine(routine);
-            routine = null;
+            if (routine != null)
+            {
+                StopCoroutine(routine);
+                routine = null;
+            }
+
             IsUp = false;
             IsBusy = false;
-            if (animator) animator.Play(popDownState, 0, 1f);   // nhảy tới frame cuối của clip hạ
+            scoredThisPop = false;
+
+            if (animator != null)
+            {
+                animator.Play(popDownState, 0, 1f);
+                animator.Update(0f);
+            }
         }
 
         private IEnumerator UpRoutine(float seconds)
@@ -125,20 +132,30 @@ namespace VRSwat.Tutorial
         private IEnumerator DownRoutine()
         {
             IsUp = false;
-            if (animator) animator.Play(popDownState, 0, 0f);
+            IsBusy = true;
+
+            if (animator != null)
+            {
+                animator.Play(popDownState, 0, 0f);
+            }
+
             onPopDown?.Invoke();
 
-            // Chờ clip hạ chạy xong rồi mới cho bật lại
-            if (animator)
+            if (animator != null)
             {
                 yield return null;
-                while (true)
+                float timeout = 5f; // tránh treo vĩnh viễn nếu clip/state lỗi
+                while (timeout > 0f)
                 {
                     var st = animator.GetCurrentAnimatorStateInfo(0);
-                    if (!st.IsName(popDownState) || st.normalizedTime >= 1f) break;
+                    if (!st.IsName(popDownState) || (!st.loop && st.normalizedTime >= 1f))
+                        break;
+
+                    timeout -= Time.deltaTime;
                     yield return null;
                 }
             }
+
             IsBusy = false;
             routine = null;
         }
@@ -146,16 +163,17 @@ namespace VRSwat.Tutorial
         private void OnPlayerShoot(Gun gun, GameObject hitObject, RaycastHit hit)
         {
             if (!IsUp || gun == null || hitObject == null) return;
-
-            // Mọi phát bắn đều phát sự kiện, nên mỗi bia tự lọc xem có phải mình bị trúng không
             if (hitObject != gameObject && !hitObject.transform.IsChildOf(transform)) return;
-            if (scoredThisPop) return;   // mỗi lần bật chỉ tính 1 điểm
+            if (dropOnHit && scoredThisPop) return;
 
             scoredThisPop = true;
             onHit?.Invoke();
-            Knocked?.Invoke(this);   // TargetGroup cộng điểm (hoặc báo bắn nhầm con tin)
+            Knocked?.Invoke(this);
 
-            if (dropOnHit) PopDown();
+            if (dropOnHit)
+            {
+                PopDown();
+            }
         }
     }
 }

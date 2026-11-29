@@ -17,43 +17,35 @@ public static class CONST
         public const string R1_OPEN_DOOR = "r1_open_door";               // Nắm tay nắm và kéo cửa để mở.
 
         // Phòng 2 (Room02_StaticRange): mỗi súng một bia đèn, thứ tự nào cũng được.
-        public const string R2_GRAB_PISTOL = "r2_grab_pistol";           // Cầm khẩu súng ngắn trên bàn.
-        public const string R2_GRAB_RIFLE = "r2_grab_rifle";             // Cầm khẩu súng trường trên bàn.
-        public const string R2_GRAB_SHOTGUN = "r2_grab_shotgun";         // Cầm khẩu shotgun trên bàn.
-        public const string R2_SHOOT3 = "r2_shoot3";                     // Bắn vào bia của khẩu này cho tới khi sáng hết đèn.
+        public const string R2_SHOOT3 = "r2_shoot3";                     // Cầm từng khẩu súng trên bàn, bắn vào bia của nó cho tới khi sáng hết đèn.
 
         // Phòng 3 (Room03_PopUp): bia bật lên.
         public const string R3_SHOOT = "r3_shoot";                       // Bia sẽ bật lên vài giây, bắn trúng trước khi bia hạ xuống.
-        public const string R3_CIVILIAN = "r3_civilian";                 // Cẩn thận! Đó là dân thường, đừng bắn.
 
         // Phòng 4 (Room04_Grenades): ném lựu đạn vào đúng vòng, thứ tự nào cũng được.
         public const string R4_FLASH = "r4_flash";                       // Rút chốt và ném lựu đạn choáng vào vòng của nó.
         public const string R4_FRAG = "r4_frag";                         // Rút chốt và ném lựu đạn nổ vào vòng của nó.
 
         // Phòng 5 (Room05_Breach1): mở khóa bằng LockpickKit.
-        public const string R5_TRY_HANDLE = "r5_try_handle";             // Thử vặn tay nắm cửa.
         public const string R5_GRAB_LOCKPICK = "r5_grab_lockpick";       // Cửa bị khóa. Cầm bộ dụng cụ mở khóa.
         public const string R5_PICK_LOCK = "r5_pick_lock";               // Đưa dụng cụ vào ổ khóa và giữ tới khi mở được.
 
         // Phòng 6 (Room06_Breach2): dán C4 rồi kích nổ.
-        public const string R6_TRY_HANDLE = "r6_try_handle";             // Thử vặn tay nắm cửa.
         public const string R6_PLACE_C4 = "r6_place_c4";                 // Cửa bị khóa. Cầm khối C4 và dán lên cửa.
         public const string R6_DETONATE = "r6_detonate";                 // Lùi lại, cầm kíp nổ và bóp cò để phá cửa.
 
         // Phòng 7 (Room07_Surrender): ra lệnh đầu hàng, còng tay.
         public const string R7_SHOUT = "r7_shout";                       // Hô lớn để đối tượng đầu hàng.
-        public const string R7_SHOUT_AGAIN = "r7_shout_again";           // Hắn chưa chịu. Hô lại lần nữa.
         public const string R7_CUFF = "r7_cuff";                         // Còng tay đối tượng và con tin.
 
         // Phòng 8 (Room08_Teammates): ra lệnh đồng đội.
         public const string R8_OPEN_MENU = "r8_open_menu";               // Mở menu ra lệnh cho đồng đội.
         public const string R8_FALLIN = "r8_fallin";                     // Chọn lệnh "Theo tôi" để đồng đội đi theo.
         public const string R8_STACKUP = "r8_stackup";                   // Ra lệnh đồng đội áp sát cửa.
+        public const string R8_OPEN_CLEAR = "r8_open_clear";             // Dùng lệnh "Open and clear" để đội mở cửa và dọn phòng.
 
         // Phòng 9 (Room09_TeamClear): cùng đội dọn phòng.
-        public const string R9_OPEN_CLEAR_A = "r9_open_clear_a";         // Ra lệnh đội mở cửa A và dọn phòng.
-        public const string R9_TRY_B = "r9_try_b";                       // Ra lệnh đội kiểm tra cửa B.
-        public const string R9_BREACH_B = "r9_breach_b";                 // Cửa B bị khóa. Ra lệnh đội phá cửa và dọn phòng.
+        public const string R9_BANG_CLEAR = "r9_bang_clear";             // Dùng lệnh "Open, bang and clear" để đội mở cửa, ném choáng và dọn phòng.
 
         public static IEnumerable<string> All()
         {
