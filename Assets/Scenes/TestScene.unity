@@ -1615,8 +1615,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "C\u1EECA \u0110\xD3NG"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
+  m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -3063,7 +3063,7 @@ MonoBehaviour:
   leftCommandButton:
     m_UseReference: 0
     m_Action:
-      m_Name: 
+      m_Name: Left Command Button
       m_Type: 0
       m_ExpectedControlType: 
       m_Id: 643ac6d2-e6b0-44a5-9c35-d602099088f7
@@ -3075,7 +3075,7 @@ MonoBehaviour:
   rightCommandButton:
     m_UseReference: 0
     m_Action:
-      m_Name: 
+      m_Name: Right Command Button
       m_Type: 0
       m_ExpectedControlType: 
       m_Id: 26b46b66-5e96-479b-b6dd-d96e80433a3c
@@ -3113,6 +3113,21 @@ MonoBehaviour:
   tickClip: {fileID: 0}
   confirmClip: {fileID: 0}
   cancelClip: {fileID: 0}
+--- !u!114 &307740720
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 307740697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3846c91c7c465154e9e364c625002511, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  Invulnerable: 0
+  health: 100
+  PlayerGrenadeDamageMul: 2
 --- !u!1001 &310405157
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6343,7 +6358,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.x
       value: 90
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 8351705725230260582, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -6626,6 +6642,7 @@ MonoBehaviour:
   label: {fileID: 510783605}
   labelFormat: '{0:0}%'
   worldOffset: {x: 0, y: 0.15, z: 0}
+  maxDistanceFromEye: 0.2
   faceCamera: 1
   followSpeed: 18
 --- !u!114 &573959406
@@ -7142,6 +7159,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e7e7c709e2b8c141826fbf7bfff0857, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &610354325 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2043628573359025492, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
+  m_PrefabInstance: {fileID: 2124248400}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &619854761 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4655070199883681006, guid: 32260860c2295e1459ad6f64316f432f, type: 3}
@@ -19354,7 +19376,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: "H\xC0NH \u0110\u1ED8NG"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -19421,7 +19443,7 @@ MonoBehaviour:
   m_margin: {x: 0, y: 0, z: 0, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1781910618
@@ -21681,6 +21703,10 @@ PrefabInstance:
       propertyPath: m_EnableFarCasting
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 831771535986095112, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
+      propertyPath: m_TagString
+      value: Player
+      objectReference: {fileID: 0}
     - target: {fileID: 1979389881864704561, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
       propertyPath: m_Name
       value: Player
@@ -21914,6 +21940,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 831771535986095112, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 307740718}
+    - targetCorrespondingSourceObject: {fileID: 831771535986095112, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 307740720}
+    - targetCorrespondingSourceObject: {fileID: 2043628573359025492, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2124248407}
   m_SourcePrefab: {fileID: 100100000, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
 --- !u!20 &2124248401 stripped
 Camera:
@@ -21925,6 +21957,76 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2043628573359025495, guid: 7c09f1637f9f81b49bedaaf379a66ebb, type: 3}
   m_PrefabInstance: {fileID: 2124248400}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2124248407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610354325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65b46a62992f42d4988943189d012fa5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Player.DamageVignette
+  health: {fileID: 0}
+  eye: {fileID: 0}
+  vignetteShader: {fileID: 4800000, guid: d962385104a617745942d72f5a911c3d, type: 3}
+  vignetteColor: {r: 0.5169811, g: 0, b: 0, a: 1}
+  maxOpacity: 0.85
+  intensityByHealth:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.3
+      value: 0.75
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6
+      value: 0.3
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  innerRadiusLight: 1.1
+  innerRadiusHeavy: 0.2
+  outerRadius: 1.85
+  falloff: 1.6
+  smoothSpeed: 1.5
+  hitFlashStrength: 0.45
+  hitFlashDuration: 0.45
+  hitFlashFullDamage: 25
+  pulseBelowFraction: 0.3
+  pulseAmount: 0.12
+  pulseSpeed: 1.6
 --- !u!1001 &2137720224
 PrefabInstance:
   m_ObjectHideFlags: 0
