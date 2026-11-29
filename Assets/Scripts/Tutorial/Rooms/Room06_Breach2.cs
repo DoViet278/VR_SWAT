@@ -16,9 +16,6 @@ public class Room06_Breach2 : TutorialRoomBase
 
     protected override IEnumerator Script()
     {
-        Say(TutorialLine.R6_TRY_HANDLE);
-        yield return WaitDoor(lockedDoor, DoorGoal.Rattled);
-
         // Bước 1: dán C4 lên cửa.
         Highlight(chargeGlow ? chargeGlow : lockGlow);
         Say(TutorialLine.R6_PLACE_C4);

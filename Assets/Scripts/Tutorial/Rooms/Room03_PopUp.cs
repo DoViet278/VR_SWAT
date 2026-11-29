@@ -15,8 +15,6 @@ public class Room03_PopUp : TutorialRoomBase
 
     protected override IEnumerator Script()
     {
-        OnSignal(Sig.CivilianHit, () => Note(TutorialLine.R3_CIVILIAN));
-
         if (spawner == null)
         {
             Debug.LogError("[Room03] Chưa gán PopUpSpawner", this);

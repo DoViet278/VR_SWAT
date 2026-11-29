@@ -9,7 +9,6 @@ public class Room07_Surrender : TutorialRoomBase
     protected override IEnumerator Script()
     {
         Say(CONST.TutorialLine.R7_SHOUT);
-        OnceOnSignal(Sig.PlayerShout, () => Note(CONST.TutorialLine.R7_SHOUT_AGAIN));
         yield return WaitSignal(Sig.NpcSurrendered, source: suspect);
 
         Say(CONST.TutorialLine.R7_CUFF);

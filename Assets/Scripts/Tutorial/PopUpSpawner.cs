@@ -21,7 +21,7 @@ namespace VRSwat.Tutorial
         [SerializeField, Min(0f)] private float minInterval = 1f;
         [SerializeField, Min(0f)] private float maxInterval = 2.5f;
         [Tooltip("Tối đa bao nhiêu bia đứng cùng lúc")]
-        [SerializeField, Min(1)] private int maxUpAtOnce = 2;
+        [SerializeField, Min(1)] private int maxUpAtOnce = 5;
         [Tooltip("> 0 thì ghi đè Up Time của từng bia (mặc định mỗi bia 5s)")]
         [SerializeField, Min(0f)] private float upTimeOverride = 0f;
         [Tooltip("Tránh bật lại đúng bia vừa bật")]
@@ -53,7 +53,6 @@ namespace VRSwat.Tutorial
         private void OnKnocked(ITutorialTarget t)
         {
             if (!IsRunning) return;
-            if (t.IsCivilian) TutorialSignals.Raise(Sig.CivilianHit, this);
             else Hits++;
         }
 
@@ -94,26 +93,16 @@ namespace VRSwat.Tutorial
 
                 while (IsRunning && PlayerInArea())
                 {
-                    if (CountUp() < maxUpAtOnce)
+                    var t = PickFree();
+                    if (t)
                     {
-                        var t = PickFree();
-                        if (t)
-                        {
-                            if (upTimeOverride > 0f) t.PopUp(upTimeOverride); else t.PopUp();
-                            last = t;
-                        }
+                        t.PopUp();
+                        last = t;
                     }
                     yield return new WaitForSeconds(Random.Range(minInterval, Mathf.Max(minInterval, maxInterval)));
                 }
+                yield return null;
             }
-        }
-
-        private int CountUp()
-        {
-            int n = 0;
-            foreach (var t in targets)
-                if (t && t.IsBusy) n++;
-            return n;
         }
 
         private PopUpTarget PickFree()

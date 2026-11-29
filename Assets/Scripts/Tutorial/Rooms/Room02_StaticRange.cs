@@ -20,13 +20,6 @@ public class Room02_StaticRange : TutorialRoomBase
     }
     [SerializeField] Gun[] guns;
 
-    static string GrabLine(WeaponType k) => k switch
-    {
-        WeaponType.Pistol => TutorialLine.R2_GRAB_PISTOL,
-        WeaponType.Rifle  => TutorialLine.R2_GRAB_RIFLE,
-        _                 => TutorialLine.R2_GRAB_SHOTGUN
-    };
-
     void Start()
     {
         foreach (var g in guns)
@@ -45,7 +38,6 @@ public class Room02_StaticRange : TutorialRoomBase
 
     protected override IEnumerator Script()
     {
-        Debug.Log("[Room02] Script bắt đầu: Arm cả 3 bia", this);
         foreach (var g in guns)
         {
             if (g.target == null) continue;
@@ -58,7 +50,7 @@ public class Room02_StaticRange : TutorialRoomBase
             Gun held = HeldUnfinished();
             if (held == null)
             {
-                Say(GrabLine(FirstUnfinished().kind));
+                Say(TutorialLine.R2_SHOOT3);
                 yield return WaitFor(() => HeldUnfinished() != null || AllDone(), TotalHits, TotalRequired(), "Đèn");
                 continue;
             }

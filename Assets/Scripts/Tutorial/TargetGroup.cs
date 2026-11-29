@@ -17,7 +17,6 @@ namespace VRSwat.Tutorial
             foreach (var t in targets)
             {
                 t.Knocked += OnKnocked;
-                if (!t.IsCivilian) EnemyCount++;
             }
         }
 
@@ -29,8 +28,7 @@ namespace VRSwat.Tutorial
 
         void OnKnocked(ITutorialTarget t)
         {
-            if (t.IsCivilian) TutorialSignals.Raise(Sig.CivilianHit, this);
-            else Hits++;
+            Hits++;
         }
     }
 }

@@ -7,17 +7,10 @@ using static CONST;
 public class Room09_TeamClear : TutorialRoomBase
 {
     [SerializeField] DoorController doorA;   // mở được
-    [SerializeField] DoorController doorB;   // Start Locked
 
     protected override IEnumerator Script()
     {
-        Say(TutorialLine.R9_OPEN_CLEAR_A);
+        Say(TutorialLine.R9_BANG_CLEAR);
         yield return WaitSignal(Sig.SquadRoomClear, source: doorA.gameObject);
-
-        Say(TutorialLine.R9_TRY_B);
-        yield return WaitSignal(Sig.SquadDoorLocked, source: doorB.gameObject);
-
-        Say(TutorialLine.R9_BREACH_B);
-        yield return WaitSignal(Sig.SquadRoomClear, source: doorB.gameObject);
     }
 }
