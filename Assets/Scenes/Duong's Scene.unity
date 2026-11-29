@@ -21431,7 +21431,7 @@ MonoBehaviour:
   - {fileID: 69730421}
   xrOrigin: {fileID: 2124248401}
   mainSceneName: Mission_01
-  startRoom: 0
+  startRoom: 2
   keepActiveRadius: 1
 --- !u!1 &949982105
 GameObject:
@@ -40633,7 +40633,7 @@ MonoBehaviour:
   startDelay: 1
   minInterval: 1
   maxInterval: 2.5
-  maxUpAtOnce: 2
+  maxUpAtOnce: 5
   upTimeOverride: 0
   avoidRepeat: 1
 --- !u!4 &1158721948
