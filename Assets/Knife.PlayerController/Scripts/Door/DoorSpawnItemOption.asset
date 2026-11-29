@@ -19,7 +19,7 @@ MonoBehaviour:
   hideWhenUnusable: 0
   prefab: {fileID: 538489349085425053, guid: a931593a80196434a82c67f027256dda, type: 3}
   holdMode: 1
-  oneAtATime: 1
+  oneAtATime: 0
   spawnClip: {fileID: 0}
   hapticAmplitude: 0.3
   hapticDuration: 0.08

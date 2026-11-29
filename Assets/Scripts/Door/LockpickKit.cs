@@ -35,8 +35,17 @@ namespace VRSwat.Doors
         [Tooltip("Đầu kit, dùng để đo khoảng cách tới ổ khóa. Để trống thì lấy chính object này.")]
         [SerializeField] private Transform tip;
 
-        [Tooltip("Khoảng cách tối đa từ đầu kit tới ổ khóa (m).")]
-        [SerializeField] private float range = 1f;
+        [Tooltip("Khoảng cách tối đa từ đầu kit tới ổ khóa (m). Để sát mức chạm thật, đừng nới " +
+                 "rộng: rộng quá là đứng cách cả mét vung tay cũng phá được khóa.")]
+        [SerializeField] private float range = 0.15f;
+
+        [Tooltip("Hướng đầu kit chĩa ra, tính trong hệ của chính đầu kit. Prefab Lockpick cắm " +
+                 "mũi theo +Z nên để Forward (0,0,1).")]
+        [SerializeField] private Vector3 tipForward = Vector3.forward;
+
+        [Tooltip("Mũi kit phải chĩa về ổ khóa trong góc này (độ) mới phá được. 0 hoặc 180 = bỏ " +
+                 "qua hướng, cứ đứng gần là chạy.")]
+        [SerializeField, Range(0f, 180f)] private float maxAimAngle = 60f;
 
         [Header("Tiến trình")]
         [Tooltip("Giữ cò liên tục bao nhiêu giây thì đầy thanh.")]
@@ -269,9 +278,13 @@ namespace VRSwat.Doors
                 if (door == null || door.State != DoorState.Locked)
                     continue;
 
-                float sqr = (door.LockPoint.position - tipPos).sqrMagnitude;
+                Vector3 lockPos = door.LockPoint.position;
+                float sqr = (lockPos - tipPos).sqrMagnitude;
 
                 if (sqr > bestSqr)
+                    continue;
+
+                if (!AimsAt(lockPos))
                     continue;
 
                 bestSqr = sqr;
@@ -279,6 +292,32 @@ namespace VRSwat.Doors
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// Mũi kit có đang chĩa về <paramref name="lockPos"/> không.
+        ///
+        /// Dùng <c>Tip.rotation</c> chứ không <c>TransformDirection</c>: prefab Lockpick có scale
+        /// lệch (1.2, 1, 0.6) nên TransformDirection sẽ bẻ cong hướng.
+        /// </summary>
+        private bool AimsAt(Vector3 lockPos)
+        {
+            if (maxAimAngle <= 0f || maxAimAngle >= 180f)
+                return true;
+
+            Transform t = Tip;
+            Vector3 toLock = lockPos - t.position;
+
+            // Đã cắm sát ổ khóa thì hướng hết ý nghĩa, đừng bắt bẻ thêm.
+            if (toLock.sqrMagnitude < 0.0009f)
+                return true;
+
+            Vector3 forward = t.rotation * tipForward;
+
+            if (forward.sqrMagnitude < 0.0001f)
+                return true;
+
+            return Vector3.Angle(forward, toLock) <= maxAimAngle;
         }
 
         private void UpdateBar()
@@ -328,8 +367,34 @@ namespace VRSwat.Doors
 
         private void OnDrawGizmosSelected()
         {
+            Transform t = Tip;
+
             Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.6f);
-            Gizmos.DrawWireSphere(Tip.position, range);
+            Gizmos.DrawWireSphere(t.position, range);
+
+            if (maxAimAngle <= 0f || maxAimAngle >= 180f)
+                return;
+
+            // Hướng mũi kit và mép nón góc cho phép, để chỉnh tipForward cho khỏi đoán mò.
+            Vector3 forward = t.rotation * tipForward;
+
+            if (forward.sqrMagnitude < 0.0001f)
+                return;
+
+            forward = forward.normalized * range;
+            Vector3 axis = t.rotation * Vector3.up;
+
+            Gizmos.color = new Color(0.3f, 1f, 0.5f, 0.9f);
+            Gizmos.DrawRay(t.position, forward);
+
+            Gizmos.color = new Color(0.3f, 1f, 0.5f, 0.35f);
+
+            for (int i = 0; i < 4; i++)
+            {
+                Quaternion roll = Quaternion.AngleAxis(i * 90f, forward);
+                Quaternion spread = Quaternion.AngleAxis(maxAimAngle, roll * axis);
+                Gizmos.DrawRay(t.position, spread * forward);
+            }
         }
     }
 }
