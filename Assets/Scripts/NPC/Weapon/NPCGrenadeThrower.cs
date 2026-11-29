@@ -80,6 +80,9 @@ public class NPCGrenadeThrower : MonoBehaviour
     [SerializeField] private float[] _flashApexOptions = { 0.1f, 0.25f, 0.4f, 0.6f };
     [Tooltip("Ném qua cửa: flashbang phải rơi vào sâu trong phòng ít nhất ngần này (m) tính từ mặt cửa.")]
     [SerializeField] private float _flashMinDepth = 1f;
+    [Tooltip("Ném qua cửa: bán kính (m) dùng khi mô phỏng đường bay flashbang. Thân FlashGrenade dài ~0.19 m và xoay khi bay, " +
+             "nên lấy ~nửa chiều dài, không lấy bán kính lựu đạn thường (0.035) - mô phỏng lọt mà bom thật đập khung cửa.")]
+    [SerializeField, Min(0.01f)] private float _flashbangRadius = 0.09f;
 
     [Header("Decision (chỉ ném khi hết sạch đạn)")]
     [Tooltip("Khoảng cách (m) tới Target được phép ném: gần quá thì tự nổ trúng mình, xa quá thì không tới.")]
@@ -505,11 +508,11 @@ public class NPCGrenadeThrower : MonoBehaviour
     /// impact: điểm chạm đầu tiên. hitWall: chạm mặt dốc đứng / trần (bom sẽ nảy đi, không nằm lại đó).
     /// Chạm trúng người Target cũng coi là điểm rơi tốt.
     /// </summary>
-    private bool Simulate(Vector3 from, Vector3 velocity, GameObject target, out Vector3 impact, out bool hitWall, List<Vector3> path = null)
+    private bool Simulate(Vector3 from, Vector3 velocity, GameObject target, out Vector3 impact, out bool hitWall, List<Vector3> path = null, float radiusOverride = -1f)
     {
         impact = from;
         hitWall = false;
-        float radius = _grenadePrefab != null ? _grenadePrefab.BodyRadius : 0.035f;
+        float radius = radiusOverride > 0f ? radiusOverride : _grenadePrefab != null ? _grenadePrefab.BodyRadius : 0.035f;
         Vector3 g = Physics.gravity;
         Vector3 pos = from;
         Vector3 vel = velocity;
@@ -703,7 +706,7 @@ public class NPCGrenadeThrower : MonoBehaviour
             foreach (float extra in _flashApexOptions)
             {
                 if (!TrySolveLow(from, aim, extra, out Vector3 velocity, out float time)) continue;
-                if (!Simulate(from, velocity, null, out Vector3 impact, out bool hitWall) || hitWall) continue;
+                if (!Simulate(from, velocity, null, out Vector3 impact, out bool hitWall, null, _flashbangRadius) || hitWall) continue;
                 if (Vector3.Dot(impact - doorPoint, intoRoom) < _flashMinDepth) continue;
                 float score = -FlatDistance(impact, point) - extra * 0.5f - time;
                 if (score <= bestScore) continue;
@@ -721,7 +724,7 @@ public class NPCGrenadeThrower : MonoBehaviour
             _debugValid = plan.Valid;
             _debugImpact = plan.Valid ? plan.Impact : point;
             _debugPath.Clear();
-            if (plan.Valid) Simulate(from, plan.Velocity, null, out _, out _, _debugPath);
+            if (plan.Valid) Simulate(from, plan.Velocity, null, out _, out _, _debugPath, _flashbangRadius);
         }
         return plan.Valid;
     }
@@ -997,11 +1000,38 @@ public class NPCGrenadeThrower : MonoBehaviour
                 LaunchFlashbang(plan.Velocity);
                 return;
             }
-            Debug.LogWarning($"[{name}] Flashbang: từ tay ({from}) không có đường bay lọt qua cửa, ném thấp thẳng vào điểm đích.", this);
-            if (TrySolveLow(from, SnapToGround(_flashPoint), _flashApexOptions.Length > 0 ? _flashApexOptions[0] : 0.2f, out Vector3 low, out _))
+            // Điểm tay nếu quay thẳng về điểm đích (lúc chọn chỗ đứng cũng thử hướng này).
+            Vector3 toTarget = _flashPoint - transform.position;
+            toTarget.y = 0f;
+            Vector3 facingTarget = EstimateReleasePoint(transform.position, toTarget);
+            if (TryPlanFlashbang(facingTarget, _flashPoint, _flashDoorPoint, _flashIntoRoom, out plan))
             {
-                LaunchFlashbang(low);
+                _flashInHand.transform.position = facingTarget;
+                LaunchFlashbang(plan.Velocity);
                 return;
+            }
+            // Không có kế hoạch nào: ném căng thẳng qua GIỮA Ô CỬA (ngang ngực) vào sâu trong phòng, không ném thẳng
+            // tới điểm đích (đường thẳng tới đó có thể cắt qua tường cạnh cửa).
+            Debug.LogWarning($"[{name}] Flashbang: từ tay ({from}) không có kế hoạch lọt cửa, ném căng qua giữa ô cửa.", this);
+            Vector3 into = _flashIntoRoom;
+            into.y = 0f;
+            if (into.sqrMagnitude > 0.0001f)
+            {
+                into.Normalize();
+                // Đường thẳng (nhìn từ trên) từ tay qua giữa ô cửa, kéo dài vào phòng tới chiều sâu của điểm đích.
+                Vector3 dir = _flashDoorPoint - from;
+                dir.y = 0f;
+                dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : into;
+                float cos = Vector3.Dot(dir, into);
+                if (cos < 0.3f) { dir = into; cos = 1f; }
+                float depth = Mathf.Max(2.5f, Vector3.Dot(_flashPoint - _flashDoorPoint, into));
+                float along = (depth - Vector3.Dot(from - _flashDoorPoint, into)) / cos;
+                Vector3 aim = SnapToGround(from + dir * along);
+                if (TrySolveLow(from, aim, _flashApexOptions.Length > 0 ? _flashApexOptions[0] : 0.2f, out Vector3 low, out _))
+                {
+                    LaunchFlashbang(low);
+                    return;
+                }
             }
         }
 

@@ -348,9 +348,7 @@ public static class TeammateSetupTool
             squad = new GameObject("Squad").AddComponent<SquadController>();
             Undo.RegisterCreatedObjectUndo(squad.gameObject, "Add SquadController");
         }
-        // Menu lệnh VR (giữ B): thêm sẵn để chỉnh trong Inspector (không có thì Squad tự thêm lúc chạy).
-        if (UnityEngine.Object.FindAnyObjectByType<TeammateCommandMenu>() == null)
-            Undo.AddComponent<TeammateCommandMenu>(squad.gameObject);
+        // Menu lệnh VR (giữ X / A) nằm trên XR Origin: dựng bằng Tools > VR SWAT > Teammate > Create Squad Command Menu.
         Selection.activeObject = squad.gameObject;
     }
 

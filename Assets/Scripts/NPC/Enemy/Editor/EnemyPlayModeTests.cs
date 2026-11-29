@@ -45,10 +45,20 @@ public static class EnemyPlayModeTests
             T.Check(NPCHearing.TryGetNoise(enemy.gameObject, 1f, out HeardNoise heard) && heard.Type == NoiseType.Gunshot,
                 "Investigate: Enemy nghe tiếng súng");
             float closest = startDist;
-            for (float t = 0f; t < 8f && closest > startDist - 2f && !enemy.IsAlerted; t += 0.25f)
+            // 12 s: đang đi tuần thì Enemy đi hết tới waypoint (vài giây, có khi ra xa tiếng động) rồi mới quay sang xem.
+            for (float t = 0f; t < 12f && closest > startDist - 2f && !enemy.IsAlerted; t += 0.25f)
             {
                 yield return 0.25f;
                 closest = Mathf.Min(closest, Flat(enemy.transform.position - noisePos));
+                if (Mathf.Repeat(t, 2f) < 0.01f)
+                {
+                    var loco = enemy.GetComponent<NPCLocomotion>();
+                    var anim = enemy.GetComponent<Animator>();
+                    T.Log($"      t={t:0} pos {enemy.transform.position} cách {Flat(enemy.transform.position - noisePos):0.0} m, agent dest {agent.destination} " +
+                          $"còn {agent.remainingDistance:0.0} stop {agent.stoppingDistance:0.0} desired {agent.desiredVelocity.magnitude:0.00} speed {agent.speed:0.00}, " +
+                          $"loco {(loco ? $"{loco.CurrentSpeed:0.00} m/s lock {loco.FootLocked} turning {loco.IsTurning}" : "-")}, " +
+                          $"state {(anim ? anim.GetCurrentAnimatorStateInfo(0).shortNameHash.ToString() : "-")} MoveY {(anim ? anim.GetFloat("MoveY") : 0f):0.00}");
+                }
             }
             if (enemy.IsAlerted) T.Log("   (Investigate bị ngắt: Enemy thấy cảnh sát)");
             else T.Check(closest <= startDist - 2f, $"Investigate: Enemy đi về phía tiếng động ({startDist:0.0} -> {closest:0.0} m)");
@@ -187,6 +197,11 @@ public static class EnemyPlayModeTests
             if (Flat(hit.position - from) < min) continue;
             if (NavMesh.CalculatePath(agent.nextPosition, hit.position, agent.areaMask, path) && path.status == NavMeshPathStatus.PathComplete)
             {
+                // NavMesh có tường: chỉ lấy điểm đi gần như thẳng tới được (không phải vòng qua cửa phòng khác), để
+                // "đi về phía tiếng động" đo bằng khoảng cách chim bay là đúng.
+                float length = 0f;
+                for (int k = 1; k < path.corners.Length; k++) length += Vector3.Distance(path.corners[k - 1], path.corners[k]);
+                if (length > Flat(hit.position - from) * 1.3f) continue;
                 point = hit.position;
                 return true;
             }

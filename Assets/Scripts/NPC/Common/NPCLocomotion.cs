@@ -10,8 +10,15 @@ using UnityEngine.AI;
 /// Chống trượt chân:
 /// - Clip đi/chạy là in-place (không có root motion), nên tốc độ di chuyển phải khớp với bước chân của clip.
 ///   WalkSpeed / RunSpeed / CrouchWalkSpeed là tốc độ đo từ bước chân của từng clip.
-/// - Thân NPC di chuyển theo hướng đang quay mặt, với tốc độ suy ra từ MoveX/MoveY ĐANG PHÁT trong Animator
-///   (đã làm mượt), nên chân luôn khớp quãng đường đi, kể cả lúc tăng / giảm tốc.
+/// - Foot plant (mặc định): thân NPC tiến theo hướng đang quay mặt với tốc độ ĐO TỪ BÀN CHÂN ĐANG CHẠM ĐẤT trong pose
+///   Animator vừa tính (LateUpdate): chân trụ lùi về sau bao nhiêu thì thân tiến bấy nhiêu, nên chân trụ đứng yên trên
+///   sàn với mọi clip, mọi rig (chân dài / ngắn), mọi mức blend idle-walk-run và lúc ngồi. Không cần chỉnh tay tốc độ.
+/// - Cơ chế lai: chỉ khoá chân khi đang đi đều (blend ≥ FootPlantMinBlend) và còn xa đích (≥ FootPlantArriveDistance).
+///   Nhích chậm / đoạn cuối trước khi dừng thì đi theo tốc độ của blend để tới ĐÚNG chỗ (tay nắm cửa, điểm stack...).
+/// - Dự phòng (tắt foot plant, đoạn cuối, hoặc Animator bị cull nên xương không cập nhật): tốc độ suy ra từ MoveX/MoveY
+///   ĐANG PHÁT trong Animator (đã làm mượt) qua Walk/Run/Crouch Speed.
+/// - Clip bước chéo (TravelYaw đo từ chân trụ): thân quay mặt bù ngược lại để hướng đi thực tế vẫn trùng đường agent.
+/// - Không bao giờ đi giật lùi: nửa giây khoá chân mà thân không tiến đủ thì chuyển sang tốc độ theo blend.
 /// - NavMeshAgent chỉ tìm đường (updatePosition = false): agent không tự đẩy NPC đi ngang ở khúc cua.
 ///   Vị trí vẫn bị giới hạn trên NavMesh qua agent.nextPosition.
 /// - Đang ngồi (Crouch) thì tốc độ tối đa là CrouchWalkSpeed, dù agent muốn đi nhanh hơn.
@@ -77,6 +84,21 @@ public class NPCLocomotion : MonoBehaviour
     [Tooltip("Thời gian làm mượt MoveX/MoveY (tăng / giảm tốc). Tốc độ di chuyển đi theo giá trị đã làm mượt.")]
     [SerializeField] private float _dampTime = 0.1f;
 
+    [Header("Khớp chân (foot plant)")]
+    [Tooltip("Bật: tốc độ thân lấy từ bàn chân đang chạm đất trong pose Animator vừa tính (chân trụ lùi bao nhiêu thì " +
+             "thân tiến bấy nhiêu), nên chân không trượt với mọi clip / rig / mức blend. Tắt: dùng Walk/Run/Crouch Speed.")]
+    [SerializeField] private bool _footPlantSpeed = true;
+    [Tooltip("Thời gian làm mượt tốc độ đo từ chân (giây). Nhỏ = khớp chân hơn, lớn = thân đi đều hơn.")]
+    [SerializeField] private float _footPlantSmoothTime = 0.06f;
+    [Tooltip("Điểm chạm (cổ chân / mũi chân) cao hơn mức chạm đất của chính nó quá ngần này (m) thì coi là đang nhấc lên, không dùng để đo.")]
+    [SerializeField] private float _plantHeight = 0.02f;
+    [Tooltip("Chỉ khoá chân khi đang đi đều: blend (1 = đi bộ, 2 = chạy) từ mức này trở lên. Nhích chậm / tăng tốc từ " +
+             "đứng yên thì dùng tốc độ theo blend như cũ.")]
+    [SerializeField] private float _footPlantMinBlend = 0.5f;
+    [Tooltip("Còn cách đích (agent) dưới ngần này (m) thì thôi khoá chân, đi theo tốc độ blend để dừng đúng chỗ " +
+             "(tay nắm cửa, chỗ stack...). Đoạn cuối ngắn và chậm nên trượt khó thấy.")]
+    [SerializeField] private float _footPlantArriveDistance = 0.75f;
+
     private Animator _animator;
     private NavMeshAgent _agent;
 
@@ -94,6 +116,32 @@ public class NPCLocomotion : MonoBehaviour
     private float _turnApplied;
     private float _turnWait;
     private float _nextTurnTime;
+
+    // Foot plant: Update quyết định có được tiến không + tốc độ dự phòng, LateUpdate (sau khi Animator tính pose) đo chân rồi mới di chuyển.
+    private Transform[] _feet;
+    private Transform[] _toes;
+    private readonly Vector3[] _prevPoint = new Vector3[4];
+    private readonly Vector3[] _curPoint = new Vector3[4];
+    private readonly float[] _pointGround = new float[4];
+    private bool _groundCrouching;
+    private float _movingTime;   // đã đi liền bao lâu (giây)
+    private float _progressAvg;  // tốc độ tiến theo hướng đi, trung bình ~0.5 s (m/s)
+    private readonly Vector3[] _prevWorld = new Vector3[4];
+    private bool _hasPrevWorld;
+    private bool _hasPrevFoot;
+    private int _prevPlanted = -1;
+    private float _footSpeed;
+    private float _footSpeedVelocity;
+    private Vector2 _footVel;          // vận tốc thân suy ra từ chân trụ, toạ độ local (x, z), đã làm mượt
+    private Vector2 _footVelSmooth;
+    private Vector2 _frameStep;        // quãng chân trụ lùi trong frame này (local x, z); dùng thẳng để khoá chân
+    private bool _hasFrameStep;
+    private float _travelYaw;          // clip bước lệch khỏi trục +z bao nhiêu độ (đo từ chân trụ)
+    private float _travelYawVelocity;
+    private const float MaxTravelYaw = 40f;
+    private bool _pendingMove;
+    private float _pendingFallback;
+    private float _pendingBlend;
 
     public bool IsTurning => _turning;
 
@@ -136,7 +184,16 @@ public class NPCLocomotion : MonoBehaviour
         _agent = GetComponent<NavMeshAgent>();
         if (_disableRootMotion) _animator.applyRootMotion = false;
         if (_agent != null) _agent.updateRotation = false; // script này là nơi duy nhất xoay thân
+        if (_animator.isHuman)
+        {
+            _feet = new[] { _animator.GetBoneTransform(HumanBodyBones.LeftFoot), _animator.GetBoneTransform(HumanBodyBones.RightFoot) };
+            _toes = new[] { _animator.GetBoneTransform(HumanBodyBones.LeftToes), _animator.GetBoneTransform(HumanBodyBones.RightToes) };
+            if (_feet[0] == null || _feet[1] == null) _feet = null;
+        }
     }
+
+    /// <summary>Đang dùng tốc độ đo từ chân (có đủ xương chân humanoid).</summary>
+    public bool UsesFootPlant => _footPlantSpeed && _feet != null;
 
     private void OnEnable()
     {
@@ -148,6 +205,10 @@ public class NPCLocomotion : MonoBehaviour
     {
         if (_turning) EndTurn();
         CurrentSpeed = 0f;
+        _pendingMove = false;
+        _hasPrevFoot = false;
+        _hasPrevWorld = false;
+        _footSpeed = 0f;
         // Trả quyền điều khiển vị trí cho agent (đầu hàng, chết...). Đồng bộ trước để NPC không bị giật về chỗ cũ.
         if (_agent != null)
         {
@@ -178,7 +239,8 @@ public class NPCLocomotion : MonoBehaviour
         if (!_isMoving) worldMove = Vector3.zero;
 
         Vector3 faceDir = Vector3.zero;
-        if (_isMoving) faceDir = worldMove;
+        // Clip bước chéo (TravelYaw): quay mặt lệch ngược lại để hướng ĐI thực tế trùng hướng agent muốn.
+        if (_isMoving) faceDir = Quaternion.Euler(0f, -TravelYaw, 0f) * worldMove;
         else if (_lookTarget != null) faceDir = _lookTarget.position - transform.position;
         faceDir.y = 0f;
 
@@ -277,9 +339,230 @@ public class NPCLocomotion : MonoBehaviour
         }
 
         // Clip đang phát trong blend tree là clip đi tới: chỉ tiến khi đang ở state đi (Locomotion / Crouch).
-        float speed = canTranslate && IsInMovableState() ? BlendToSpeed(blend, crouching) : 0f;
+        bool translate = canTranslate && IsInMovableState();
+        float speed = translate ? BlendToSpeed(blend, crouching) : 0f;
+
+        if (UsesFootPlant)
+        {
+            // Đi tiếp ở LateUpdate, khi Animator đã tính xong pose của frame này.
+            _pendingMove = translate;
+            _pendingFallback = speed;
+            _pendingBlend = blend;
+            return;
+        }
+
         CurrentSpeed = speed;
         MoveBody(transform.forward * (speed * Time.deltaTime));
+    }
+
+    private void LateUpdate()
+    {
+        if (!UsesFootPlant) return;
+
+        bool measured = MeasureFootSpeed(out float footSpeed);
+        float speed = 0f;
+        if (_pendingMove)
+        {
+            // Animator không cập nhật xương (bị cull vì ngoài camera...) thì chẳng ai thấy chân: dùng tốc độ theo blend.
+            speed = measured ? footSpeed : _pendingFallback;
+            // Chặn số đo lố (đổi chân / blend giật) vượt xa tốc độ của blend đang phát.
+            speed = Mathf.Min(speed, Mathf.Max(_pendingFallback * 1.5f, 0.2f), _runSpeed * 1.5f);
+            if (_pendingBlend < 0.02f) speed = 0f;
+        }
+        else
+        {
+            _footSpeed = 0f;
+            _footSpeedVelocity = 0f;
+            _footVel = Vector2.zero;
+            _footVelSmooth = Vector2.zero;
+            // Đứng yên lâu thì bỏ dần góc bù (lần đi sau đo lại).
+            _travelYaw = Mathf.MoveTowards(_travelYaw, 0f, 60f * Time.deltaTime);
+        }
+        bool moving = _pendingMove;
+        _pendingMove = false;
+
+        // Cơ chế lai: đi đều, còn xa đích -> khoá chân (chân không trượt). Nhích chậm / sắp tới đích -> tốc độ theo blend
+        // như cũ, để NPC dừng đúng chỗ thay vì bò mãi vì bước chân ngắn lại khi agent giảm tốc.
+        bool precise = moving && (_pendingBlend < _footPlantMinBlend
+            || (UsingAgent && !_agent.pathPending && _agent.hasPath && _agent.remainingDistance < _footPlantArriveDistance));
+        if (precise)
+        {
+            FootLocked = false;
+            _movingTime = 0f;
+            _progressAvg = 0f;
+            CurrentSpeed = _pendingFallback;
+            Vector3 dir = measured
+                ? transform.rotation * (Quaternion.Euler(0f, _travelYaw, 0f) * Vector3.forward)
+                : transform.forward;
+            if (_pendingFallback > 0f) MoveBody(dir * (_pendingFallback * Time.deltaTime));
+            LastMoveError = 0f;
+            StoreWorldPoints();
+            return;
+        }
+
+        CurrentSpeed = speed;
+        FootLocked = false;
+        if (!moving || speed <= 0f)
+        {
+            _movingTime = 0f;
+            _progressAvg = 0f;
+            StoreWorldPoints();
+            return;
+        }
+
+        float dt = Time.deltaTime;
+        float maxStep = speed * dt;
+        Vector3 delta = Vector3.zero;
+        bool locked = false;
+        if (measured && _hasFrameStep && _hasPrevWorld)
+        {
+            // Khoá chân trong toạ độ WORLD: điểm chân trụ đã ở đâu trên sàn sau frame trước thì kéo thân sao cho nó vẫn ở
+            // đó. Bù luôn cả phần thân xoay (chân cách tâm NPC vài chục cm nên xoay thân là quét chân theo cung).
+            Vector3 world = PointTransform(_prevPlanted).position;
+            delta = _prevWorld[_prevPlanted] - world;
+            delta.y = 0f;
+            // Bị dời đi đột ngột (Warp, va chạm...) thì số đo vô nghĩa: bỏ frame này.
+            locked = delta.magnitude <= Mathf.Max(_runSpeed * 2f * dt, 0.05f);
+            // Chân trụ trôi tới trước (clip có chỗ chân trượt) thì thân lùi theo một chút: chân vẫn đứng yên trên sàn.
+            // Chỉ ghi lại để chẩn đoán.
+            float back = Vector3.Dot(delta, transform.forward);
+            LastBackClamp = back < 0f ? -back : 0f;
+        }
+        Vector3 travelDir = measured
+            ? transform.rotation * (Quaternion.Euler(0f, _travelYaw, 0f) * Vector3.forward)
+            : transform.forward;
+
+        // An toàn: nửa giây gần nhất khoá chân không đưa thân tiến lên đủ (clip / rig làm chân trôi tới trước) thì thôi
+        // bám chân, đi theo tốc độ của blend, để NPC không bao giờ đi giật lùi / đứng ì.
+        float progress = locked && dt > 0f ? Vector3.Dot(delta, travelDir) / dt : speed;
+        _movingTime += dt;
+        _progressAvg = Mathf.Lerp(_progressAvg, progress, Mathf.Clamp01(dt / 0.5f));
+        bool stalled = _movingTime > 0.6f && _progressAvg < 0.3f * _pendingFallback;
+        if (stalled) locked = false;
+
+        if (locked)
+        {
+            FootLocked = true;
+            CurrentSpeed = dt > 0f ? delta.magnitude / dt : 0f;
+        }
+        else
+        {
+            // Đang bay / vừa đổi chân / Animator bị cull / bị kẹt: đi tiếp theo hướng bước đã đo.
+            delta = travelDir * (stalled ? Mathf.Max(maxStep, _pendingFallback * dt) : maxStep);
+        }
+        // Hướng mặt đã được bù TravelYaw trong Update nên hướng đi thực tế vẫn trùng hướng agent muốn.
+        Vector3 before = transform.position;
+        MoveBody(delta);
+        Vector3 applied = transform.position - before;
+        applied.y = 0f;
+        LastMoveError = (applied - new Vector3(delta.x, 0f, delta.z)).magnitude;
+        StoreWorldPoints();
+    }
+
+    /// <summary>Frame vừa rồi thân đi lệch quãng yêu cầu bao nhiêu (m) vì bị kẹp vào NavMesh (để chẩn đoán).</summary>
+    public float LastMoveError { get; private set; }
+
+    /// <summary>Frame vừa rồi bỏ bao nhiêu (m) phần khoá chân muốn kéo thân lùi lại (để chẩn đoán).</summary>
+    public float LastBackClamp { get; private set; }
+
+    private Transform PointTransform(int i) => i < 2 ? _feet[i] : (_toes[i - 2] != null ? _toes[i - 2] : _feet[i - 2]);
+
+    /// <summary>Vị trí world của 4 điểm chạm SAU khi đã dịch thân frame này, làm mốc khoá chân cho frame sau.</summary>
+    private void StoreWorldPoints()
+    {
+        for (int i = 0; i < 4; i++) _prevWorld[i] = PointTransform(i).position;
+        _hasPrevWorld = true;
+    }
+
+    /// <summary>Frame vừa rồi thân đi theo đúng quãng chân trụ lùi (khoá chân), không phải tốc độ ước lượng.</summary>
+    public bool FootLocked { get; private set; }
+
+    /// <summary>Điểm chạm đang dùng: 0/1 = cổ chân trái/phải, 2/3 = mũi chân trái/phải, -1 = chưa có.</summary>
+    public int PlantedPoint => _prevPlanted;
+
+    /// <summary>Clip đang phát bước lệch khỏi hướng mặt của NPC bao nhiêu độ (đo từ chân trụ, foot plant).</summary>
+    public float TravelYaw => UsesFootPlant ? _travelYaw : 0f;
+
+    /// <summary>
+    /// Tốc độ tiến (m/s) suy ra từ bàn chân đang chạm đất: trong pose (toạ độ local của NPC), chân trụ lùi về sau bao
+    /// nhiêu thì thân phải tiến bấy nhiêu để chân đứng yên trên sàn. Đang bay (cả hai chân nhấc) / vừa đổi chân thì giữ
+    /// số đo trước. Trả false nếu xương không chuyển động (Animator bị cull) để dùng tốc độ dự phòng.
+    /// </summary>
+    private bool MeasureFootSpeed(out float speed)
+    {
+        // 4 điểm: cổ chân trái / phải, mũi chân trái / phải (toạ độ local của NPC). Mỗi điểm so với CHÍNH NÓ ở frame
+        // trước, nên lúc gót nhấc lên và mũi chân thành điểm chạm thì số đo không nhảy cóc.
+        for (int i = 0; i < 4; i++)
+        {
+            Transform bone = i < 2 ? _feet[i] : _toes[i - 2];
+            _curPoint[i] = bone != null ? transform.InverseTransformPoint(bone.position) : _curPoint[i - 2];
+        }
+
+        float dt = Time.deltaTime;
+        _hasFrameStep = false;
+        bool animating = !_hasPrevFoot;
+        for (int i = 0; i < 4 && !animating; i++) animating = (_curPoint[i] - _prevPoint[i]).sqrMagnitude > 1e-10f;
+
+        // Mỗi điểm có mức "chạm đất" riêng (cổ chân luôn cao hơn mũi chân vài cm dù bàn chân đặt phẳng): thấp nhất từng
+        // thấy của chính điểm đó, nâng dần lên để theo kịp khi đổi đứng / ngồi.
+        bool crouching = Crouching;
+        bool resetGround = !_hasPrevFoot || crouching != _groundCrouching; // đổi đứng / ngồi: đo lại mức đất
+        _groundCrouching = crouching;
+        for (int i = 0; i < 4; i++)
+            _pointGround[i] = resetGround ? _curPoint[i].y : Mathf.Min(_pointGround[i] + 0.01f * dt, _curPoint[i].y);
+
+        // Mỗi bàn chân: điểm (gót / mũi) đang sát đất nhất của nó.
+        int PointOf(int side) =>
+            _curPoint[side].y - _pointGround[side] <= _curPoint[side + 2].y - _pointGround[side + 2] ? side : side + 2;
+        float HeightOf(int p) => _curPoint[p].y - _pointGround[p];
+        float BackOf(int p) => _prevPoint[p].z - _curPoint[p].z; // > 0: đang lùi về sau so với thân
+
+        // Chân trụ: trong các bàn chân đang sát đất, chân đang LÙI về sau so với thân. Chân đang bước tới (chân lăng)
+        // có lướt sát đất (đi khom) cũng không được chọn, không thì thân bị kéo lùi.
+        int pl = PointOf(0), pr = PointOf(1);
+        bool lowL = HeightOf(pl) <= _plantHeight, lowR = HeightOf(pr) <= _plantHeight;
+        int prevSide = _prevPlanted >= 0 ? _prevPlanted % 2 : -1;
+        int planted;
+        if (lowL && lowR && _hasPrevFoot)
+        {
+            // Cả hai chân sát đất (lúc đổi chân): giữ chân trụ cũ chừng nào nó còn lùi về sau, để điểm khoá không nhảy
+            // qua lại giữa hai chân; nó bắt đầu tiến tới (sắp nhấc lên) thì chuyển sang chân kia.
+            int keep = prevSide == 0 ? pl : prevSide == 1 ? pr : -1;
+            int other = keep == pl ? pr : pl;
+            planted = keep >= 0 && BackOf(keep) >= 0f ? keep
+                : keep >= 0 && BackOf(other) >= 0f ? other
+                : BackOf(pl) >= BackOf(pr) ? pl : pr;
+        }
+        else if (lowL != lowR) planted = lowL ? pl : pr;
+        else planted = HeightOf(pl) <= HeightOf(pr) ? pl : pr;
+        float best = HeightOf(planted);
+
+        // Cùng bàn chân với frame trước (gót -> mũi của một chân thì vẫn tính) và đang sát đất.
+        bool sameFoot = _prevPlanted >= 0 && planted % 2 == _prevPlanted % 2;
+        if (animating && _hasPrevFoot && dt > 0f && sameFoot && best <= _plantHeight)
+        {
+            // Chân trụ lùi bao nhiêu (cả dọc lẫn ngang) thì thân đi ngược lại bấy nhiêu.
+            Vector3 d = (_prevPoint[planted] - _curPoint[planted]) / dt;
+            Vector2 v = d.z > 0f ? new Vector2(d.x, d.z) : Vector2.zero; // chân không lùi (đang nhấc / trượt tới) thì không tính
+            _footVel = Vector2.SmoothDamp(_footVel, v, ref _footVelSmooth, _footPlantSmoothTime, Mathf.Infinity, dt);
+            _footSpeed = _footVel.magnitude;
+            // Khoá chân: frame này thân đi đúng quãng chân trụ lùi (không làm mượt, nên chân trụ đứng yên trên sàn).
+            _frameStep = v * dt;
+            _hasFrameStep = true;
+
+            // Hướng bước của clip so với trục +z: chỉ cập nhật khi đi đủ nhanh để góc đo được tin cậy.
+            if (_footSpeed > 0.3f)
+            {
+                float yaw = Mathf.Clamp(Mathf.Atan2(_footVel.x, _footVel.y) * Mathf.Rad2Deg, -MaxTravelYaw, MaxTravelYaw);
+                _travelYaw = Mathf.SmoothDampAngle(_travelYaw, yaw, ref _travelYawVelocity, 0.25f, Mathf.Infinity, dt);
+            }
+        }
+
+        for (int i = 0; i < 4; i++) _prevPoint[i] = _curPoint[i];
+        _prevPlanted = planted;
+        _hasPrevFoot = true;
+        speed = _footSpeed;
+        return animating;
     }
 
     /// <summary>Di chuyển thân và giữ agent đồng bộ (vị trí bị giới hạn trên NavMesh).</summary>

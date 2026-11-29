@@ -810,7 +810,13 @@ public partial class TeammateThrowFlashAction : Action
             BeginReturn();
             return Status.Running;
         }
-        if (_t.NeedsAttention(_id)) return Status.Failure;
+        if (_t.NeedsAttention(_id))
+        {
+            // Bom đã bay vào phòng mà bị gọi đi việc khác (thấy / canh nghi phạm) trước khi lùi về: lệnh coi như xong,
+            // không để đội đứng chờ mãi (WaitDone không tính giờ khi đang canh nghi phạm).
+            if (_started) _t.ReportDone(_id, true);
+            return Status.Failure;
+        }
 
         switch (_phase)
         {
@@ -948,17 +954,35 @@ public partial class TeammateThrowFlashAction : Action
             if (c != self && (!NavMesh.CalculatePath(_agent.nextPosition, hit.position, _agent.areaMask, path)
                               || path.status != NavMeshPathStatus.PathComplete)) continue;
 
-            Vector3 fwd = Flat(_t.OrderPos - hit.position);
-            Vector3 hand = _thrower.EstimateReleasePoint(hit.position, fwd);
+            // Tay ném nằm lệch sang bên thân: quay mặt theo hướng bay thì tay cũng dời chỗ. Chỉ nhận hướng quay mặt mà
+            // từ vị trí tay ỨNG VỚI hướng đó vẫn có đường bay lọt cửa (trước đây quay theo hướng bay rồi tay lệch ra
+            // sau mép tường, lúc bom rời tay không còn đường bay, ném thẳng vào tường).
             Vector3 body = hit.position + Vector3.up * 1.4f;
-            if (!_thrower.TryPlanFlashbang(hand, body, _t.OrderPos, _doorPoint, _into, out NPCGrenadeThrower.ThrowPlan plan)) continue;
+            Vector3 toTarget = Flat(_t.OrderPos - hit.position);
+            if (!TryFacing(hit.position, body, toTarget, out Vector3 planDir)) continue;
             spot = hit.position;
-            dir = Flat(plan.Velocity);
+            dir = toTarget;
+            for (int k = 0; k < 3 && Vector3.Angle(planDir, dir) > 3f; k++)
+            {
+                if (!TryFacing(hit.position, body, planDir, out Vector3 next)) break;
+                dir = planDir;
+                planDir = next;
+            }
             return true;
         }
         spot = self;
         dir = Flat(_t.OrderPos - self);
         return false;
+    }
+
+    /// <summary>Đứng ở feet quay mặt theo facing: từ tay có đường bay lọt cửa không (planDir = hướng bay của kế hoạch).</summary>
+    private bool TryFacing(Vector3 feet, Vector3 body, Vector3 facing, out Vector3 planDir)
+    {
+        planDir = facing;
+        Vector3 hand = _thrower.EstimateReleasePoint(feet, facing);
+        if (!_thrower.TryPlanFlashbang(hand, body, _t.OrderPos, _doorPoint, _into, out NPCGrenadeThrower.ThrowPlan plan)) return false;
+        planDir = Flat(plan.Velocity);
+        return true;
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
