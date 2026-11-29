@@ -3101,7 +3101,11 @@ MonoBehaviour:
   exitLabel: "THO\xC1T MENU"
   fallInLabel: FALL IN
   stackUpLabel: STACK UP
+  throwFlashLabel: THROW FLASH
   openAndClearLabel: OPEN AND CLEAR
+  openDoorLabel: OPEN DOOR
+  moveToLabel: MOVE TO
+  clearLabel: CLEAR
   showHeading: 1
   exitTint: {r: 0.62, g: 0.66, b: 0.62, a: 1}
   squadTint: {r: 0.35, g: 0.72, b: 0.95, a: 1}
@@ -11361,63 +11365,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e7e7c709e2b8c141826fbf7bfff0857, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1001 &996510970
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -38.606
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -45.42005
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_Name
-      value: XR Device Simulator
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
 --- !u!1001 &997567528
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14606,7 +14553,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 777916917538622641, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
       propertyPath: startLocked
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5271985346801709464, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
       propertyPath: m_Name
@@ -14662,6 +14609,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2452608065148420572, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
+    - {fileID: 8351705725230260582, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -16613,12 +16561,20 @@ MonoBehaviour:
   _alpha: {fileID: 0}
   _bravo: {fileID: 0}
   _stepTimeout: 10
+  _moveOneByOne: 1
   _entryDelay: 0.4
   _flashWait: 1.5
   _roomClearQuiet: 2
+  _autoPickLock: 1
   _guardRadius: 10
+  _restrainRange: 12
+  _autoRestrain: 0
+  _autoRestrainDelay: 5
+  _sliceTime: 1.5
+  _flashTurnAwayMax: 4
+  _mirrorRange: 8
+  _doorRange: 6
   _testKeys: 1
-  _testDoorRange: 6
   _flashFirst: 0
   _invulnerable: 0
   OnTeammateDown:
@@ -16628,6 +16584,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   OnDoorLocked:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDoorUnlocked:
     m_PersistentCalls:
       m_Calls: []
   OnRoomClear:
@@ -16897,7 +16856,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.1
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 9c381f6c429545b4abbce5dda47e90b0, type: 2}
   m_BuildHeightMesh: 0
@@ -17281,6 +17240,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2452608065148420572, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
+    - {fileID: 8351705725230260582, guid: 22db80f30a9b1fa4f99b76e6576b59d8, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -21972,6 +21932,7 @@ MonoBehaviour:
   health: {fileID: 0}
   eye: {fileID: 0}
   vignetteShader: {fileID: 4800000, guid: d962385104a617745942d72f5a911c3d, type: 3}
+  splatterTexture: {fileID: 0}
   vignetteColor: {r: 0.5169811, g: 0, b: 0, a: 1}
   maxOpacity: 0.85
   intensityByHealth:
@@ -22016,10 +21977,8 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  innerRadiusLight: 1.1
-  innerRadiusHeavy: 0.2
-  outerRadius: 1.85
-  falloff: 1.6
+  spread: 0
+  maskPower: 1
   smoothSpeed: 1.5
   hitFlashStrength: 0.45
   hitFlashDuration: 0.45
@@ -22027,6 +21986,8 @@ MonoBehaviour:
   pulseBelowFraction: 0.3
   pulseAmount: 0.12
   pulseSpeed: 1.6
+  debugOverride: 0
+  debugFraction: 1
 --- !u!1001 &2137720224
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -22820,7 +22781,6 @@ SceneRoots:
   - {fileID: 955199622}
   - {fileID: 1172528197}
   - {fileID: 1141098983}
-  - {fileID: 996510970}
   - {fileID: 1637690775}
   - {fileID: 622248230}
   - {fileID: 628415414}
