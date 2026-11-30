@@ -1071,6 +1071,7 @@ GameObject:
   - component: {fileID: 579534449551443996}
   - component: {fileID: 2727929221991078548}
   - component: {fileID: 5090796871316642152}
+  - component: {fileID: 8859817288482813029}
   m_Layer: 0
   m_Name: 'Rifle h '
   m_TagString: Untagged
@@ -1110,6 +1111,7 @@ Transform:
   - {fileID: 3321724128900301935}
   - {fileID: 5930308489233242645}
   - {fileID: 8442757657844315225}
+  - {fileID: 3207139522001161303}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &6757132342873732834
@@ -1424,13 +1426,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 424b014d31aa43d7980928e91dab10f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  recoilStrength: 0.5
+  aimReference: {fileID: 8442757657844315225}
   verticalRecoil: 2
   horizontalRecoil: 0.5
   recoveryTime: 0.3
   recoilDuration: 0.15
   recoilIntensity: 1
-  kickBackDistance: 0.03
   maxVerticalClimb: 12
   applyCameraKick: 0
   cameraRecoilPivot: {fileID: 0}
@@ -1464,10 +1465,8 @@ MonoBehaviour:
   roundsPerMinute: 600
   gunShotEffect: {fileID: 8046922755229867505}
   gunShotLiveTime: 0.1
-  usedShellTemplate: {fileID: 2869008946655663267}
   muzzlePoint: {fileID: 8442757657844315225}
-  shellSpeedMin: 20
-  shellSpeedMax: 30
+  shellEjector: {fileID: 8859817288482813029}
   ammoManager: {fileID: 3773434174074133023}
   dryFireAudioSource: {fileID: 8397406920254866349}
   gunShotAudioSource: {fileID: 9013413351544494936}
@@ -1701,6 +1700,28 @@ MonoBehaviour:
   OnMagazineEjected:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &8859817288482813029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2978713314218588587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 666be34ba27ebbd488ba562b373965a6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShellEjector
+  ejectPoint: {fileID: 3207139522001161303}
+  shellTemplate: {fileID: 2869008946655663267}
+  speedMin: 1.5
+  speedMax: 3
+  spinMin: 4
+  spinMax: 12
+  inheritGunVelocity: 1
+  matchGunScale: 1
+  shellLifetime: 6
+  disableSmokeOnLiveRound: 1
 --- !u!1 &3156312787733199020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1937,6 +1958,37 @@ Transform:
   - {fileID: 505888709141064675}
   m_Father: {fileID: 8650240495174433451}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3346626847962911654
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3207139522001161303}
+  m_Layer: 0
+  m_Name: EjectPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3207139522001161303
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3346626847962911654}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.56059384, z: 0, w: 0.82809097}
+  m_LocalPosition: {x: 0.021, y: -0.0446, z: 0.082}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8650240495174433451}
+  m_LocalEulerAnglesHint: {x: 0, y: 68.2, z: 0}
 --- !u!1 &4135541202700095848
 GameObject:
   m_ObjectHideFlags: 0

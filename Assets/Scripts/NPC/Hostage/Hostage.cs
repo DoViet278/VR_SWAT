@@ -78,6 +78,14 @@ public class Hostage : MonoBehaviour, IDamageable
     [Tooltip("Chiều cao collider thân khi quỳ.")]
     [SerializeField] private float _kneelColliderHeight = 1.1f;
 
+    [Header("Còng")]
+    [Tooltip("Còng xong bao lâu (giây) thì chạy tiếp anim cuffedFlinchGrenade (state CuffedFlinch). " +
+             "0 = chạy ngay trong frame còng; số âm = không chạy, chỉ giữ tư thế cuffedHitFront.")]
+    [SerializeField] private float _cuffFlinchDelay = 0.6f;
+
+    /// <summary>Còng xong bao lâu thì giật mình một nhịp (state CuffedFlinch). Âm = không giật.</summary>
+    public float CuffFlinchDelay => _cuffFlinchDelay;
+
     [Header("Phản ứng tiếng súng / nổ (NPCHearing)")]
     [Tooltip("Nghe súng / nổ mà chưa thấy cảnh sát thì chạy ra xa nguồn tiếng.")]
     [SerializeField] private bool _fleeFromGunfire = true;
@@ -135,6 +143,7 @@ public class Hostage : MonoBehaviour, IDamageable
     private Vector3 _fleeFrom;
     private float _hideUntil = float.NegativeInfinity;
     private float _rescuedAt = -1f;
+    private float _cuffFlinchAt = -1f;
 
     /// <summary>Mọi con tin đang bật trong scene.</summary>
     public static readonly List<Hostage> Active = new();
@@ -279,6 +288,14 @@ public class Hostage : MonoBehaviour, IDamageable
         }
 
         if (_scaredAnim && _faceThreat && !IsSurrendered) FaceThreat();
+
+        // Còng xong: vào tư thế cuffedHitFront (state Cuffed) rồi giật mình một nhịp cuffedFlinchGrenade
+        // (state CuffedFlinch), xong lại về Cuffed.
+        if (_cuffFlinchAt > 0f && Time.time >= _cuffFlinchAt)
+        {
+            _cuffFlinchAt = -1f;
+            if (_animator != null) _animator.SetTrigger(FlinchHash);
+        }
 
         // Còng xong một lúc: "Thank god you're here!" (một lần; đang nói câu khác thì thử lại, tối đa 6 s).
         if (_rescuedAt > 0f && Time.time >= _rescuedAt)
@@ -443,6 +460,12 @@ public class Hostage : MonoBehaviour, IDamageable
         if (IsDead || !IsSurrendered || IsRestrained) return false;
         IsRestrained = true;
         if (_animator != null) _animator.SetTrigger(RestrainHash);
+
+        // Chuỗi anim bị còng: Cuffed (cuffedHitFront) -> CuffedFlinch (cuffedFlinchGrenade) -> về lại Cuffed.
+        // Hẹn nhịp thứ hai thay vì set cả 2 trigger trong cùng frame: trigger Flinch đặt cùng lúc với Restrain
+        // sẽ bị tiêu ngay khi vừa vào Cuffed, cắt mất tư thế cuffedHitFront mà người chơi cần thấy.
+        _cuffFlinchAt = _cuffFlinchDelay < 0f ? -1f : Time.time + _cuffFlinchDelay;
+
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
         OnRestrained?.Invoke();

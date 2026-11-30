@@ -7,9 +7,10 @@ using UnityEngine.XR.Interaction.Toolkit.Transformers;
 public class GunRecoilController : XRBaseGrabTransformer
 {
     [Header("Recoil (theo bảng thông số vũ khí)")]
-    [Tooltip("Lực giật tổng của khẩu súng, 1.0 = mạnh nhất trong bảng. Điều khiển độ lùi về sau " +
-             "của thân súng. KHÔNG nhân vào góc giật: các góc bên dưới đã là giá trị thực tế rồi.")]
-    [SerializeField] private float recoilStrength = 0.5f;
+    [Tooltip("Gán MuzzlePoint của khẩu súng: +Z chỉ ra nòng, +Y là hướng trên. Recoil lấy trục " +
+             "ngang/dọc từ đây nên không phụ thuộc vào trục của model. Để TRỐNG là quay quanh trục X " +
+             "local của súng, chỉ đúng với model nào có +X là hướng sang phải.")]
+    [SerializeField] private Transform aimReference;
     [Tooltip("Góc hất nòng lên mỗi phát (độ).")]
     [SerializeField] private float verticalRecoil = 2f;
     [Tooltip("Góc lệch ngang ngẫu nhiên mỗi phát (± độ).")]
@@ -22,9 +23,6 @@ public class GunRecoilController : XRBaseGrabTransformer
     [SerializeField] private float recoilIntensity = 1f;
 
     [Header("Recoil (không có trong bảng)")]
-    [Tooltip("Độ lùi về sau của thân súng (mét) khi recoilStrength = 1. Bảng thông số chỉ có góc " +
-             "giật chứ không có độ lùi, nên số này là phần tự điều chỉnh.")]
-    [SerializeField] private float kickBackDistance = 0.03f;
     [Tooltip("Trần góc ngóc nòng khi bắn liên thanh (độ). Chặn việc nòng leo vô hạn lúc giữ cò. " +
              "0 = không giới hạn.")]
     [SerializeField] private float maxVerticalClimb = 12f;
@@ -63,8 +61,6 @@ public class GunRecoilController : XRBaseGrabTransformer
 
     private XRGrabInteractable grabInteractable;
 
-    private Vector3 positionOffset;
-    private Vector3 positionOffsetVelocity;
     private Vector3 rotationOffsetEuler;
     private Vector3 rotationOffsetVelocity;
     private Vector2 cameraOffsetEuler;
@@ -73,8 +69,6 @@ public class GunRecoilController : XRBaseGrabTransformer
     // Cú giật hiện tại: chạy từ mốc lúc bóp cò (kickStart*) tới đỉnh (kickPeak*) trong đúng
     // recoilDuration giây, rồi mới chuyển sang pha hồi về 0 trong recoveryTime giây.
     // kickTimer < 0 nghĩa là đang ở pha hồi.
-    private Vector3 kickStartPosition;
-    private Vector3 kickPeakPosition;
     private Vector3 kickStartRotation;
     private Vector3 kickPeakRotation;
     private Vector2 kickStartCamera;
@@ -132,7 +126,6 @@ public class GunRecoilController : XRBaseGrabTransformer
             float t = Mathf.Clamp01(kickTimer / Mathf.Max(0.0001f, recoilDuration));
             float eased = 1f - (1f - t) * (1f - t);
 
-            positionOffset = Vector3.Lerp(kickStartPosition, kickPeakPosition, eased);
             rotationOffsetEuler = Vector3.Lerp(kickStartRotation, kickPeakRotation, eased);
             cameraOffsetEuler = Vector2.Lerp(kickStartCamera, kickPeakCamera, eased);
 
@@ -142,7 +135,6 @@ public class GunRecoilController : XRBaseGrabTransformer
         else
         {
             float recover = Mathf.Max(0.0001f, recoveryTime);
-            positionOffset = Vector3.SmoothDamp(positionOffset, Vector3.zero, ref positionOffsetVelocity, recover);
             rotationOffsetEuler = Vector3.SmoothDamp(rotationOffsetEuler, Vector3.zero, ref rotationOffsetVelocity, recover);
             cameraOffsetEuler = Vector2.SmoothDamp(cameraOffsetEuler, Vector2.zero, ref cameraOffsetVelocity, recover);
         }
@@ -158,8 +150,7 @@ public class GunRecoilController : XRBaseGrabTransformer
 
         ApplyJitterStabilization(grabInteractableArg, ref targetPose);
 
-        targetPose.position += targetPose.rotation * positionOffset;
-        targetPose.rotation *= Quaternion.Euler(rotationOffsetEuler);
+        targetPose.rotation *= RecoilRotation();
     }
 
     public void RegisterShot()
@@ -167,16 +158,15 @@ public class GunRecoilController : XRBaseGrabTransformer
         float scale = Mathf.Max(0f, recoilIntensity) * (IsTwoHanded ? twoHandedRecoilMultiplier : 1f);
 
         // X âm = nòng ngóc lên, Y = lệch ngang. Z (roll) để yên: bảng thông số không có.
+        // Súng chỉ xoay, không dịch vị trí: mỗi model có trục riêng (Rifle h: nòng theo -Y, trên là
+        // +Z) nên mọi cú đẩy theo một trục cố định đều sai hướng ở ít nhất một khẩu.
         float pitchKick = -verticalRecoil * scale;
         float yawKick = Random.Range(-horizontalRecoil, horizontalRecoil) * scale;
-        float backKick = -kickBackDistance * Mathf.Max(0f, recoilStrength) * scale;
 
         // Cộng dồn lên cú giật đang chạy dở, nhờ vậy bắn liên thanh thì nòng leo dần lên.
-        kickStartPosition = positionOffset;
         kickStartRotation = rotationOffsetEuler;
         kickStartCamera = cameraOffsetEuler;
 
-        kickPeakPosition = positionOffset + new Vector3(0f, 0f, backKick);
         kickPeakRotation = rotationOffsetEuler + new Vector3(pitchKick, yawKick, 0f);
         kickPeakCamera = cameraOffsetEuler + new Vector2(
             -cameraPitch * scale,
@@ -186,11 +176,29 @@ public class GunRecoilController : XRBaseGrabTransformer
             kickPeakRotation.x = Mathf.Max(kickPeakRotation.x, -maxVerticalClimb);
 
         kickTimer = 0f;
-        positionOffsetVelocity = Vector3.zero;
         rotationOffsetVelocity = Vector3.zero;
         cameraOffsetVelocity = Vector2.zero;
 
         currentHeat = Mathf.Clamp01(currentHeat + heatPerShot);
+    }
+
+    /// <summary>
+    /// Cú giật quy ra quaternion trong không gian local của súng. Mọi model có trục khác nhau
+    /// (Pistol: nòng theo -X, phải là +Z; Rifle/Shotgun: nòng theo -Y, phải là +X) nên trục ngóc
+    /// nòng được lấy từ aimReference chứ không giả định là trục X.
+    /// </summary>
+    private Quaternion RecoilRotation()
+    {
+        if (aimReference == null)
+            return Quaternion.Euler(rotationOffsetEuler);
+
+        // Đọc cùng một frame nên tỉ số này luôn là góc đặt tương đối của MuzzlePoint so với
+        // gốc súng, không bị ảnh hưởng bởi pose đang được XRI ghi đè.
+        Quaternion localAim = Quaternion.Inverse(transform.rotation) * aimReference.rotation;
+
+        return Quaternion.AngleAxis(rotationOffsetEuler.x, localAim * Vector3.right) *
+               Quaternion.AngleAxis(rotationOffsetEuler.y, localAim * Vector3.up) *
+               Quaternion.AngleAxis(rotationOffsetEuler.z, localAim * Vector3.forward);
     }
 
     private void ApplyCameraKick()
@@ -230,8 +238,6 @@ public class GunRecoilController : XRBaseGrabTransformer
 
     private void ResetState()
     {
-        positionOffset = Vector3.zero;
-        positionOffsetVelocity = Vector3.zero;
         rotationOffsetEuler = Vector3.zero;
         rotationOffsetVelocity = Vector3.zero;
         cameraOffsetEuler = Vector2.zero;

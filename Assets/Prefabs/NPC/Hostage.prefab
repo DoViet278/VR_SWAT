@@ -2242,6 +2242,11 @@ MonoBehaviour:
   _turnEndTime: 0.9
   _disableRootMotion: 1
   _dampTime: 0.1
+  _footPlantSpeed: 1
+  _footPlantSmoothTime: 0.06
+  _plantHeight: 0.02
+  _footPlantMinBlend: 0.5
+  _footPlantArriveDistance: 0.75
 --- !u!114 &3563948323535924132
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2270,6 +2275,15 @@ MonoBehaviour:
   _shoutsToComplyMax: 3
   _autoComplyTime: 0
   _kneelColliderHeight: 1.1
+  _cuffFlinchDelay: 0.6
+  _fleeFromGunfire: 1
+  _fleeHearRadius: 15
+  _fleeDistance: 8
+  _fleeMemory: 4
+  _cowerRadius: 5
+  _explosionCowerRadius: 10
+  _cowerQuietTime: 3
+  _hideAfterFleeTime: 30
   _voice: {fileID: 2759749199984231446}
   _scaredVoiceInterval: {x: 5, y: 9}
   OnScared:
@@ -2305,7 +2319,7 @@ MonoBehaviour:
   _turnSpeed: 90
   _cuffTime: 1
   _maxHandDistance: 0.45
-  _cuffsPrefab: {fileID: 0}
+  _cuffsPrefab: {fileID: 3031258917263885560, guid: bfbbb6aa0cf0f714ea63d0d5a5f09d50, type: 3}
   _cuffClip: {fileID: 8300000, guid: 5c5eb5672ec85d24886a0d16c6692acd, type: 3}
   _keyboardR: 1
   _testCuffedAnim: 0
@@ -2349,6 +2363,8 @@ MonoBehaviour:
   _resistance: 0
   _moralePressure: 0.35
   _complyBonus: 0.5
+  _closeDamage: 15
+  _closeDamageRadius: 1.2
   _log: 1
 --- !u!114 &3439746355721107502
 MonoBehaviour:

@@ -129,6 +129,13 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
              "forward nên lực đẩy luôn hướng về sau.")]
     [SerializeField] private bool storedItemsIgnorePhysics = true;
 
+    [Tooltip("Layer riêng dành cho GameObject của ô túi. Collider của đồ trong túi bị loại khỏi " +
+             "MỌI layer TRỪ layer này, nhờ vậy trigger của ô vẫn nhận ra vật phẩm và nhét lại " +
+             "được, trong khi va chạm vật lý với người chơi, tường, và đồ khác vẫn tắt.\n\n" +
+             "Để trống (hoặc ghi tên một layer không tồn tại) thì quay về chặn sạch mọi layer: " +
+             "đồ rút ra sẽ KHÔNG nhét lại được khi còn ở sát người, vì ô không thấy nó.")]
+    [SerializeField] private string slotLayerName = "PouchSocket";
+
     [Tooltip("Chu kỳ quét lại collider của đồ trong túi (giây), để bắt collider mới sinh ra hoặc " +
              "mới được bật lên sau khi nhét vào — súng sinh collider lúc chạy (băng đạn bên trong, " +
              "socket preview) nên quét một lần lúc nhét vào là không đủ.")]
@@ -224,6 +231,23 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
 
     public bool IsFull => slots.Count > 0 && StoredCount >= slots.Count;
 
+    // Layer của ô túi, giải ra một lần từ slotLayerName. -1 = không có layer nào tên như vậy.
+    private int slotLayer = -1;
+
+    /// <summary>
+    /// Mask excludeLayers áp cho collider của đồ đang nằm trong túi: chặn hết, chừa đúng layer
+    /// của ô túi.
+    ///
+    /// Vì sao phải chừa: excludeLayers lọc cả TRIGGER EVENT, không riêng va chạm vật lý. Mà
+    /// XRSocketInteractor chỉ nhận ra vật phẩm qua trigger contact của collider ô. Chặn sạch mọi
+    /// layer là ô mù hoàn toàn — đồ rút ra khỏi túi chỉ được trả va chạm sau khi đã rời bounds
+    /// capsule người chơi (xem RestoreRoutine), mà túi lại nằm bên trong capsule đó, nên vật
+    /// giữ ở sát hông luôn còn cờ chặn và không ô nào thấy để nhét lại.
+    /// </summary>
+    private int StoredExcludeMask => slotLayer >= 0
+        ? Physics.AllLayers & ~(1 << slotLayer)
+        : Physics.AllLayers;
+
     private void Awake()
     {
         if (playerCollider == null)
@@ -255,14 +279,39 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
         return socket != null ? socket.interactionManager : null;
     }
 
+    /// <summary>
+    /// Tìm layer của ô túi theo tên. Thiếu layer thì cảnh báo một lần rồi chạy tiếp ở chế độ
+    /// chặn sạch mọi layer (hành vi cũ): đồ vẫn không đẩy người chơi, chỉ là nhét lại khó.
+    /// </summary>
+    private void ResolveSlotLayer()
+    {
+        slotLayer = string.IsNullOrWhiteSpace(slotLayerName)
+            ? -1
+            : LayerMask.NameToLayer(slotLayerName);
+
+        if (storedItemsIgnorePhysics && slotLayer < 0)
+        {
+            Debug.LogWarning($"{nameof(ItemPouch)} ({name}): khong co layer \"{slotLayerName}\" " +
+                             "trong Project Settings > Tags and Layers. O tui se khong nhan ra do " +
+                             "vua rut ra khi no con o sat nguoi choi. Tao layer do roi dien ten vao " +
+                             "field Slot Layer Name.", this);
+        }
+    }
+
     private void BuildSlots()
     {
         int slotCount = ResolvedSlotCount;
+
+        ResolveSlotLayer();
 
         for (int i = 0; i < slotCount; i++)
         {
             GameObject slotObject = new GameObject($"PouchSlot {i}");
             slotObject.SetActive(false);
+
+            if (slotLayer >= 0)
+                slotObject.layer = slotLayer;
+
             slotObject.transform.SetParent(transform, false);
 
             if (layout == SlotLayout.Anchors && i < slotAnchors.Count && slotAnchors[i] != null)
@@ -772,16 +821,21 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
     // --- Va chạm của đồ trong túi ---
 
     /// <summary>
-    /// Loại mọi collider đặc của vật khỏi TOÀN BỘ các cặp va chạm, suốt thời gian nó còn nằm
-    /// trong ô. Đồ trong túi thành vật trang trí: không đẩy người chơi, không đẩy bàn tay, không
-    /// cấn vào tường, không cấn lẫn nhau. Nhưng query của interactor vẫn thấy nên tay vẫn rút ra
-    /// được bình thường — đúng cách ChargingHandle làm với collider tay cò.
+    /// Loại mọi collider đặc của vật khỏi TOÀN BỘ các cặp va chạm trừ layer của ô túi, suốt thời
+    /// gian nó còn nằm trong ô. Đồ trong túi thành vật trang trí: không đẩy người chơi, không đẩy
+    /// bàn tay, không cấn vào tường, không cấn lẫn nhau. Nhưng query của interactor vẫn thấy nên
+    /// tay vẫn rút ra được bình thường — đúng cách ChargingHandle làm với collider tay cò.
     ///
-    /// Vì sao phải loại cả mọi layer chứ không chỉ layer người chơi: chặn riêng layer người chơi
-    /// vẫn còn sót lực đẩy, vì tập collider của vật không cố định — súng sinh thêm collider lúc
-    /// chạy (băng đạn bên trong, socket preview), và collider đang tắt lúc nhét vào túi có thể
+    /// Vì sao phải loại gần như mọi layer chứ không chỉ layer người chơi: chặn riêng layer người
+    /// chơi vẫn còn sót lực đẩy, vì tập collider của vật không cố định — súng sinh thêm collider
+    /// lúc chạy (băng đạn bên trong, socket preview), và collider đang tắt lúc nhét vào túi có thể
     /// bật lên sau. Nên hàm này còn được gọi lại định kỳ (refreshInterval); chặn hết thì không
     /// cần biết collider mới thuộc layer nào.
+    ///
+    /// Vì sao phải chừa đúng layer của ô túi (xem <see cref="StoredExcludeMask"/>): excludeLayers
+    /// lọc cả trigger event, mà ô túi nhận ra vật phẩm bằng trigger. Chặn sạch là ô mù, và vật
+    /// vừa rút ra còn giữ cờ chặn cho tới khi rời bounds capsule người chơi, nên không nhét lại
+    /// được khi còn ở sát hông.
     ///
     /// KHÔNG dùng Physics.IgnoreCollision: cờ đó không chặn được overlap recovery của
     /// CharacterController, lại bị Unity xoá mỗi khi collider disable rồi enable lại (xem
@@ -808,6 +862,8 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
             itemIgnores[itemTransform] = pending;
         }
 
+        int mask = StoredExcludeMask;
+
         foreach (Collider collider in itemTransform.GetComponentsInChildren<Collider>(true))
         {
             if (!IsSolid(collider) || pending.Contains(collider))
@@ -820,7 +876,7 @@ public class ItemPouch : MonoBehaviour, IXRSelectFilter, IXRHoverFilter
             if (original == Physics.AllLayers)
                 continue;
 
-            collider.excludeLayers = Physics.AllLayers;
+            collider.excludeLayers = mask;
             pending.entries.Add(new ColliderMask { collider = collider, original = original });
         }
 
