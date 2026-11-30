@@ -103,8 +103,9 @@ public static class TeammatePlayModeTests
         squad.AutoRestrain = false;
         T.Check(enemy.IsRestrained, "AutoRestrain: nghi phạm bị đồng đội còng");
         T.Check(said.Any(s => s.Contains("Restraining.")), "AutoRestrain: hô \"Restraining.\"");
-        T.Check(said.Any(s => s.Contains("Suspect secured.")), "AutoRestrain: báo \"Suspect secured.\"");
-        for (float t = 0f; t < 5f && squad.IsBusy; t += 0.25f) yield return 0.25f;
+        // Còng xong người còng còn phải về gần người chơi mới báo: chờ lệnh chạy hết.
+        for (float t = 0f; t < 25f && squad.IsBusy; t += 0.25f) yield return 0.25f;
+        T.Check(said.Any(s => s.Contains("Cuffs on!")), "AutoRestrain: còng xong về báo \"Cuffs on!\"");
 
         // ---------- 4. Restrain con tin (Bravo còng) ----------
         hostage.Surrender();
@@ -114,7 +115,7 @@ public static class TeammatePlayModeTests
         T.Check(squad.Issue(SquadCommand.Restrain, null, null, hp, bravo, hp), "Restrain: ra lệnh cho Bravo");
         for (float t = 0f; t < 35f && squad.IsBusy; t += 0.25f) yield return 0.25f;
         T.Check(hostage.IsRestrained, "Restrain: con tin bị Bravo còng");
-        T.Check(Said("B:", "Civilian secured."), "Restrain: Bravo báo \"Civilian secured.\"");
+        T.Check(Said("B:", "Cuffs on!"), "Restrain: Bravo còng xong báo \"Cuffs on!\"");
 
         // ---------- 5. Report lại ----------
         squad.Issue(SquadCommand.ReportStatus, lead: alpha);
@@ -149,7 +150,7 @@ public static class TeammatePlayModeTests
         Vector3 otherStack = firstAtEntry == door.stackLeft.position ? door.stackRight.position : door.stackLeft.position;
         T.Check(first != null && Flat(firstAtEntry - hinge) > Flat(otherStack - hinge),
             $"Clear: người phía tay nắm (xa bản lề) vào trước ({(first != null ? first.CallSign : "-")}, kiểu {squad.LastEntryStyle})");
-        T.Check(said.Skip(saidBefore).Any(s => s.Contains("Room clear!")), "Clear: báo \"Room clear!\"");
+        T.Check(said.Skip(saidBefore).Any(s => s.Contains("Person detected!")), "Clear: trong phòng còn người đã còng -> báo \"Person detected!\"");
 
         // ---------- 7. Flash của đội: quay mặt khỏi cửa tới khi nổ ----------
         if (!squad.CanIssue(SquadCommand.ThrowFlash, door, issuer, out string flashWhy)) T.Log($"   (bỏ qua Flash: {flashWhy})");

@@ -21,12 +21,16 @@ public static class NPCConditionUtils
     public static GameObject ResolveSelf(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
         IsLinked(self) && self.Value != null ? self.Value : graphOwner;
 
-    /// <summary>Target phải là object trong scene. Trống hoặc là prefab asset thì lấy NPC.Target.</summary>
+    /// <summary>
+    /// Target phải là object trong scene và còn sống. Trống, là prefab asset hoặc đã chết (xác đồng đội...) thì lấy NPC.Target;
+    /// NPC.Target cũng đã chết thì null (không bắn / đuổi / ném bom vào xác).
+    /// </summary>
     public static GameObject ResolveTarget(BlackboardVariable<GameObject> target, NPC npc)
     {
         GameObject go = target?.Value;
-        if (go != null && go.scene.IsValid()) return go;
-        return npc != null ? npc.Target : null;
+        if (go != null && go.scene.IsValid() && NPC.IsAliveTarget(go)) return go;
+        GameObject fallback = npc != null ? npc.Target : null;
+        return NPC.IsAliveTarget(fallback) ? fallback : null;
     }
 
     public static T Resolve<T>(BlackboardVariable<T> variable, NPC npc, Func<NPC, T> fromNpc)

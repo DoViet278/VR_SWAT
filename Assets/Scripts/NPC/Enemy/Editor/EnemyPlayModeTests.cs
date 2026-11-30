@@ -155,6 +155,19 @@ public static class EnemyPlayModeTests
         // Chạy tới nơi: cố thủ ở chỗ mới, không quay về chỗ cảnh sát.
         for (float t = 0f; t < 12f && !tactics.Barricaded && !enemy.IsSurrendered; t += 0.25f) yield return 0.25f;
         T.Check(tactics.Barricaded, "Flee: tới nơi thì cố thủ (Barricaded)");
+        if (!tactics.Barricaded && enemy.TryGetComponent(out UnityEngine.AI.NavMeshAgent fa))
+        {
+            NPCDoorPassage fp = enemy.GetComponent<NPCDoorPassage>();
+            VRSwat.Doors.DoorController wd = fp != null ? fp.WaitingDoor : null;
+            T.Log($"   (chẩn đoán) agent stopped={fa.isStopped} hasPath={fa.hasPath} status={fa.pathStatus} còn {(fa.hasPath ? fa.remainingDistance : -1f):0.0} m, " +
+                  $"chờ cửa {(wd != null ? $"{wd.name} {wd.State} {wd.Angle:0}° occupant={(wd.Occupant != null ? wd.Occupant.name : "-")}" : "-")}, dừng trước cửa {(fp != null ? fp.StopCount : 0)} lần");
+            Vector3 ep = enemy.transform.position;
+            string near = string.Join(", ", Physics.OverlapSphere(ep + Vector3.up * 0.9f, 0.7f, ~0, QueryTriggerInteraction.Ignore)
+                .Where(c => !c.transform.IsChildOf(enemy.transform)).Select(c => c.name).Distinct().Take(6));
+            VRSwat.Doors.DoorController nd = VRSwat.Doors.DoorController.All.Where(d => d != null).OrderBy(d => Flat(d.transform.position - ep)).FirstOrDefault();
+            T.Log($"   (chẩn đoán) Enemy tại {ep}, vật quanh thân: [{near}], cửa gần nhất {(nd != null ? $"{nd.name} {nd.State} {nd.Angle:0}° cách {Flat(nd.transform.position - ep):0.0} m" : "-")}, " +
+                  $"con tin cách {(hostage != null ? Flat(hostage.transform.position - ep) : -1f):0.0} m");
+        }
         float dArrive = Flat(enemy.transform.position - copPos);
         yield return 4f;
         float dLater = Flat(enemy.transform.position - copPos);

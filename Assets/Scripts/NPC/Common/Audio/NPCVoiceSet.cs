@@ -49,7 +49,7 @@ public enum NPCVoiceLine
     Moving,
     /// <summary>Đã vào vị trí cửa ("Stacked up.").</summary>
     Stacked,
-    /// <summary>Cửa khóa ("Door's locked.").</summary>
+    /// <summary>Cửa khóa ("Door is locked.").</summary>
     DoorLocked,
     /// <summary>Đã mở cửa / phá khóa xong ("Door's open." / "Lock's picked.").</summary>
     DoorOpened,
@@ -85,6 +85,12 @@ public enum NPCVoiceLine
     Rescued,
     /// <summary>Van xin khi bị hô mà chưa giơ tay ("Please don't shoot!").</summary>
     Pleading,
+
+    // ----- Đồng đội (bổ sung) -----
+    /// <summary>Clear phòng xong, trong phòng còn người (nghi phạm / con tin) ("Person detected!").</summary>
+    PersonDetected,
+    /// <summary>Còng xong, báo người chơi ("Cuffs on!").</summary>
+    CuffsOn,
 }
 
 /// <summary>Vai của bộ giọng: quyết định danh sách câu được thêm sẵn.</summary>
@@ -172,6 +178,8 @@ public class NPCVoiceSet : ScriptableObject
             new Entry { Line = NPCVoiceLine.SuspectSecured, Priority = 1, Cooldown = 1f },
             new Entry { Line = NPCVoiceLine.CivilianSecured, Priority = 1, Cooldown = 1f },
             new Entry { Line = NPCVoiceLine.RoomClear, Priority = 2, Cooldown = 2f },
+            new Entry { Line = NPCVoiceLine.PersonDetected, Priority = 2, Cooldown = 2f },
+            new Entry { Line = NPCVoiceLine.CuffsOn, Priority = 2, Cooldown = 1f },
             new Entry { Line = NPCVoiceLine.Reloading, Priority = 2, Cooldown = 3f },
             new Entry { Line = NPCVoiceLine.FlashOut, Priority = 2, Cooldown = 1f },
             new Entry { Line = NPCVoiceLine.ShoutCompliance, Priority = 2, Cooldown = 1.5f },

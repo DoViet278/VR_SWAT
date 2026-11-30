@@ -5,7 +5,8 @@ using UnityEngine.AI;
 public static class NPCActionUtils
 {
     private const float DefaultWalkSpeed = 1.4f;
-    private const float ArriveTolerance = 0.1f;
+    /// <summary>HasArrived cho phép lệch ngần này (m) quanh stoppingDistance. NPCLocomotion phanh tới đúng điểm này.</summary>
+    public const float ArriveTolerance = 0.1f;
 
     /// <summary>
     /// NPC đang giao chiến (vừa thấy Target hoặc vừa bị bắn).

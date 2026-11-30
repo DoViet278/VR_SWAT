@@ -257,6 +257,8 @@ public class Hostage : MonoBehaviour, IDamageable
         _shoutsNeeded = Random.Range(_shoutsToComply, Mathf.Max(_shoutsToComply, _shoutsToComplyMax) + 1);
         ScheduleNextHelp();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
+        NPCDoorPassage.Ensure(gameObject); // không đi xuyên cửa đóng: tự mở cửa không khóa
+        NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
     }
 
     private void Start() => SyncWithBlackboard();
@@ -533,6 +535,7 @@ public class Hostage : MonoBehaviour, IDamageable
 
         bool fromBack = hitFrom.HasValue && transform.InverseTransformPoint(hitFrom.Value).z < 0f;
         if (_animator != null) _animator.SetTrigger(fromBack ? DieBackHash : DieFrontHash);
+        NPCRagdoll.Begin(gameObject); // hết anim chết thì ragdoll nằm hẳn xuống đất
         OnDied?.Invoke();
     }
 

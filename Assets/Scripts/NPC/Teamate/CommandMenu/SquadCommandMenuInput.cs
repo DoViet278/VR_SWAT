@@ -20,30 +20,26 @@ namespace VRSwat.Squad
     /// 3. NHẢ nút → ra lệnh ở dòng đang sáng. Dòng trên cùng luôn là THOÁT và cũng là dòng sáng
     ///    sẵn lúc panel vừa hiện, nên giữ rồi nhả mà không kéo gì = hủy.
     ///
-    /// Danh sách dòng phụ thuộc vào việc người chơi có đang NHẮM VÀO CỬA hay không:
+    /// Danh sách dòng theo ngữ cảnh (<see cref="SquadController.BuildMenu"/>):
     ///
-    ///   không nhắm vào cửa : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR
-    ///   nhắm cửa đang đóng : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR · OPEN AND CLEAR
-    ///   nhắm cửa đang mở   : THOÁT · FALL IN · MOVE TO · STACK UP · THROW FLASH · OPEN DOOR (xám) · CLEAR
+    ///   mặc định            : THOÁT · FOLLOW ME · MOVE FORWARD · COVER ME
+    ///   gần cửa đang đóng   : ... · OPEN DOOR · OPEN AND FLASH
+    ///   gần cửa đã mở / phá : ... · THROW FLASH · CLEAR ROOM
+    ///   gần con tin / nghi phạm đã đầu hàng (chưa còng) : ... · CUFF THEM
     ///
     /// Mỗi dòng gọi đúng một hành vi của đội qua <see cref="SquadController.Issue"/>:
-    ///   FALL IN        → SquadCommand.FallIn: cả đội đi theo người chơi.
-    ///   MOVE TO        → SquadCommand.MoveTo: cả đội đi lần lượt tới điểm đang chỉ (chỗ tia nhắm
-    ///                    chạm vào lúc mở menu, kéo về NavMesh). Xám khi điểm đó không đi tới được.
-    ///   STACK UP       → SquadCommand.StackUp: A/B vào hai điểm stack của cửa.
-    ///   THROW FLASH    → SquadCommand.ThrowFlash: stack up, mở cửa nếu đang đóng, người ném (B)
-    ///                    ném lựu đạn choáng vào phòng, cả đội quay mặt rồi chĩa súng vào phòng —
-    ///                    không xông vào. Xám khi cửa khóa hoặc hết lựu đạn choáng.
-    ///   OPEN DOOR      → SquadCommand.OpenDoor: stack up, A mở cửa, cả đội chĩa súng vào phòng,
-    ///                    không vào. Cửa khóa thì đội báo "cửa khóa".
-    ///   OPEN AND CLEAR → SquadCommand.OpenAndClear: mở (khóa thì phá khóa) rồi clear phòng.
-    ///   CLEAR          → cũng là SquadCommand.OpenAndClear, nhưng cửa đã mở sẵn nên đội xông
-    ///                    vào luôn (như SWAT 4: cửa mở thì không còn Open door / Open and clear).
+    ///   FOLLOW ME    → SquadCommand.FallIn: hai đồng đội đi hàng một sau lưng người chơi.
+    ///   MOVE FORWARD → SquadCommand.MoveForward: đi hàng một phía trước người chơi.
+    ///   COVER ME     → SquadCommand.CoverMe: người 1 đi trước, người 2 đi sau canh hậu.
+    ///   OPEN DOOR    → SquadCommand.OpenDoor: đồng đội gần cửa nhất tới mở (đội stack ở cửa trước).
+    ///   OPEN AND FLASH → SquadCommand.OpenAndFlash: người gần cửa nhất mở (không ném), cửa mở xong người
+    ///                  còn lại ném lựu đạn choáng vào phòng, không xông vào.
+    ///   THROW FLASH  → SquadCommand.ThrowFlash: đồng đội KHÔNG mở cửa ném lựu đạn choáng vào phòng.
+    ///   CLEAR ROOM   → SquadCommand.OpenAndClear: lần lượt vào phòng quét hết các góc, bắn địch cầm vũ khí không
+    ///                  đầu hàng, xong về gần người chơi báo "Room clear!" / "Person detected!".
+    ///   CUFF THEM    → SquadCommand.Restrain: đồng đội gần đối tượng nhất tới còng, xong về báo "Cuffs on!".
     ///
-    /// STACK UP, THROW FLASH và OPEN DOOR vẫn hiện lúc không nhắm vào cửa, vì các lệnh này luôn cần một cánh
-    /// cửa: không nhắm thì script lấy cửa gần người chơi nhất (<see cref="SquadController.FindDoorNearPlayer"/>).
-    /// Quanh đó không có cửa nào hợp lệ thì dòng xám lại chứ không mất, để người chơi biết là CÓ
-    /// lệnh này.
+    /// Cửa: cửa đang nhắm (tia tay / mắt) nếu trong tầm, không thì cửa gần người chơi nhất (đúng phía stack).
     ///
     /// Đây là luồng RIÊNG, không dính gì tới panel chọn cách mở cửa (<c>DoorActionMenuInput</c>):
     /// nút khác (X/A so với Y/B), panel riêng (<see cref="SquadCommandMenuView"/>), danh sách
@@ -164,13 +160,14 @@ namespace VRSwat.Squad
         [Tooltip("Chữ của dòng thoát, luôn nằm trên cùng giống SWAT 4.")]
         [SerializeField] private string exitLabel = "THOÁT MENU";
 
-        [SerializeField] private string fallInLabel = "FALL IN";
-        [SerializeField] private string stackUpLabel = "STACK UP";
-        [SerializeField] private string throwFlashLabel = "THROW FLASH";
-        [SerializeField] private string openAndClearLabel = "OPEN AND CLEAR";
+        [SerializeField] private string followMeLabel = "FOLLOW ME";
+        [SerializeField] private string moveForwardLabel = "MOVE FORWARD";
+        [SerializeField] private string coverMeLabel = "COVER ME";
         [SerializeField] private string openDoorLabel = "OPEN DOOR";
-        [SerializeField] private string moveToLabel = "MOVE TO";
-        [SerializeField] private string clearLabel = "CLEAR";
+        [SerializeField] private string openAndFlashLabel = "OPEN AND FLASH";
+        [SerializeField] private string throwFlashLabel = "THROW FLASH";
+        [SerializeField] private string clearRoomLabel = "CLEAR ROOM";
+        [SerializeField] private string cuffLabel = "CUFF THEM";
 
         [Tooltip("Hiện dòng tiêu đề ở đầu panel (đang nhắm vào cửa nào, cửa đó khóa hay mở).")]
         [SerializeField] private bool showHeading = true;
@@ -184,6 +181,9 @@ namespace VRSwat.Squad
         [Tooltip("Màu lệnh gắn với một cánh cửa cụ thể.")]
         [SerializeField] private Color doorTint = new Color(0.95f, 0.78f, 0.17f);
 
+        [Tooltip("Màu lệnh còng tay.")]
+        [SerializeField] private Color cuffTint = new Color(0.55f, 0.9f, 0.45f);
+
         [Header("Phản hồi")]
         [Tooltip("Rung nhẹ mỗi khi dòng đang trỏ tới đổi. 0 = tắt.")]
         [SerializeField, Range(0f, 1f)] private float tickHaptic = 0.15f;
@@ -196,6 +196,7 @@ namespace VRSwat.Squad
         [SerializeField] private AudioClip openClip, tickClip, confirmClip, cancelClip;
 
         private readonly List<SquadCommandMenuView.Entry> entries = new List<SquadCommandMenuView.Entry>();
+        private readonly List<SquadMenuItem> menuItems = new List<SquadMenuItem>();
 
         /// <summary>Lệnh tương ứng từng dòng. Phần tử 0 là dòng thoát nên để default.</summary>
         private readonly List<CommandRow> rowCommands = new List<CommandRow>();
@@ -204,8 +205,6 @@ namespace VRSwat.Squad
         private XRBaseInteractor openHand;
         private DoorController openDoor;
 
-        /// <summary>Điểm chỉ cho MOVE TO, lấy lúc mở menu. null = tia không chỉ được chỗ nào đi tới được.</summary>
-        private Vector3? openPoint;
         private bool open;
         private bool openByKeyboard;
         private bool openByLeftHand;
@@ -415,17 +414,16 @@ namespace VRSwat.Squad
             IsOpen = false;
             openHand = null;
             openDoor = null;
-            openPoint = null;
             lastHighlight = -1;
         }
 
         // ===== dựng danh sách dòng =====
 
         /// <summary>
-        /// Dòng THOÁT, rồi FALL IN, MOVE TO, STACK UP, THROW FLASH, OPEN DOOR; đang nhắm vào cửa thì
-        /// thêm OPEN AND CLEAR (cửa đóng / khóa) hoặc CLEAR (cửa đã mở).
-        /// Lệnh không ra được ngay bây giờ thì dòng vẫn hiện nhưng xám lại, để người chơi biết
-        /// là CÓ lệnh đó chứ không tưởng menu bị thiếu.
+        /// Dòng THOÁT, rồi các dòng theo ngữ cảnh (<see cref="SquadController.BuildMenu"/>):
+        /// FOLLOW ME · MOVE FORWARD · COVER ME luôn có; gần cửa đóng thêm OPEN DOOR; cửa đã mở thì thay bằng
+        /// THROW FLASH · CLEAR ROOM; đứng gần con tin / nghi phạm đã đầu hàng thêm CUFF THEM.
+        /// Lệnh không ra được ngay (vd. hết flash) thì dòng xám lại.
         /// </summary>
         private void BuildEntries(XRBaseInteractor hand, bool keyboard)
         {
@@ -435,55 +433,37 @@ namespace VRSwat.Squad
             Add(exitLabel, exitTint, true, default);
 
             SquadController squad = SquadController.Instance;
-            Vector3 playerPos = PlayerPoint;
+            Transform h = Head;
+            Vector3 forward = h != null ? h.forward : Vector3.forward;
+            squad.BuildMenu(PlayerPoint, forward, FindAimedDoor(hand, keyboard), menuItems);
 
-            openDoor = FindAimedDoor(hand, keyboard);
-
-            Add(fallInLabel, squadTint,
-                squad.CanIssue(SquadCommand.FallIn, null, playerPos),
-                new CommandRow(SquadCommand.FallIn, null));
-
-            // MOVE TO: điểm chỉ = chỗ tia nhắm chạm vào lúc mở menu. Không có điểm đi tới được thì xám.
-            openPoint = FindAimedPoint(hand, keyboard);
-
-            Add(moveToLabel, squadTint,
-                openPoint.HasValue && squad.CanIssue(SquadCommand.MoveTo, null, playerPos, openPoint, out _),
-                new CommandRow(SquadCommand.MoveTo, null, openPoint));
-
-            // STACK UP luôn cần cửa: không nhắm vào cửa nào thì lấy cửa gần người chơi nhất.
-            DoorController stackDoor = openDoor != null ? openDoor : squad.FindDoorNearPlayer();
-
-            Add(stackUpLabel, squadTint,
-                stackDoor != null && squad.CanIssue(SquadCommand.StackUp, stackDoor, playerPos),
-                new CommandRow(SquadCommand.StackUp, stackDoor));
-
-            // THROW FLASH cũng luôn cần cửa, lấy cửa giống STACK UP. Xám khi cửa khóa / hết lựu đạn.
-            Add(throwFlashLabel, doorTint,
-                stackDoor != null && squad.CanIssue(SquadCommand.ThrowFlash, stackDoor, playerPos),
-                new CommandRow(SquadCommand.ThrowFlash, stackDoor));
-
-            // OPEN DOOR cũng luôn hiện, lấy cửa giống STACK UP. Xám khi cửa đã mở / không có cửa gần.
-            Add(openDoorLabel, doorTint,
-                stackDoor != null && squad.CanIssue(SquadCommand.OpenDoor, stackDoor, playerPos),
-                new CommandRow(SquadCommand.OpenDoor, stackDoor));
-
-            // Các lệnh mở / xông vào chỉ hiện khi đang nhắm hẳn vào một cánh cửa.
-            if (openDoor == null)
-                return;
-
-            if (SquadController.IsOpen(openDoor))
+            openDoor = null;
+            foreach (SquadMenuItem item in menuItems)
             {
-                // Cửa đã mở (hoặc đã phá): không còn gì để mở, chỉ còn xông vào.
-                Add(clearLabel, doorTint,
-                    squad.CanIssue(SquadCommand.OpenAndClear, openDoor, playerPos),
-                    new CommandRow(SquadCommand.OpenAndClear, openDoor));
-                return;
+                if (item.Door != null) openDoor = item.Door;
+                Add(LabelOf(item.Command), TintOf(item.Command), item.Usable, new CommandRow(item.Command, item.Door, item.Point));
             }
-
-            Add(openAndClearLabel, doorTint,
-                squad.CanIssue(SquadCommand.OpenAndClear, openDoor, playerPos),
-                new CommandRow(SquadCommand.OpenAndClear, openDoor));
         }
+
+        private string LabelOf(SquadCommand cmd) => cmd switch
+        {
+            SquadCommand.FallIn => followMeLabel,
+            SquadCommand.MoveForward => moveForwardLabel,
+            SquadCommand.CoverMe => coverMeLabel,
+            SquadCommand.OpenDoor => openDoorLabel,
+            SquadCommand.OpenAndFlash => openAndFlashLabel,
+            SquadCommand.ThrowFlash => throwFlashLabel,
+            SquadCommand.OpenAndClear => clearRoomLabel,
+            SquadCommand.Restrain => cuffLabel,
+            _ => cmd.ToString().ToUpperInvariant(),
+        };
+
+        private Color TintOf(SquadCommand cmd) => cmd switch
+        {
+            SquadCommand.OpenDoor or SquadCommand.OpenAndFlash or SquadCommand.ThrowFlash or SquadCommand.OpenAndClear => doorTint,
+            SquadCommand.Restrain => cuffTint,
+            _ => squadTint,
+        };
 
         private void Add(string label, Color tint, bool usable, CommandRow row)
         {
@@ -570,26 +550,6 @@ namespace VRSwat.Squad
             }
 
             return best;
-        }
-
-        /// <summary>
-        /// Điểm chỉ cho MOVE TO: chỗ tia nhắm chạm vào (lùi lại một chút để khỏi dính vào tường), tia
-        /// bay vào khoảng không thì lấy điểm cuối tia; rồi kéo về NavMesh gần nhất. null nếu quanh đó
-        /// không có NavMesh.
-        /// </summary>
-        private Vector3? FindAimedPoint(XRBaseInteractor hand, bool keyboard)
-        {
-            if (!TryGetAimRay(hand, keyboard, out Ray ray))
-                return null;
-
-            Vector3 target = RaycastIgnoringSquad(ray, out RaycastHit hit)
-                ? hit.point - ray.direction * 0.3f
-                : ray.GetPoint(aimRange);
-
-            if (UnityEngine.AI.NavMesh.SamplePosition(target, out UnityEngine.AI.NavMeshHit nav, 2.5f, UnityEngine.AI.NavMesh.AllAreas))
-                return nav.position;
-
-            return null;
         }
 
         /// <summary>Tia trúng vật cách khung cửa không quá ngần này (m) thì vẫn tính là nhắm vào cửa.</summary>

@@ -65,6 +65,8 @@ public partial class DieAction : Action
                 ? Animator.StringToHash("Die" + stats.LastHitSide)
                 : DieTriggers[Random.Range(0, DieTriggers.Length)]);
         }
+        // Anim chết chỉ quỵ xuống: gần hết anim thì ragdoll đổ nằm hẳn xuống đất.
+        NPCRagdoll.Begin(npc);
 
         UnityEngine.Object.Destroy(npc, destroyDelay);
     }

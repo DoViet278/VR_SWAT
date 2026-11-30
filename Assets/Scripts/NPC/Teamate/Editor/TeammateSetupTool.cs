@@ -10,11 +10,11 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Dựng đồng đội AI (menu Tools/VR SWAT/Teammate), mọi thứ nằm trong các folder Teamate:
-///  1. Copy Animation Clips   : clip của Animators/NPC/Enemy.controller -> Animation Clips/NPC/Teamate (giữ thư mục con).
-///  2. Build Animator         : Animators/NPC/Teamate.controller = bản sao Enemy.controller dùng clip trong folder Teamate.
-///  3. Build Behavior Graph   : Behaviour Graphs/NPC/Teamate.asset (TeammateGraph: Selector ưu tiên).
-///  4. Setup Prefab           : Prefabs/NPC/Teamate.prefab (phe Police, 300 máu, Teammate, vô hạn băng, flashbang, graph).
+/// Dựng đồng đội AI (menu Tools/VR SWAT/Teammate), mọi thứ nằm trong các folder Teammate:
+///  1. Copy Animation Clips   : clip của Animators/NPC/Enemy.controller -> Animation Clips/NPC/Teammate (giữ thư mục con).
+///  2. Build Animator         : Animators/NPC/Teammate.controller = bản sao Enemy.controller dùng clip trong folder Teammate.
+///  3. Build Behavior Graph   : Behaviour Graphs/NPC/Teammate.asset (TeammateGraph: Selector ưu tiên).
+///  4. Setup Prefab           : Prefabs/NPC/Teammate.prefab (phe Police, 300 máu, Teammate, vô hạn băng, flashbang, graph).
 /// "Build All" chạy cả 4 bước. Chạy lại được nhiều lần (ghi đè kết quả cũ, giữ GUID của asset).
 /// "Add SquadController To Scene": thêm object Squad vào scene đang mở (chạy tay khi cần).
 /// </summary>
@@ -22,10 +22,10 @@ public static class TeammateSetupTool
 {
     private const string EnemyController = "Assets/Animators/NPC/Enemy.controller";
     private const string EnemyClipRoot = "Assets/Animation Clips/NPC/Enemy";
-    private const string ClipRoot = "Assets/Animation Clips/NPC/Teamate";
-    private const string ControllerPath = "Assets/Animators/NPC/Teamate.controller";
-    private const string GraphPath = "Assets/Behaviour Graphs/NPC/Teamate.asset";
-    private const string PrefabPath = "Assets/Prefabs/NPC/Teamate.prefab";
+    private const string ClipRoot = "Assets/Animation Clips/NPC/Teammate";
+    private const string ControllerPath = "Assets/Animators/NPC/Teammate.controller";
+    private const string GraphPath = "Assets/Behaviour Graphs/NPC/Teammate.asset";
+    private const string PrefabPath = "Assets/Prefabs/NPC/Teammate.prefab";
     private const string FlashbangPrefabPath = "Assets/Prefabs/FlashGrenade.prefab";
 
     [MenuItem("Tools/VR SWAT/Teammate/Build All")]
@@ -39,7 +39,7 @@ public static class TeammateSetupTool
 
     // ---------------- 1 + 2. Clips + Animator ----------------
 
-    /// <summary>Copy mọi clip Enemy.controller dùng sang folder Teamate. Trả map GUID cũ -> GUID mới.</summary>
+    /// <summary>Copy mọi clip Enemy.controller dùng sang folder Teammate. Trả map GUID cũ -> GUID mới.</summary>
     [MenuItem("Tools/VR SWAT/Teammate/1. Copy Animation Clips")]
     public static Dictionary<string, string> CopyClips()
     {
@@ -66,7 +66,7 @@ public static class TeammateSetupTool
         return map;
     }
 
-    /// <summary>Teamate.controller = Enemy.controller (cùng state, layer, transition) nhưng trỏ tới clip trong folder Teamate.</summary>
+    /// <summary>Teammate.controller = Enemy.controller (cùng state, layer, transition) nhưng trỏ tới clip trong folder Teammate.</summary>
     [MenuItem("Tools/VR SWAT/Teammate/2. Build Animator Controller")]
     public static void BuildAnimator()
     {
@@ -74,13 +74,157 @@ public static class TeammateSetupTool
         if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) == null)
             AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
 
-        // Chép YAML của Enemy.controller (file .meta của Teamate.controller giữ nguyên nên prefab vẫn trỏ đúng).
+        // Chép YAML của Enemy.controller (file .meta của Teammate.controller giữ nguyên nên prefab vẫn trỏ đúng).
         string yaml = File.ReadAllText(EnemyController);
         foreach (var kv in map) yaml = yaml.Replace("guid: " + kv.Key, "guid: " + kv.Value);
-        yaml = yaml.Replace("m_Name: Enemy\n", "m_Name: Teamate\n");
+        yaml = yaml.Replace("m_Name: Enemy\n", "m_Name: Teammate\n");
         File.WriteAllText(ControllerPath, yaml);
         AssetDatabase.ImportAsset(ControllerPath, ImportAssetOptions.ForceUpdate);
         Debug.Log($"[Teammate] Đã dựng {ControllerPath} từ {EnemyController}");
+        FixLocomotion();
+    }
+
+    private const string UpperBodyMaskPath = "Assets/Animators/NPC/Teammate_UpperBody.mask";
+    private const string LocoSpeedParam = "LocoSpeed";
+    private static readonly string[] LocoSpeedStates = { "Locomotion", "Crouch" };
+
+    /// <summary>
+    /// Chống trượt chân cho Teammate.controller (bản chép của Enemy.controller):
+    /// - Layer UpperBody (Override, weight 1) chưa có Avatar Mask nên lúc giơ súng (Aiming: Move To còn cách đích dưới
+    ///   3 m, Hold Aim...) / bắn / thay đạn nó đè cả CHÂN: chân đứng cứng trong tư thế ngắm trong khi thân vẫn đi.
+    ///   Gán mask chỉ thân trên (thân, đầu, tay, ngón, IK tay; không Root, không chân, không Foot IK).
+    /// - Blend tree Locomotion / Crouch trộn clip đứng 7.5 s với clip đi 0.83 s: Unity chạy cả tree theo độ dài trung bình
+    ///   có trọng số nên lúc tăng / giảm tốc clip đi chậm hẳn (blend 0.6: 24 % tốc độ thật). Thêm tham số float LocoSpeed làm
+    ///   hệ số tốc độ của 2 state đó; NPCLocomotion.UpdateLocoSpeed đặt hệ số bù mỗi frame.
+    /// </summary>
+    [MenuItem("Tools/VR SWAT/Teammate/2b. Fix Locomotion (Upper Body Mask + LocoSpeed)")]
+    public static void FixLocomotion()
+    {
+        var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+        if (ctrl == null) { Debug.LogError($"[Teammate] Không tìm thấy {ControllerPath}"); return; }
+
+        var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+        if (mask == null)
+        {
+            mask = new AvatarMask();
+            AssetDatabase.CreateAsset(mask, UpperBodyMaskPath);
+        }
+        for (var p = AvatarMaskBodyPart.Root; p < AvatarMaskBodyPart.LastBodyPart; p++)
+        {
+            bool upper = p is AvatarMaskBodyPart.Body or AvatarMaskBodyPart.Head or AvatarMaskBodyPart.LeftArm
+                or AvatarMaskBodyPart.RightArm or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers
+                or AvatarMaskBodyPart.LeftHandIK or AvatarMaskBodyPart.RightHandIK;
+            mask.SetHumanoidBodyPartActive(p, upper);
+        }
+        EditorUtility.SetDirty(mask);
+
+        if (!ctrl.parameters.Any(p => p.name == LocoSpeedParam))
+            ctrl.AddParameter(new AnimatorControllerParameter { name = LocoSpeedParam, type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+
+        AnimatorControllerLayer[] layers = ctrl.layers;
+        for (int i = 0; i < layers.Length; i++)
+        {
+            if (layers[i].name == "UpperBody") layers[i].avatarMask = mask;
+            if (i != 0) continue;
+            foreach (ChildAnimatorState cs in layers[i].stateMachine.states)
+            {
+                if (Array.IndexOf(LocoSpeedStates, cs.state.name) < 0) continue;
+                cs.state.speedParameterActive = true;
+                cs.state.speedParameter = LocoSpeedParam;
+                EditorUtility.SetDirty(cs.state);
+            }
+        }
+        ctrl.layers = layers; // layers trả về bản sao: phải gán lại mới lưu
+        FixWalkRootRotation(ctrl);
+        UseStaticLocoIdle(ctrl);
+        FixCrouchHeight(ctrl);
+        EditorUtility.SetDirty(ctrl);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[Teammate] {ControllerPath}: UpperBody dùng {UpperBodyMaskPath}, {LocoSpeedParam} cho {string.Join(", ", LocoSpeedStates)}, " +
+                  "clip đi bake hướng gốc, tâm Locomotion = tư thế đứng tĩnh");
+    }
+
+    /// <summary>
+    /// Clip của state Crouch (sCrouch.001, cWalkFWD_stealth) để Root Transform Position (Y) "Based Upon: Original", không
+    /// bake: root motion tắt nên hông đặt theo độ cao gốc của clip, ngồi xuống (vd. lúc còng tay) cả người lơ lửng ~0.37 m.
+    /// Bake Into Pose, Based Upon: Feet -> bàn chân luôn chạm mặt gốc GameObject.
+    /// </summary>
+    private static void FixCrouchHeight(AnimatorController ctrl)
+    {
+        AnimatorState crouch = ctrl.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == "Crouch");
+        if (crouch?.motion is not BlendTree tree) return;
+        foreach (AnimationClip clip in tree.children.Select(c => c.motion).OfType<AnimationClip>().Distinct())
+        {
+            AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(clip);
+            s.loopBlendPositionY = true;
+            s.keepOriginalPositionY = false;
+            s.heightFromFeet = true;
+            s.level = 0f;
+            AnimationUtility.SetAnimationClipSettings(clip, s);
+            EditorUtility.SetDirty(clip);
+        }
+    }
+
+    private static BlendTree LocomotionTree(AnimatorController ctrl) =>
+        ctrl.layers[0].stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == "Locomotion")?.motion as BlendTree;
+
+    /// <summary>
+    /// Clip đi (ô (0, 1) của Locomotion) có hướng thân gốc (RootQ) lệch ~29° mà không bake: root motion tắt nên cả người
+    /// bị xoay chéo, bước chân đi lệch 27° so với GameObject; NPCLocomotion quay thân bù (TravelYaw) rồi tới nơi phải xoay
+    /// lại tại chỗ -> chân trượt. Bake Into Pose, Based Upon Original: chân bước thẳng, hông vẫn giữ tư thế cầm súng.
+    /// </summary>
+    private static void FixWalkRootRotation(AnimatorController ctrl)
+    {
+        BlendTree tree = LocomotionTree(ctrl);
+        if (tree == null) return;
+        foreach (ChildMotion c in tree.children)
+        {
+            if (c.position != Vector2.up || c.motion is not AnimationClip walk) continue;
+            AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(walk);
+            s.loopBlendOrientation = true;
+            s.keepOriginalOrientation = true;
+            s.orientationOffsetY = 0f;
+            AnimationUtility.SetAnimationClipSettings(walk, s);
+            EditorUtility.SetDirty(walk);
+        }
+    }
+
+    /// <summary>
+    /// Tâm (0, 0) của Locomotion là clip đứng sStackUpLowReadyM4A1 dài 7.5 s. Blend tree đồng bộ thời gian mọi clip con
+    /// nên trộn với clip đi 0.83 s thì clip đứng bị tua nhanh nhiều lần (lắc chân) còn clip đi bị chậm lại: lúc giảm tốc /
+    /// dừng bàn chân trượt. Thay bằng tư thế đứng TĨNH (frame đầu của clip đứng) dài đúng bằng clip đi.
+    /// </summary>
+    private static void UseStaticLocoIdle(AnimatorController ctrl)
+    {
+        BlendTree tree = LocomotionTree(ctrl);
+        if (tree == null) return;
+        ChildMotion[] children = tree.children;
+        int centre = Array.FindIndex(children, c => c.position == Vector2.zero);
+        AnimationClip walk = children.Select(c => c.motion).OfType<AnimationClip>().FirstOrDefault(m => children.Any(c => c.motion == m && c.position == Vector2.up));
+        if (centre < 0 || walk == null || children[centre].motion is not AnimationClip idle) return;
+        if (idle.name.EndsWith("_LocoIdle")) return; // đã thay
+        string path = $"{Path.GetDirectoryName(AssetDatabase.GetAssetPath(idle))?.Replace('\\', '/')}/{idle.name}_LocoIdle.anim";
+        AnimationClip still = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+        bool created = still == null;
+        if (created) still = new AnimationClip();
+        still.ClearCurves();
+        still.frameRate = idle.frameRate;
+        float len = walk.length;
+        foreach (EditorCurveBinding b in AnimationUtility.GetCurveBindings(idle))
+        {
+            float v = AnimationUtility.GetEditorCurve(idle, b).Evaluate(0f);
+            AnimationUtility.SetEditorCurve(still, b, new AnimationCurve(new Keyframe(0f, v), new Keyframe(len, v)));
+        }
+        AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(idle);
+        s.startTime = 0f;
+        s.stopTime = len;
+        s.loopTime = true;
+        AnimationUtility.SetAnimationClipSettings(still, s);
+        if (created) AssetDatabase.CreateAsset(still, path);
+        EditorUtility.SetDirty(still);
+        children[centre].motion = still;
+        tree.children = children;
+        EditorUtility.SetDirty(tree);
     }
 
     // ---------------- 3. Behavior Graph ----------------
@@ -310,7 +454,7 @@ public static class TeammateSetupTool
         var sb = new System.Text.StringBuilder("[Teammate] Check Setup\n");
         var ctrl = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         string[] clips = ctrl != null ? ctrl.animationClips.Select(AssetDatabase.GetAssetPath).Distinct().ToArray() : new string[0];
-        sb.AppendLine($"Animator: {(ctrl != null ? $"{ctrl.layers.Length} layer, {ctrl.parameters.Length} tham số, {clips.Length} clip ({clips.Count(p => !p.StartsWith(ClipRoot))} clip ngoài folder Teamate)" : "THIẾU")}");
+        sb.AppendLine($"Animator: {(ctrl != null ? $"{ctrl.layers.Length} layer, {ctrl.parameters.Length} tham số, {clips.Length} clip ({clips.Count(p => !p.StartsWith(ClipRoot))} clip ngoài folder Teammate)" : "THIẾU")}");
 
         var graph = AssetDatabase.LoadAssetAtPath<BehaviorAuthoringGraph>(GraphPath);
         if (graph != null)

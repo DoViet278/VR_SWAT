@@ -362,6 +362,8 @@ public class NPC : MonoBehaviour, IDamageable
         _body = GetComponent<CapsuleCollider>();
         _health = _maxHealth;
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
+        if (!TryGetComponent(out Teammate _)) NPCDoorPassage.Ensure(gameObject); // Teammate tự thêm TeammateDoorPassage
+        NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
     }
 
     private void Start() => SyncWithBlackboard();
@@ -444,7 +446,64 @@ public class NPC : MonoBehaviour, IDamageable
 
         if (best != null && best != _target) SwitchTarget(best);
         // Phe Suspect: mục tiêu cũ (đồng đội) đã chết mà không thấy ai thì quay về người chơi như trước.
-        else if (best == null && !currentValid && _team == Team.Suspect && _player != null && _target != _player) SwitchTarget(_player);
+        // Không nhớ vị trí / không giao chiến tiếp với mục tiêu cũ (vd. xác đồng đội): chưa thấy người chơi thì thôi cảnh giác.
+        else if (best == null && !currentValid && _team == Team.Suspect && _player != null && _target != _player)
+        {
+            SwitchTarget(_player);
+            ForgetTarget();
+        }
+    }
+
+    /// <summary>
+    /// Mục tiêu go hợp lệ để tấn công: còn bật trong scene, còn sống (NPC / con tin chưa chết, người chơi chưa chết).
+    /// Node của graph dùng để không bắn / đuổi / ném bom vào xác.
+    /// </summary>
+    public static bool IsAliveTarget(GameObject go)
+    {
+        if (go == null || !go.activeInHierarchy) return false;
+        if (go.TryGetComponent(out NPC npc)) return !npc.IsDead;
+        if (go.TryGetComponent(out Hostage hostage)) return !hostage.IsDead;
+        return !SwatPlayerHealth.IsPlayerDead(go);
+    }
+
+    /// <summary>Mục tiêu đang nhắm vừa chết: chọn lại ngay (không chờ lượt quét / TargetHoldTime), không bắn tiếp vào xác.</summary>
+    private void OnTargetDied()
+    {
+        if (IsDead || IsSurrendered) return;
+        _targetChosenTime = float.NegativeInfinity;
+        ChooseTarget();
+        if (_target == null || !IsValidTarget(_target))
+        {
+            if (_target != null && _team == Team.Police) SwitchTarget(null);
+            ForgetTarget();
+            return;
+        }
+        CanSeeTarget = NPCConditionUtils.CanSee(gameObject, _target, _viewDistance, _viewAngle);
+        if (CanSeeTarget) Alert();
+    }
+
+    /// <summary>
+    /// Bị bắn / trúng nổ: nhắm ngay kẻ tấn công (bỏ qua TargetHoldTime, kể cả khi không nhìn thấy: biết hướng đạn tới) để
+    /// bắn trả. Kẻ tấn công phải là phe địch còn sống (cùng phe bắn nhầm thì bỏ qua).
+    /// </summary>
+    private bool ReactToAttacker(GameObject source)
+    {
+        if (source == null || IsSurrendered) return false;
+        NPC shooter = source.GetComponentInParent<NPC>();
+        GameObject attacker = shooter != null ? shooter.gameObject : source;
+        if (attacker == gameObject) return false;
+        if (shooter == null && _team == Team.Suspect)
+        {
+            if (_player == null && !string.IsNullOrEmpty(_targetTag)) _player = GameObject.FindWithTag(_targetTag);
+            if (_player != null && (attacker.transform.IsChildOf(_player.transform) || _player.transform.IsChildOf(attacker.transform)))
+                attacker = _player;
+        }
+        if (!IsValidTarget(attacker)) return false;
+        NotifyAttackedBy(attacker);
+        if (_target != attacker) SwitchTarget(attacker);
+        _targetChosenTime = Time.time;
+        CanSeeTarget = NPCConditionUtils.CanSee(gameObject, attacker, _viewDistance, _viewAngle);
+        return true;
     }
 
     private void Consider(GameObject candidate, float bonus, ref GameObject best, ref float bestScore)
@@ -606,6 +665,8 @@ public class NPC : MonoBehaviour, IDamageable
                 : info.Type == DamageType.Bullet ? DamageModel.RollAimedZone(0.5f) : HitZone.Torso);
         float amount = DamageModel.Resolve(info, _bodyArmor, _helmet) * _damageTakenScale;
         LastDamage = info;
+        // Bắn trả ngay kẻ vừa bắn mình, kể cả khi giáp / bất tử chặn hết sát thương (vẫn biết mình bị bắn).
+        if (ReactToAttacker(info.Source)) Alert();
         if (amount <= 0f) return;
 
         _health = Mathf.Max(0f, _health - amount);
@@ -663,6 +724,8 @@ public class NPC : MonoBehaviour, IDamageable
 
         OnDied?.Invoke();
         AnyDied?.Invoke(this);
+        foreach (NPC other in Active.ToArray())
+            if (other != null && other != this && other._target == gameObject) other.OnTargetDied();
         NPCMorale.ReportAllyDown(this, true);
         // Animator: Surrendered = true thì trigger Die* chuyển sang anim complyDie* (chết khi đang quỳ).
         DieAction.Kill(gameObject, _corpseLifetime);

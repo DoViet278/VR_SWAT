@@ -33,6 +33,37 @@ public enum SquadCommand
     Mirror,
     /// <summary>Báo cáo: số nghi phạm còn / đã còng, con tin còn / đã cứu, máu đội.</summary>
     ReportStatus,
+    /// <summary>Move Forward: hai đồng đội đi hàng một PHÍA TRƯỚC người chơi (FallIn là Follow Me: hàng một sau lưng).</summary>
+    MoveForward,
+    /// <summary>Cover Me: người 1 đi trước người chơi, người 2 đi sau (canh hậu).</summary>
+    CoverMe,
+    /// <summary>
+    /// Open Door and Throw Flash: người gần cửa nhất mở cửa (không ném), cửa mở xong người còn lại ném lựu đạn choáng
+    /// vào phòng; không xông vào.
+    /// </summary>
+    OpenAndFlash,
+}
+
+/// <summary>Đội hình khi đi theo người chơi (lệnh Follow Me / Move Forward / Cover Me).</summary>
+public enum SquadFormation
+{
+    /// <summary>Hàng một sau lưng người chơi.</summary>
+    FollowMe,
+    /// <summary>Hàng một phía trước người chơi.</summary>
+    MoveForward,
+    /// <summary>Người 1 phía trước, người 2 phía sau.</summary>
+    CoverMe,
+}
+
+/// <summary>Một dòng của menu lệnh (SquadController.BuildMenu): lệnh, cửa / điểm nó nhắm tới, ra được ngay không.</summary>
+public struct SquadMenuItem
+{
+    public SquadCommand Command;
+    public DoorController Door;
+    /// <summary>Cuff Them: người cần còng.</summary>
+    public GameObject Target;
+    public Vector3? Point;
+    public bool Usable;
 }
 
 /// <summary>Kết quả lần soi gương dưới cửa gần nhất.</summary>
@@ -48,11 +79,19 @@ public struct MirrorReport
 /// Điều phối 2 đồng đội: lo KHI NÀO làm gì. Chia lệnh thành việc đơn lẻ, giao bằng Teammate.GiveOrder và chờ
 /// Teammate.ReportDone. Graph của từng đồng đội lo LÀM THẾ NÀO.
 ///
-/// - Fall in        : cả hai đi theo người chơi (việc mặc định khi vào màn).
+/// Kịch bản menu VR (BuildMenu): FOLLOW ME / MOVE FORWARD / COVER ME luôn có; gần cửa đóng có OPEN DOOR và OPEN DOOR AND
+/// THROW FLASH (người gần cửa nhất mở, người còn lại ném flash khi cửa đã mở) (OPEN DOOR: người gần cửa
+/// nhất mở); cửa đã mở có THROW FLASH (người KHÔNG mở cửa ném) + CLEAR ROOM; gần con tin / nghi phạm đã đầu hàng có
+/// CUFF THEM (người gần nhất còng, xong về báo "Cuffs on!"). Clear xong cả đội về gần người chơi, báo "Room clear!"
+/// (phòng không còn ai) hoặc "Person detected!" (còn nghi phạm / con tin).
+///
+/// - Fall in        : Follow Me: hàng một sau lưng người chơi (việc mặc định khi vào màn). Move Forward: hàng một phía
+///                    trước. Cover Me: người 1 trước, người 2 sau (Formation, Teammate.TryGetFollowSlot).
 /// - Stack up       : A -> door.stackLeft, B -> door.stackRight, đi lần lượt (MoveOneByOne); tới nơi thì chĩa súng vào
 ///                    giữa cửa. Tín hiệu SquadStacked.
 /// - Lệnh test trên một Teammate: đồng đội đó (Lead) là người mở cửa / phá khóa / ném flash / đi và vào trước.
-/// - Open door      : stack up -> A mở cửa -> cả hai chĩa súng vào phòng. Cửa khóa: "Cửa khóa!", SquadDoorLocked.
+/// - Open door      : stack up -> A mở cửa -> cả hai chĩa súng vào phòng. Cửa khóa: A tới lắc tay nắm (không tự mở được),
+///                    cả đội về với người chơi, A báo "Door is locked." (SquadDoorLocked) để người chơi tự mở.
 /// - Pick lock      : stack up -> A tới ổ khóa, ngồi phá khóa, xong về chỗ stack. B yểm trợ (chĩa súng vào cửa).
 /// - Throw flash    : stack up -> (A mở cửa) -> B ném lựu đạn choáng vào giữa phòng -> cả hai chĩa súng vào phòng.
 /// - Open and clear : stack up -> mở cửa (khóa: phá khóa nếu AutoPickLock, không thì chờ người chơi mở / phá) ->
@@ -62,9 +101,10 @@ public struct MirrorReport
 /// - Entry          : người phía tay nắm vào trước, 0.4 s sau người phía bản lề. Cánh cửa mở vào phòng: Cross (cắt
 ///                    chéo); mở ra phía đội: Button-hook (móc vào phía mình). Mỗi người lần lượt chĩa súng vào các góc
 ///                    phòng phía mình (TeammateRoomCorners hoặc tự dò). Cả hai quét xong và 2 s liền không ai thấy địch
-///                    -> "Phòng an toàn!", SquadRoomClear, chĩa súng vào trong phòng.
+///                    -> SquadRoomClear, đếm người trong phòng, về gần người chơi báo "Room clear!" / "Person detected!".
 /// - Flash của đội  : ném xong cả đội quay mặt khỏi cửa tới khi flash nổ (tối đa FlashTurnAwayMax giây).
-/// - Restrain       : người chỉ định / gần nhất tới sau lưng người đã đầu hàng gần điểm chỉ, còng 2-3 s; người kia canh.
+/// - Restrain       : người chỉ định / gần nhất (con tin chưa giơ tay: hô hàng trước) tới sau lưng, còng 2-3 s; người kia
+///                    canh. Xong về gần người chơi báo "Cuffs on!".
 ///                    AutoRestrain: canh nghi phạm an toàn AutoRestrainDelay giây thì tự còng.
 /// - Move to        : đi lần lượt tới điểm chỉ. Cover: đứng tại chỗ chĩa súng vào điểm chỉ.
 /// - Mirror         : stack up, quỳ ở chân cửa soi gương dưới khe, báo trong phòng có ai (LastMirror).
@@ -124,6 +164,20 @@ public class SquadController : MonoBehaviour
     [Tooltip("Chọn cửa trong khoảng này (m) quanh người chơi (menu lệnh VR, phím test).")]
     [SerializeField] private float _doorRange = 6f;
 
+    [Header("Menu theo ngữ cảnh / báo cáo")]
+    [Tooltip("Người chơi cách con tin / nghi phạm đã đầu hàng dưới ngần này (m) thì menu có CUFF THEM.")]
+    [SerializeField] private float _cuffMenuRange = 3f;
+    [Tooltip("Clear phòng / còng xong: đồng đội về cách người chơi dưới ngần này (m) rồi mới báo cáo.")]
+    [SerializeField] private float _reportDistance = 2.5f;
+    [Tooltip("Cuff Them con tin chưa giơ tay: hô hàng tối đa ngần này giây chờ con tin đầu hàng.")]
+    [SerializeField] private float _complyTimeout = 12f;
+
+    [Header("Hướng đi của người chơi (đội hình)")]
+    [Tooltip("Người chơi đứng yên quay đầu lệch hướng đội hình quá ngần này (độ) thì đội hình mới xoay theo.")]
+    [SerializeField] private float _headingDeadZone = 35f;
+    [Tooltip("Đội hình xoay theo người chơi tối đa ngần này độ / giây.")]
+    [SerializeField] private float _headingTurnSpeed = 150f;
+
     [Header("Test")]
     [Tooltip("Phím 1 Stack up, 2 Open and clear, 3 Breach and clear, 4 Fall in, 5 Open door, 6 Pick lock, 7 Throw flash, G bật/tắt flash.")]
     [SerializeField] private bool _testKeys = true;
@@ -157,9 +211,38 @@ public class SquadController : MonoBehaviour
     /// <summary>Lệnh cần chọn cửa (các lệnh khác dùng điểm chỉ hoặc không cần gì).</summary>
     public static bool NeedsDoor(SquadCommand cmd) => cmd switch
     {
-        SquadCommand.FallIn or SquadCommand.Restrain or SquadCommand.MoveTo or SquadCommand.Cover or SquadCommand.ReportStatus => false,
+        SquadCommand.FallIn or SquadCommand.MoveForward or SquadCommand.CoverMe or SquadCommand.Restrain or SquadCommand.MoveTo
+            or SquadCommand.Cover or SquadCommand.ReportStatus => false,
         _ => true,
     };
+
+    /// <summary>Lệnh đi theo người chơi theo đội hình (Follow Me / Move Forward / Cover Me).</summary>
+    public static bool IsFollowCommand(SquadCommand cmd) =>
+        cmd == SquadCommand.FallIn || cmd == SquadCommand.MoveForward || cmd == SquadCommand.CoverMe;
+
+    /// <summary>Đội hình đi theo người chơi hiện tại (lệnh Follow Me / Move Forward / Cover Me gần nhất).</summary>
+    public SquadFormation Formation { get; private set; } = SquadFormation.FollowMe;
+
+    /// <summary>
+    /// Hướng đội hình (mặt phẳng ngang, đã chuẩn hoá): người chơi đang đi thì theo hướng đi; đứng yên thì theo hướng
+    /// nhìn nhưng chỉ xoay khi lệch quá HeadingDeadZone (nhìn quanh không làm cả đội chạy vòng quanh).
+    /// </summary>
+    public Vector3 PlayerHeading => _hasHeading ? _heading : FallbackHeading();
+
+    /// <summary>Clear phòng gần nhất: cửa và số người (nghi phạm + con tin còn sống) thấy trong phòng.</summary>
+    public DoorController LastClearedDoor { get; private set; }
+    public int LastRoomPeople { get; private set; } = -1;
+
+    /// <summary>Đồng đội đã mở cửa (lệnh Open Door) theo từng cửa: Throw Flash giao cho người còn lại.</summary>
+    public Teammate OpenedBy(DoorController door) =>
+        door != null && _openedBy.TryGetValue(door, out Teammate t) ? Alive(t) : null;
+
+    private readonly Dictionary<DoorController, Teammate> _openedBy = new();
+    private Vector3 _heading = Vector3.forward;
+    private bool _hasHeading;
+    private bool _headingTurning;
+    private Vector3 _lastPlayerPos;
+    private Vector3 _playerVelocity;
 
     /// <summary>Lệnh cần một điểm chỉ (tia tay cầm / hướng nhìn).</summary>
     public static bool NeedsPoint(SquadCommand cmd) => cmd == SquadCommand.MoveTo || cmd == SquadCommand.Cover;
@@ -274,8 +357,48 @@ public class SquadController : MonoBehaviour
 
     private void Update()
     {
+        UpdateHeading();
         if (_testKeys) UpdateTestKeys();
         if (_autoRestrain && !IsBusy) UpdateAutoRestrain();
+    }
+
+    /// <summary>Cập nhật PlayerHeading: đang đi (> 0.4 m/s) thì xoay về hướng đi, đứng yên thì theo hướng nhìn (có vùng chết).</summary>
+    private void UpdateHeading()
+    {
+        Transform head = Teammate.PlayerHead;
+        if (head == null) return;
+        Vector3 pos = Flat(head.position);
+        float dt = Time.deltaTime;
+        if (!_hasHeading)
+        {
+            _heading = FallbackHeading();
+            _lastPlayerPos = pos;
+            _hasHeading = true;
+            return;
+        }
+        if (dt <= 0f) return;
+        Vector3 step = pos - _lastPlayerPos;
+        _lastPlayerPos = pos;
+        // Dịch chuyển tức thời (teleport, test dời rig) không tính là đang đi.
+        Vector3 vel = step.magnitude > 2f ? Vector3.zero : step / dt;
+        _playerVelocity = Vector3.Lerp(_playerVelocity, vel, Mathf.Clamp01(dt / 0.3f));
+
+        bool walking = _playerVelocity.magnitude > 0.4f;
+        Vector3 want = walking ? _playerVelocity.normalized : FallbackHeading();
+        float angle = Vector3.Angle(_heading, want);
+        if (walking || angle > _headingDeadZone) _headingTurning = true;
+        if (!_headingTurning) return;
+        _heading = Vector3.RotateTowards(_heading, want, _headingTurnSpeed * Mathf.Deg2Rad * dt, 0f);
+        _heading.y = 0f;
+        _heading = _heading.sqrMagnitude > 0.0001f ? _heading.normalized : want;
+        if (!walking && Vector3.Angle(_heading, want) < 3f) _headingTurning = false;
+    }
+
+    private static Vector3 FallbackHeading()
+    {
+        Transform head = Teammate.PlayerHead;
+        Vector3 f = head != null ? Flat(head.forward) : Vector3.forward;
+        return f.sqrMagnitude > 0.0001f ? f.normalized : Vector3.forward;
     }
 
     /// <summary>AutoRestrain: đồng đội canh nghi phạm đã đầu hàng đủ lâu, không còn địch quanh đó thì tự còng.</summary>
@@ -315,6 +438,8 @@ public class SquadController : MonoBehaviour
         switch (cmd)
         {
             case SquadCommand.FallIn:
+            case SquadCommand.MoveForward:
+            case SquadCommand.CoverMe:
             case SquadCommand.ReportStatus:
                 return true;
             case SquadCommand.Restrain:
@@ -361,6 +486,15 @@ public class SquadController : MonoBehaviour
             case SquadCommand.Mirror when IsOpen(door):
                 reason = "cửa đang mở, nhìn thẳng vào được";
                 return false;
+            case SquadCommand.OpenAndFlash when IsOpen(door):
+                reason = "cửa đã mở, dùng Throw Flash";
+                return false;
+            case SquadCommand.OpenAndFlash when door.State == DoorState.Locked:
+                reason = "cửa khóa, phá khóa trước";
+                return false;
+            case SquadCommand.OpenAndFlash when FlasherExcept(Lead ?? Nearest(DoorMid(door))) == null:
+                reason = "người không mở cửa hết lựu đạn choáng";
+                return false;
         }
         return true;
     }
@@ -377,8 +511,9 @@ public class SquadController : MonoBehaviour
         Transform head = Teammate.PlayerHead;
         Vector3 playerPos = issuerPos ?? (head != null ? head.position : transform.position);
         Teammate prevLead = _lead;
-        _lead = lead; // đặt trước để CanIssue kiểm tra lựu đạn của đúng người ném
         if (!NeedsDoor(cmd)) door = null;
+        lead ??= DefaultLead(cmd, door, point ?? playerPos);
+        _lead = lead; // đặt trước để CanIssue kiểm tra lựu đạn của đúng người ném
         if (!CanIssue(cmd, door, playerPos, point, out string reason))
         {
             _lead = prevLead;
@@ -404,7 +539,10 @@ public class SquadController : MonoBehaviour
 
         IEnumerator body = cmd switch
         {
-            SquadCommand.FallIn => FallIn(),
+            SquadCommand.FallIn => FallIn(SquadFormation.FollowMe),
+            SquadCommand.MoveForward => FallIn(SquadFormation.MoveForward),
+            SquadCommand.CoverMe => FallIn(SquadFormation.CoverMe),
+            SquadCommand.OpenAndFlash => OpenAndFlashCmd(door),
             SquadCommand.StackUp => StackUp(door),
             SquadCommand.OpenDoor => OpenOnly(door),
             SquadCommand.PickLock => PickLockOnly(door),
@@ -460,9 +598,43 @@ public class SquadController : MonoBehaviour
         Debug.Log($"[Squad] Xong lệnh {cmd}.", this);
     }
 
-    /// <summary>Đi theo người chơi; xong khi mọi người đã tới chỗ đứng sau lưng người chơi (tối đa StepTimeout).</summary>
-    private IEnumerator FallIn()
+    /// <summary>
+    /// Người làm việc chính khi lệnh không chỉ định ai:
+    /// - Open Door: đồng đội đứng GẦN CỬA nhất đi mở.
+    /// - Throw Flash: đồng đội KHÔNG mở cửa đó (còn flash); không biết ai mở thì mặc định (B).
+    /// - Cuff Them: đồng đội gần người cần còng nhất.
+    /// </summary>
+    private Teammate DefaultLead(SquadCommand cmd, DoorController door, Vector3 point)
     {
+        switch (cmd)
+        {
+            case SquadCommand.OpenDoor when door != null && door.stackLeft != null && door.stackRight != null:
+            case SquadCommand.OpenAndFlash when door != null && door.stackLeft != null && door.stackRight != null:
+                return Nearest(DoorMid(door));
+            case SquadCommand.ThrowFlash when door != null:
+            {
+                Teammate opener = OpenedBy(door);
+                if (opener == null) return null;
+                foreach (Teammate m in Members())
+                    if (m != opener && CanThrowFlash(m)) return m;
+                return null;
+            }
+            case SquadCommand.Restrain:
+            {
+                GameObject target = FindRestrainTarget(point);
+                return target != null ? Nearest(target.transform.position) : null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Đi theo người chơi theo đội hình formation; xong khi mọi người đã tới chỗ đứng của mình (tối đa StepTimeout).
+    /// Đồng đội vẫn đi theo (Follow) tới khi có lệnh khác.
+    /// </summary>
+    private IEnumerator FallIn(SquadFormation formation)
+    {
+        Formation = formation;
         foreach (Teammate t in Members()) t.GiveOrder(TeammateOrder.Follow);
         float elapsed = 0f;
         while (elapsed < _stepTimeout)
@@ -496,20 +668,20 @@ public class SquadController : MonoBehaviour
 
             int i1 = first.GiveOrder(TeammateOrder.MoveTo, firstSpot.position, look, door);
             second.GiveOrder(TeammateOrder.HoldAim, second.transform.position, look, door); // đứng chờ tới lượt
-            yield return WaitDone(first, i1);
+            yield return WaitDone(first, i1, guardCountsAsDone: true);
             if (Alive(first) != null) first.GiveOrder(TeammateOrder.HoldAim, first.transform.position, look, door);
 
             if (Alive(second) != null)
             {
                 int i2 = second.GiveOrder(TeammateOrder.MoveTo, secondSpot.position, look, door);
-                yield return WaitDone(second, i2);
+                yield return WaitDone(second, i2, guardCountsAsDone: true);
             }
         }
         else
         {
             int ia = left != null ? left.GiveOrder(TeammateOrder.MoveTo, door.stackLeft.position, look, door) : -1;
             int ib = right != null ? right.GiveOrder(TeammateOrder.MoveTo, door.stackRight.position, look, door) : -1;
-            yield return WaitDone(left, ia, right, ib);
+            yield return WaitDone(left, ia, right, ib, guardCountsAsDone: true);
         }
 
         HoldAll(look, door);
@@ -521,8 +693,47 @@ public class SquadController : MonoBehaviour
     private IEnumerator OpenOnly(DoorController door)
     {
         if (!IsStackedAt(door)) yield return StackUp(door);
-        yield return OpenSequence(door, false, false);
+        Teammate opener = Opener;
+        yield return OpenSequence(door, false, false, reportToPlayer: true);
+        if (door == null || door.State == DoorState.Locked) yield break; // đã về báo người chơi "Door is locked."
+        if (IsOpen(door) && opener != null) _openedBy[door] = opener; // Throw Flash giao cho người còn lại
         HoldAll(IsOpen(door) ? RoomLookPoint(door) : DoorAimPoint(door), door);
+    }
+
+    /// <summary>
+    /// Open Door and Throw Flash: stack up, người gần cửa nhất (Lead) mở cửa; mở được rồi thì người KHÔNG mở cửa ném flash
+    /// vào phòng (đội chỉ còn một người thì người đó ném). Cửa khóa / không mở được: báo như Open Door, không ném.
+    /// </summary>
+    private IEnumerator OpenAndFlashCmd(DoorController door)
+    {
+        if (!IsStackedAt(door)) yield return StackUp(door);
+        Teammate opener = Opener;
+        yield return OpenSequence(door, false, false);
+        if (door == null || !IsOpen(door))
+        {
+            HoldAll(DoorAimPoint(door), door);
+            yield break;
+        }
+        if (opener != null) _openedBy[door] = opener;
+        Teammate flasher = FlasherExcept(opener);
+        if (flasher != null)
+        {
+            _lead = flasher; // ThrowFlash ném bằng Flasher = Lead
+            yield return ThrowFlash(door);
+        }
+        HoldAll(RoomLookPoint(door), door);
+    }
+
+    /// <summary>Người ném flash không phải opener (còn sống, còn flash); đội chỉ còn mình opener thì là opener.</summary>
+    private Teammate FlasherExcept(Teammate opener)
+    {
+        int count = 0;
+        foreach (Teammate m in Members())
+        {
+            count++;
+            if (m != opener && CanThrowFlash(m)) return m;
+        }
+        return count == 1 && CanThrowFlash(opener) ? opener : null;
     }
 
     private IEnumerator PickLockOnly(DoorController door)
@@ -578,33 +789,43 @@ public class SquadController : MonoBehaviour
     }
 
     /// <summary>
-    /// Mở cửa: khóa mà pickIfLocked thì A phá khóa trước. Vẫn không mở được thì báo "Cửa khóa!" và
-    /// (waitForPlayer) chờ người chơi mở / phá cửa, không timeout, ra lệnh khác thì hủy chờ.
+    /// Mở cửa: khóa mà pickIfLocked thì A phá khóa trước. Không thì A vẫn tới tay nắm thử mở (cửa khóa: lắc tay nắm,
+    /// đồng đội không tự mở được cửa khóa) rồi về chỗ stack. Vẫn không mở được:
+    /// - reportToPlayer và cửa khóa: cả đội về với người chơi, A báo "Door is locked." để người chơi tự mở / ra lệnh phá khóa.
+    /// - không thì báo tại cửa và (waitForPlayer) chờ người chơi mở / phá cửa, không timeout, ra lệnh khác thì hủy chờ.
     /// </summary>
-    private IEnumerator OpenSequence(DoorController door, bool pickIfLocked, bool waitForPlayer)
+    private IEnumerator OpenSequence(DoorController door, bool pickIfLocked, bool waitForPlayer, bool reportToPlayer = false)
     {
         if (IsOpen(door)) yield break;
         Vector3 look = DoorAimPoint(door);
 
-        if (pickIfLocked && door.State == DoorState.Locked) yield return PickLock(door);
+        bool picked = pickIfLocked && door.State == DoorState.Locked;
+        if (picked) yield return PickLock(door);
 
         Teammate opener = Opener;
-        if (opener != null && !IsOpen(door) && door.State != DoorState.Locked)
+        if (opener != null && !IsOpen(door) && (door.State != DoorState.Locked || !picked))
         {
             int id = opener.GiveOrder(TeammateOrder.OpenDoor, opener.transform.position, look, door);
-            // Đi tới tay nắm + mở + quay về chỗ stack (+ chờ người chơi buông cửa): cho thêm thời gian.
+            // Đi tới tay nắm + mở (khóa: lắc tay nắm) + quay về chỗ stack (+ chờ người chơi buông cửa): cho thêm thời gian.
             yield return WaitDone(opener, id, timeout: _stepTimeout * 2f);
         }
-        if (IsOpen(door)) yield break;
+        if (door == null || IsOpen(door)) yield break;
 
-        // Cửa khóa (hoặc người chơi đang giữ cửa).
-        if (Opener != null)
-        {
-            if (door.State == DoorState.Locked) Opener.SayDoorLocked();
-            else Opener.Say("Can't open the door!", NPCVoiceLine.DoorLocked);
-        }
+        // Cửa khóa (đã thử tay nắm) hoặc người chơi đang giữ cửa.
+        bool locked = door.State == DoorState.Locked;
+        if (locked) Debug.Log($"[Squad] {(Opener != null ? Opener.CallSign : "?")} thử cửa {door.name}: khóa.", this);
         TutorialSignals.Raise(Sig.SquadDoorLocked, door.gameObject);
         OnDoorLocked?.Invoke(door);
+        if (locked && reportToPlayer)
+        {
+            yield return ReturnAndReport(opener, t => t.SayDoorLocked());
+            yield break;
+        }
+        if (Opener != null)
+        {
+            if (locked) Opener.SayDoorLocked();
+            else Opener.Say("Can't open the door!", NPCVoiceLine.DoorLocked);
+        }
         HoldAll(look, door);
         if (!waitForPlayer) yield break;
 
@@ -741,30 +962,99 @@ public class SquadController : MonoBehaviour
         yield return new WaitForSeconds(_entryDelay);
         int ib = second != null ? second.GiveOrder(TeammateOrder.ClearRoom, ClearFor(second).position, inside, door) : -1;
         // Chạy vào + quét từng góc: cho thêm thời gian.
-        yield return WaitDone(first, ia, second, ib, _stepTimeout * 2f);
+        // Người đang canh nghi phạm đã đầu hàng (trong phòng) coi như xong phần mình: đứng canh, không chờ mãi.
+        yield return WaitDone(first, ia, second, ib, _stepTimeout * 2f, guardCountsAsDone: true);
 
-        // 2 s liền không ai thấy địch (và không còn ai phải canh nghi phạm) thì phòng an toàn.
+        // 2 s liền không ai thấy địch còn cầm súng chưa đầu hàng thì clear xong (người đã đầu hàng vẫn được canh tiếp).
         float quiet = 0f;
         while (quiet < _roomClearQuiet)
         {
             bool threat = false;
-            foreach (Teammate t in Members()) threat |= t.HasEnemyTarget || t.HasGuardTarget;
+            foreach (Teammate t in Members()) threat |= t.HasEnemyTarget;
             quiet = threat ? 0f : quiet + Time.deltaTime;
             yield return null;
         }
 
-        Teammate speaker = Opener;
-        if (speaker != null) speaker.SayRoomClear();
+        // Đếm người trong phòng (nghi phạm + con tin còn sống, kể cả đã đầu hàng / đã còng) trước khi rời phòng.
+        ScanRoom(door, out int suspects, out int civilians, includeSecured: true);
+        LastClearedDoor = door;
+        LastRoomPeople = suspects + civilians;
+        Debug.Log($"[Squad] Clear {door.name} xong: {suspects} nghi phạm, {civilians} con tin.", this);
         TutorialSignals.Raise(Sig.SquadRoomClear, door.gameObject);
         OnRoomClear?.Invoke(door);
-        HoldAll(inside, door);
+
+        // Về gần người chơi báo cáo: "Room clear!" (không có ai) / "Person detected!" (có nghi phạm / con tin).
+        bool empty = LastRoomPeople == 0;
+        yield return ReturnAndReport(Opener, t => { if (empty) t.SayRoomClear(); else t.SayPersonDetected(); });
+    }
+
+    /// <summary>
+    /// Cả đội đi theo người chơi (đội hình hiện tại; người đang canh nghi phạm đã đầu hàng vẫn đứng canh). Người báo cáo
+    /// (ưu tiên preferred, bận canh thì người rảnh gần người chơi nhất) đi thẳng tới cạnh người chơi (ReportStandOff m,
+    /// chỗ của mình trong hàng một có thể xa hơn ReportDistance), tới cách dưới ReportDistance (tối đa StepTimeout * 2)
+    /// thì gọi say rồi về chỗ trong đội hình.
+    /// </summary>
+    private IEnumerator ReturnAndReport(Teammate preferred, System.Action<Teammate> say)
+    {
+        foreach (Teammate t in Members()) t.GiveOrder(TeammateOrder.Follow);
+        Transform head = Teammate.PlayerHead;
+        Teammate speaker = Alive(preferred);
+        if (speaker == null || speaker.HasGuardTarget)
+        {
+            Teammate free = null;
+            float best = float.PositiveInfinity;
+            foreach (Teammate t in Members())
+            {
+                if (t.HasGuardTarget) continue;
+                float d = head != null ? Vector3.Distance(Flat(t.transform.position), Flat(head.position)) : 0f;
+                if (d < best) { best = d; free = t; }
+            }
+            speaker = free ?? speaker ?? Opener;
+        }
+        if (speaker == null) yield break;
+
+        Vector3 lastHead = head != null ? head.position : Vector3.zero;
+        bool approaching = head != null && !speaker.HasGuardTarget && GiveReportMove(speaker, head);
+        for (float t = 0f; t < _stepTimeout * 2f; t += Time.deltaTime)
+        {
+            if (speaker.IsDead) yield break;
+            if (head == null || speaker.HasGuardTarget
+                || Vector3.Distance(Flat(speaker.transform.position), Flat(head.position)) <= _reportDistance) break;
+            // Người chơi đi chỗ khác: đổi điểm tới.
+            if (approaching && Vector3.Distance(Flat(head.position), Flat(lastHead)) > 1f)
+            {
+                lastHead = head.position;
+                approaching = GiveReportMove(speaker, head);
+            }
+            yield return null;
+        }
+        if (head != null) speaker.LookAt(head.position);
+        say(speaker);
+        if (approaching && !speaker.HasGuardTarget) speaker.GiveOrder(TeammateOrder.Follow);
+    }
+
+    private const float ReportStandOff = 1.4f;
+
+    /// <summary>Lệnh cho người báo cáo đi tới cạnh người chơi (phía mình đang đứng), nhìn vào người chơi.</summary>
+    private static bool GiveReportMove(Teammate speaker, Transform head)
+    {
+        Vector3 feet = new(head.position.x, speaker.transform.position.y, head.position.z);
+        Vector3 dir = Flat(speaker.transform.position - feet);
+        dir = dir.sqrMagnitude > 0.01f ? dir.normalized : -Flat(head.forward).normalized;
+        if (!NavMesh.SamplePosition(feet + dir * ReportStandOff, out NavMeshHit hit, 1.5f, NavMesh.AllAreas)) return false;
+        speaker.GiveOrder(TeammateOrder.MoveTo, hit.position, head.position);
+        return true;
     }
 
     // ---------- Lệnh mới: Còng / Di chuyển / Yểm trợ / Soi gương / Báo cáo ----------
 
     /// <summary>
-    /// Còng: người được chỉ định (không có thì người gần nhất) tới sau lưng người đã đầu hàng, hô "Restraining", còng
-    /// 2-3 s, báo "Suspect / Civilian secured". Người kia canh (nghi phạm) / chĩa súng yểm trợ.
+    /// Cuff Them: người được chỉ định (không có thì người gần nhất) còng người đó; người kia canh (nghi phạm) / chĩa
+    /// súng yểm trợ.
+    /// 1. Con tin chưa giơ tay: người còng tiến lại gần (~2 m), hô hàng mỗi ShoutCooldown giây tới khi con tin đầu hàng
+    ///    (tối đa ComplyTimeout giây; không chịu thì báo và thôi).
+    /// 2. Tới sau lưng, hô "Restraining.", còng 2-3 s.
+    /// 3. Còng xong: cả đội đi theo người chơi, người còng về gần người chơi báo "Cuffs on!".
     /// </summary>
     private IEnumerator RestrainCmd(GameObject target)
     {
@@ -773,6 +1063,19 @@ public class SquadController : MonoBehaviour
         if (cuffer == null) yield break;
         bool suspect = target.TryGetComponent(out NPC _);
         Vector3 chest = NPCConditionUtils.CenterOf(target);
+
+        if (target.TryGetComponent(out Hostage hostage) && !hostage.IsSurrendered)
+        {
+            yield return GetCompliance(cuffer, hostage);
+            if (Alive(cuffer) == null || hostage == null || hostage.IsDead) yield break;
+            if (!hostage.IsSurrendered)
+            {
+                cuffer.Say("Civilian won't comply.", NPCVoiceLine.ReportStatus);
+                cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
+                yield break;
+            }
+            chest = NPCConditionUtils.CenterOf(target);
+        }
 
         // Người còng thôi canh (việc canh giao cho người kia nếu rảnh), người kia canh / yểm trợ.
         GameObject handOver = cuffer.GuardTarget;
@@ -787,7 +1090,47 @@ public class SquadController : MonoBehaviour
 
         int id = cuffer.GiveOrder(TeammateOrder.Restrain, target.transform.position, chest, null, target);
         yield return WaitDone(cuffer, id, timeout: _stepTimeout * 2f + 4f);
-        if (Alive(cuffer) != null) cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
+        if (Alive(cuffer) == null) yield break;
+        if (!IsRestrained(target))
+        {
+            cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
+            yield break;
+        }
+        yield return ReturnAndReport(cuffer, t => t.SayCuffsOn());
+    }
+
+    /// <summary>Con tin chưa giơ tay: người còng tiến lại gần và hô hàng tới khi con tin đầu hàng (tối đa ComplyTimeout).</summary>
+    private IEnumerator GetCompliance(Teammate cuffer, Hostage hostage)
+    {
+        Vector3 Spot()
+        {
+            Vector3 from = Flat(cuffer.transform.position - hostage.transform.position);
+            from = from.sqrMagnitude > 0.01f ? from.normalized : -hostage.transform.forward;
+            Vector3 p = hostage.transform.position + from * 2f;
+            return NavMesh.SamplePosition(p, out NavMeshHit hit, 1f, NavMesh.AllAreas) ? hit.position : cuffer.transform.position;
+        }
+        Vector3 look() => NPCConditionUtils.CenterOf(hostage.gameObject);
+        int id = cuffer.GiveOrder(TeammateOrder.MoveTo, Spot(), look());
+        for (float t = 0f; t < _complyTimeout; t += Time.deltaTime)
+        {
+            if (cuffer.IsDead || hostage == null || hostage.IsDead || hostage.IsSurrendered) yield break;
+            bool near = Vector3.Distance(Flat(cuffer.transform.position), Flat(hostage.transform.position)) < 4f;
+            // Tới chỗ (hoặc đã đủ gần): đứng chĩa súng vào con tin, hô hàng (mỗi ShoutCooldown giây).
+            if (near || cuffer.IsOrderFinished)
+            {
+                if (cuffer.Order != TeammateOrder.HoldAim || cuffer.OrderId != id)
+                    id = cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, look());
+                cuffer.TryShoutComply(hostage.gameObject);
+            }
+            yield return null;
+        }
+    }
+
+    private static bool IsRestrained(GameObject target)
+    {
+        if (target == null) return false;
+        if (target.TryGetComponent(out NPC n)) return n.IsRestrained;
+        return target.TryGetComponent(out Hostage h) && h.IsRestrained;
     }
 
     /// <summary>Di chuyển: người đầu (chỉ định / A) đi tới điểm, người sau đi theo lệch sau 1.2 m; tới nơi chĩa súng về phía trước.</summary>
@@ -800,20 +1143,32 @@ public class SquadController : MonoBehaviour
         foreach (Teammate m in Members()) if (m != first) second = m;
         if (first == null) yield break;
 
+        // Hướng tới nơi = hướng đoạn đường CUỐI (đường cong quanh vật cản thì khác hẳn đường thẳng tới đích): tới nơi
+        // chĩa súng về phía trước theo hướng đang đi, không phải xoay tại chỗ.
         Vector3 dir = Flat(point - first.transform.position);
+        var path = new NavMeshPath();
+        if (NavMesh.CalculatePath(first.transform.position, point, NavMesh.AllAreas, path) && path.corners.Length >= 2)
+        {
+            Vector3 last = Flat(path.corners[^1] - path.corners[^2]);
+            if (last.sqrMagnitude > 0.01f) dir = last;
+        }
         dir = dir.sqrMagnitude > 0.01f ? dir.normalized : first.transform.forward;
         Vector3 look = point + dir * 4f + Vector3.up * 1.3f;
         Vector3 secondSpot = point - dir * 1.2f + Vector3.Cross(Vector3.up, dir) * (second != null && second.Slot == 1 ? 0.6f : -0.6f);
         if (NavMesh.SamplePosition(secondSpot, out NavMeshHit sh, 1f, NavMesh.AllAreas)) secondSpot = sh.position;
         else secondSpot = point;
 
+        // OrderLook = zero: tới nơi giữ nguyên hướng đang đi (node Report Done chỉ dừng, không xoay). Xoay tại chỗ sang
+        // một hướng tính trước (agent cắt góc ở khúc cua nên hướng tới nơi luôn lệch đôi chút) là chân quét trên sàn.
         first.SayMoving();
-        int i1 = first.GiveOrder(TeammateOrder.MoveTo, point, look);
+        int i1 = first.GiveOrder(TeammateOrder.MoveTo, point, Vector3.zero);
         if (second != null) second.GiveOrder(TeammateOrder.HoldAim, second.transform.position, look);
         yield return new WaitForSeconds(0.8f); // đi lần lượt
-        int i2 = second != null ? second.GiveOrder(TeammateOrder.MoveTo, secondSpot, look) : -1;
+        int i2 = second != null ? second.GiveOrder(TeammateOrder.MoveTo, secondSpot, Vector3.zero) : -1;
         yield return WaitDone(first, i1, second, i2, _stepTimeout * 2f);
-        HoldAll(look, null);
+        // Mỗi người chĩa súng thẳng theo hướng mình đang đứng.
+        foreach (Teammate m in Members())
+            m.GiveOrder(TeammateOrder.HoldAim, m.transform.position, m.transform.position + Flat(m.transform.forward).normalized * 4f + Vector3.up * 1.3f);
     }
 
     /// <summary>Yểm trợ: cả đội đứng tại chỗ chĩa súng vào điểm chỉ (tới khi có lệnh mới).</summary>
@@ -866,13 +1221,14 @@ public class SquadController : MonoBehaviour
     }
 
     /// <summary>
-    /// Người đã đầu hàng chờ còng (nghi phạm / con tin: còn sống, chưa còng, không bị đồng đội khác đang còng) gần
-    /// point nhất trong RestrainRange.
+    /// Người cần còng gần point nhất trong range (mặc định RestrainRange): nghi phạm ĐÃ ĐẦU HÀNG, hoặc con tin (đã
+    /// đầu hàng, hoặc chưa nhưng không bị nghi phạm khống chế: đồng đội sẽ hô hàng trước khi còng). Còn sống, chưa còng,
+    /// không bị ai khác đang còng.
     /// </summary>
-    public GameObject FindRestrainTarget(Vector3 point)
+    public GameObject FindRestrainTarget(Vector3 point, float range = -1f)
     {
         GameObject best = null;
-        float bestDist = _restrainRange;
+        float bestDist = range > 0f ? range : _restrainRange;
         foreach (NPC n in NPC.Active)
         {
             if (n == null || n.Team != Team.Suspect || n.IsDead || !n.IsSurrendered || n.IsRestrained) continue;
@@ -881,7 +1237,8 @@ public class SquadController : MonoBehaviour
         }
         foreach (Hostage h in Hostage.Active)
         {
-            if (h == null || h.IsDead || !h.IsSurrendered || h.IsRestrained) continue;
+            if (h == null || h.IsDead || h.IsRestrained || (!h.IsSurrendered && h.IsHeld)) continue;
+            if (h.TryGetComponent(out HostageCuffable hc) && hc.IsAICuffing && !BeingCuffedByUs(h.gameObject)) continue;
             Consider(h.gameObject);
         }
         return best;
@@ -904,7 +1261,7 @@ public class SquadController : MonoBehaviour
     /// TeammateRoomCorners.roomVolume nếu có; không thì người ở phía bên kia cửa trong MirrorRange m có đường NavMesh
     /// từ ngay sau cửa tới (không tính người ở phòng khác sau tường).
     /// </summary>
-    public void ScanRoom(DoorController door, out int suspects, out int civilians)
+    public void ScanRoom(DoorController door, out int suspects, out int civilians, bool includeSecured = false)
     {
         suspects = civilians = 0;
         if (door == null) return;
@@ -928,9 +1285,9 @@ public class SquadController : MonoBehaviour
         }
 
         foreach (NPC n in NPC.Active)
-            if (n != null && n.Team == Team.Suspect && !n.IsDead && !n.IsRestrained && InRoom(n.transform.position)) suspects++;
+            if (n != null && n.Team == Team.Suspect && !n.IsDead && (includeSecured || !n.IsRestrained) && InRoom(n.transform.position)) suspects++;
         foreach (Hostage h in Hostage.Active)
-            if (h != null && !h.IsDead && !h.IsRestrained && InRoom(h.transform.position)) civilians++;
+            if (h != null && !h.IsDead && (includeSecured || !h.IsRestrained) && InRoom(h.transform.position)) civilians++;
     }
 
     /// <summary>Node Mirror soi xong: đếm, lưu LastMirror, người soi báo.</summary>
@@ -952,16 +1309,17 @@ public class SquadController : MonoBehaviour
     /// Chờ đồng đội báo xong việc. Mỗi người tối đa timeout (mặc định StepTimeout) giây, không tính lúc đang
     /// giao chiến / canh nghi phạm (xong thì đồng đội tự quay lại làm tiếp). Người chết hoặc đã nhận lệnh khác thì thôi chờ.
     /// </summary>
-    private IEnumerator WaitDone(Teammate a, int ia, Teammate b = null, int ib = -1, float timeout = -1f)
+    private IEnumerator WaitDone(Teammate a, int ia, Teammate b = null, int ib = -1, float timeout = -1f, bool guardCountsAsDone = false)
     {
         float limit = timeout > 0f ? timeout : _stepTimeout;
         float ta = 0f, tb = 0f;
-        while (Pending(a, ia, ref ta, limit) | Pending(b, ib, ref tb, limit)) yield return null;
+        while (Pending(a, ia, ref ta, limit, guardCountsAsDone) | Pending(b, ib, ref tb, limit, guardCountsAsDone)) yield return null;
     }
 
-    private static bool Pending(Teammate t, int id, ref float elapsed, float limit)
+    private static bool Pending(Teammate t, int id, ref float elapsed, float limit, bool guardCountsAsDone = false)
     {
         if (t == null || t.IsDead || id < 0 || t.OrderId != id || t.IsOrderFinished) return false;
+        if (guardCountsAsDone && t.HasGuardTarget) return false;
         if (!t.HasEnemyTarget && !t.HasGuardTarget) elapsed += Time.deltaTime;
         if (elapsed <= limit) return true;
         Debug.LogWarning($"[Squad] {t.CallSign} quá {limit:0} s chưa xong việc {t.Order}, đi bước tiếp.", t);
@@ -1058,6 +1416,57 @@ public class SquadController : MonoBehaviour
             if (score < bestScore) { bestScore = score; best = door; }
         }
         return best;
+    }
+
+    /// <summary>
+    /// Các dòng của menu lệnh theo ngữ cảnh (menu VR dựng chữ / màu từ danh sách này):
+    /// - Luôn có: FOLLOW ME (FallIn), MOVE FORWARD, COVER ME.
+    /// - Gần một cửa (aimedDoor nếu đang nhắm và trong DoorRange, không thì cửa gần người chơi nhất, đúng phía stack):
+    ///   cửa chưa mở -> OPEN DOOR + OPEN AND FLASH; cửa đã mở / đã phá -> THROW FLASH + CLEAR ROOM (OpenAndClear).
+    /// - Người chơi cách con tin / nghi phạm đã đầu hàng (chưa còng) dưới CuffMenuRange -> CUFF THEM (Restrain).
+    /// Lệnh không ra được ngay (vd. hết flash) thì Usable = false.
+    /// </summary>
+    public void BuildMenu(Vector3 playerPos, Vector3 playerForward, DoorController aimedDoor, List<SquadMenuItem> items)
+    {
+        items.Clear();
+        foreach (SquadCommand cmd in new[] { SquadCommand.FallIn, SquadCommand.MoveForward, SquadCommand.CoverMe })
+            items.Add(new SquadMenuItem { Command = cmd, Usable = CanIssue(cmd, null, playerPos) });
+
+        DoorController door = MenuDoor(playerPos, playerForward, aimedDoor);
+        if (door != null)
+        {
+            if (!IsOpen(door))
+            {
+                items.Add(new SquadMenuItem { Command = SquadCommand.OpenDoor, Door = door, Usable = CanIssue(SquadCommand.OpenDoor, door, playerPos) });
+                Teammate prevLead = _lead;
+                _lead = DefaultLead(SquadCommand.OpenAndFlash, door, playerPos); // người sẽ mở cửa (không ném)
+                bool canOpenFlash = CanIssue(SquadCommand.OpenAndFlash, door, playerPos);
+                _lead = prevLead;
+                items.Add(new SquadMenuItem { Command = SquadCommand.OpenAndFlash, Door = door, Usable = canOpenFlash });
+            }
+            else
+            {
+                Teammate prev = _lead;
+                _lead = DefaultLead(SquadCommand.ThrowFlash, door, playerPos); // xét lựu đạn của đúng người sẽ ném
+                bool canFlash = CanIssue(SquadCommand.ThrowFlash, door, playerPos);
+                _lead = prev;
+                items.Add(new SquadMenuItem { Command = SquadCommand.ThrowFlash, Door = door, Usable = canFlash });
+                items.Add(new SquadMenuItem { Command = SquadCommand.OpenAndClear, Door = door, Usable = CanIssue(SquadCommand.OpenAndClear, door, playerPos) });
+            }
+        }
+
+        GameObject cuff = FindRestrainTarget(playerPos, _cuffMenuRange);
+        if (cuff != null)
+            items.Add(new SquadMenuItem { Command = SquadCommand.Restrain, Target = cuff, Point = cuff.transform.position, Usable = true });
+    }
+
+    /// <summary>Cửa của menu: cửa đang nhắm (trong DoorRange, đúng phía stack), không thì cửa gần người chơi nhất.</summary>
+    private DoorController MenuDoor(Vector3 playerPos, Vector3 playerForward, DoorController aimedDoor)
+    {
+        if (aimedDoor != null && aimedDoor.stackLeft != null && aimedDoor.stackRight != null
+            && Vector3.Distance(Flat(DoorMid(aimedDoor)), Flat(playerPos)) <= _doorRange
+            && CanIssue(SquadCommand.StackUp, aimedDoor, playerPos)) return aimedDoor;
+        return FindTargetDoor(playerPos, playerForward);
     }
 
     /// <summary>Cửa gần point nhất (trong range) có đủ điểm stack/clear, không xét phía (dùng cho test).</summary>

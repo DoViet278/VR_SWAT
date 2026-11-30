@@ -5,12 +5,12 @@ using UnityEngine;
 /// <summary>
 /// Dựng giọng nói NPC kiểu SWAT 4 (menu Tools/VR SWAT/Voice):
 ///  1. Create Voice Sets   : tạo các bộ giọng (NPCVoiceSet) theo vai, kèm thư mục để thả clip cho từng câu:
-///       Audios/NPC/Teamate/Teammate_Alpha_Voice, Teammate_Bravo_Voice   (Officer)
+///       Audios/NPC/Teammate/Teammate_Alpha_Voice, Teammate_Bravo_Voice   (Officer)
 ///       Audios/NPC/Enemy/Enemy_Male_A_Voice, Enemy_Male_B_Voice         (Suspect)
 ///       Audios/NPC/Hostage/Hostage_Female_Voice                         (Civilian; bộ giọng nam có sẵn được bổ sung câu mới)
-///     Thư mục clip: Audios/NPC/&lt;Role&gt;/Lines/&lt;Câu&gt;/ (vd. Teamate/Lines/RoomClear). Thả clip vào rồi chạy bước 3.
+///     Thư mục clip: Audios/NPC/&lt;Role&gt;/Lines/&lt;Câu&gt;/ (vd. Teammate/Lines/RoomClear). Thả clip vào rồi chạy bước 3.
 ///  2. Assign To Prefabs   : gắn NPCVoice (AudioSource "Voice" ở xương đầu) + NPCStun + NPCHearing vào prefab
-///       Teamate (bộ Alpha) và Enemy (bộ Male A); Hostage chỉ thêm NPCStun + NPCHearing (đã có NPCVoice).
+///       Teammate (bộ Alpha) và Enemy (bộ Male A); Hostage chỉ thêm NPCStun + NPCHearing (đã có NPCVoice).
 ///  3. Fill Clips From Folders: mỗi bộ giọng lấy clip trong thư mục Lines/&lt;Câu&gt;/ gán cho câu tương ứng.
 /// Chạy lại được nhiều lần: không ghi đè bộ giọng / clip đã có.
 /// Câu thoại tiếng Anh: tự thu âm / TTS / nguồn miễn phí, không dùng file âm thanh gốc của SWAT 4.
@@ -18,15 +18,15 @@ using UnityEngine;
 public static class NPCVoiceSetupTool
 {
     private const string Root = "Assets/Audios/NPC";
-    private const string TeammatePrefab = "Assets/Prefabs/NPC/Teamate.prefab";
+    private const string TeammatePrefab = "Assets/Prefabs/NPC/Teammate.prefab";
     private const string EnemyPrefab = "Assets/Prefabs/NPC/Enemy.prefab";
     private const string HostagePrefab = "Assets/Prefabs/NPC/Hostage.prefab";
     private const string HostageMaleVoice = Root + "/Hostage/Hostage_Male_Voice.asset";
 
     private static readonly (string folder, string name, VoiceRole role, VoiceGender gender, float pitch)[] Sets =
     {
-        ("Teamate", "Teammate_Alpha_Voice", VoiceRole.Officer, VoiceGender.Male, 1f),
-        ("Teamate", "Teammate_Bravo_Voice", VoiceRole.Officer, VoiceGender.Male, 0.94f),
+        ("Teammate", "Teammate_Alpha_Voice", VoiceRole.Officer, VoiceGender.Male, 1f),
+        ("Teammate", "Teammate_Bravo_Voice", VoiceRole.Officer, VoiceGender.Male, 0.94f),
         ("Enemy", "Enemy_Male_A_Voice", VoiceRole.Suspect, VoiceGender.Male, 1f),
         ("Enemy", "Enemy_Male_B_Voice", VoiceRole.Suspect, VoiceGender.Male, 0.92f),
         ("Hostage", "Hostage_Female_Voice", VoiceRole.Civilian, VoiceGender.Female, 1f),
