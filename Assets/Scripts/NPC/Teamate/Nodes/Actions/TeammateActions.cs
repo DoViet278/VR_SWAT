@@ -57,12 +57,13 @@ public partial class TeammateFollowPlayerAction : Action
             }
         }
 
-        // Tới chỗ: quay mặt cùng hướng người chơi đang nhìn.
+        // Tới chỗ: quay mặt theo hướng người chơi đang đi (người đi sau của Cover Me quay ra sau canh hậu).
         Transform head = Teammate.PlayerHead;
         if (head != null && NPCActionUtils.HasArrived(_agent))
         {
-            Vector3 fwd = head.forward;
+            Vector3 fwd = SquadController.Instance != null ? SquadController.Instance.PlayerHeading : head.forward;
             fwd.y = 0f;
+            if (_t.FollowFacesBack) fwd = -fwd;
             _t.LookAt(_t.transform.position + fwd.normalized * 3f + Vector3.up * 1.3f);
         }
         return Status.Running;
@@ -167,7 +168,12 @@ public partial class TeammateReportDoneAction : Action
     {
         if (_t == null || _t.NeedsAttention(_id)) return Status.Failure;
         if (_t.OrderLook != Vector3.zero) TeammateNodeUtils.HoldAim(_t, _agent, TeammateNodeUtils.AimHeight(_t.OrderLook, _t.transform.position));
-        else NPCActionUtils.Stop(_agent);
+        else
+        {
+            // Không có hướng nhìn: đứng nguyên hướng đang đứng (bỏ điểm nhìn cũ, không xoay tại chỗ).
+            NPCActionUtils.Stop(_agent);
+            _t.ClearLook();
+        }
         return Status.Running;
     }
 }
@@ -946,6 +952,7 @@ public partial class TeammateThrowFlashAction : Action
                 candidates.Add(_doorPoint - _into * depth + lateral * (mySide * s));
 
         var path = new NavMeshPath();
+        NPCLocomotion loco = _t.GetComponent<NPCLocomotion>();
         foreach (Vector3 c in candidates)
         {
             if (!NavMesh.SamplePosition(c, out NavMeshHit hit, 0.4f, _agent.areaMask)) continue;
@@ -953,6 +960,8 @@ public partial class TeammateThrowFlashAction : Action
             if (Vector3.Dot(hit.position - _doorPoint, _into) > -0.3f) continue;
             if (c != self && (!NavMesh.CalculatePath(_agent.nextPosition, hit.position, _agent.areaMask, path)
                               || path.status != NavMeshPathStatus.PathComplete)) continue;
+            // Chỗ có người đứng (người chơi trước cửa, đồng đội) / phải đi xuyên qua người khác mới tới: bỏ, chọn chỗ khác.
+            if (c != self && (!NPCBodies.IsSpotFree(loco, hit.position) || !NPCBodies.PathClear(loco, path.corners))) continue;
 
             // Tay ném nằm lệch sang bên thân: quay mặt theo hướng bay thì tay cũng dời chỗ. Chỉ nhận hướng quay mặt mà
             // từ vị trí tay ỨNG VỚI hướng đó vẫn có đường bay lọt cửa (trước đây quay theo hướng bay rồi tay lệch ra

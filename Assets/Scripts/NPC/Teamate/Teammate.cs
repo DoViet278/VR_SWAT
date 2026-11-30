@@ -47,7 +47,7 @@ public enum ThreatLevel
 /// - TeammateGraph quyết định LÀM THẾ NÀO: node đang chạy thấy OrderId đổi thì thoát trong vòng 1 frame,
 ///   làm xong việc thì gọi ReportDone(id, thành công?) để Squad đi bước tiếp.
 /// - Giao chiến (theo luật SWAT 4): hô trước, chỉ bắn khi nghi phạm không đầu hàng VÀ có mức đe dọa >= FireAtThreat
-///   (mặc định High: đang chĩa súng vào cảnh sát, vừa nổ súng, đang ném bom). Chưa đủ đe dọa thì chĩa súng, hô lại.
+///   (mặc định Medium: CẦM VŨ KHÍ mà chưa đầu hàng; không vũ khí thì chỉ chĩa súng, hô lại). Đầu hàng thì không bắn.
 ///   Không bắn qua người chơi / đồng đội.
 /// - Clear phòng: đứng ở điểm clear, lần lượt chĩa súng vào các góc (TeammateRoomCorners trên cửa, không có thì tự dò).
 /// - Phá khóa: tới ổ khóa, ngồi phá PickLockTime giây, xong quay về chỗ đứng.
@@ -90,11 +90,13 @@ public class Teammate : MonoBehaviour
     [Tooltip("Máu dưới tỉ lệ này: lùi về sau lưng người chơi thay vì đứng bắn.")]
     [SerializeField, Range(0f, 1f)] private float _lowHealthRatio = 0.25f;
 
-    [Header("Đi theo người chơi")]
-    [Tooltip("Khoảng cách sau lưng người chơi (m).")]
+    [Header("Đi theo người chơi (đội hình: SquadController.Formation)")]
+    [Tooltip("Người đứng sát người chơi cách người chơi ngần này (m), sau lưng (Follow Me / Cover Me) hoặc phía trước (Move Forward).")]
     [SerializeField] private float _followDistance = 1.5f;
-    [Tooltip("Lệch trái (A) / phải (B) so với người chơi (m), để 2 người không đứng đè nhau.")]
-    [SerializeField] private float _followSideOffset = 0.8f;
+    [Tooltip("Hai đồng đội đi hàng một cách nhau ngần này (m).")]
+    [SerializeField] private float _fileSpacing = 1.3f;
+    [Tooltip("Cover Me: người đi trước cách người chơi ngần này (m).")]
+    [SerializeField] private float _pointDistance = 1.8f;
     [Tooltip("Xa chỗ đứng hơn mức này thì chạy.")]
     [SerializeField] private float _runDistance = 5f;
 
@@ -116,8 +118,9 @@ public class Teammate : MonoBehaviour
     [SerializeField] private float _sideStep = 1f;
 
     [Header("Luật nổ súng")]
-    [Tooltip("Chỉ bắn nghi phạm có mức đe dọa >= mức này. High = đang chĩa súng vào cảnh sát / vừa nổ súng / đang ném bom.")]
-    [SerializeField] private ThreatLevel _fireAtThreat = ThreatLevel.High;
+    [Tooltip("Chỉ bắn nghi phạm chưa đầu hàng có mức đe dọa >= mức này. Medium = cầm vũ khí (mặc định). " +
+             "High = chỉ khi đang chĩa súng vào cảnh sát / vừa nổ súng / đang ném bom.")]
+    [SerializeField] private ThreatLevel _fireAtThreat = ThreatLevel.Medium;
     [Tooltip("Nghi phạm nổ súng trong ngần này giây trước thì vẫn coi là đe dọa cao.")]
     [SerializeField] private float _recentFireMemory = 3f;
     [Tooltip("Nghi phạm chưa đủ đe dọa mà chưa đầu hàng: hô lại sau ngần này giây.")]
@@ -144,10 +147,6 @@ public class Teammate : MonoBehaviour
     [SerializeField] private Vector2 _restrainTime = new(2f, 3f);
     [Tooltip("Soi gương dưới khe cửa ngần này giây rồi báo.")]
     [SerializeField] private float _mirrorTime = 2f;
-
-    [Header("Đi theo: hàng một ở chỗ hẹp")]
-    [Tooltip("Lối đi hẹp hơn ngần này (m) thì đi hàng một: A sau người chơi, B sau A.")]
-    [SerializeField] private float _singleFileWidth = 1.8f;
 
     [Header("Hô hàng / choáng")]
     [Tooltip("Người khác (nghi phạm, con tin) trong bán kính này nghe đồng đội hô hàng (m).")]
@@ -406,6 +405,8 @@ public class Teammate : MonoBehaviour
         ApplyDamageScale();
         // Được huấn luyện: flash (kể cả của chính đội) chỉ làm choáng nhẹ.
         NPCStun.For(gameObject).Resistance = _flashResistance;
+        // Gặp cửa đóng trên đường đi thì dừng lại mở cửa, không đi xuyên cánh cửa.
+        if (!TryGetComponent(out TeammateDoorPassage _)) gameObject.AddComponent<TeammateDoorPassage>();
     }
 
     private void OnEnable()
@@ -635,78 +636,94 @@ public class Teammate : MonoBehaviour
     public static Transform PlayerHead => Camera.main != null ? Camera.main.transform : null;
 
     /// <summary>
-    /// Chỗ đứng sau lưng người chơi: chỗ rộng thì A lệch trái, B lệch phải. Lối đi hẹp (hành lang, khung cửa) thì đi
-    /// hàng một: A ngay sau người chơi, B sau A. Đã kẹp vào NavMesh.
+    /// Chỗ đứng theo đội hình hiện tại của đội (SquadController.Formation), hướng = PlayerHeading (hướng người chơi
+    /// đang đi / nhìn, đã làm mượt nên quay đầu nhìn quanh không làm cả đội chạy vòng):
+    /// - Follow Me    : hàng một SAU lưng người chơi: người 1 (A) cách FollowDistance, người 2 (B) sau người 1 FileSpacing.
+    /// - Move Forward : hàng một PHÍA TRƯỚC người chơi: người 2 cách FollowDistance, người 1 dẫn đầu xa hơn FileSpacing.
+    /// - Cover Me     : người 1 đi trước PointDistance, người 2 đi sau FollowDistance (quay mặt ra sau canh hậu).
+    /// Vướng tường thì dừng trước chỗ vướng; sát tường quá thì xoay dần sang 2 bên tìm chỗ trống. Đã kẹp vào NavMesh.
+    /// Chỉ còn một người thì người đó đứng ở vị trí gần người chơi nhất của đội hình.
     /// </summary>
     public bool TryGetFollowSlot(out Vector3 slot)
     {
-        if (IsNarrowAroundPlayer())
-        {
-            InSingleFile = true;
-            Teammate lead = _slot == 1 ? Active.Find(t => t != this && t._slot == 0 && !t.IsDead) : null;
-            if (lead == null) return TryGetBehindPlayer(_followDistance, 0f, out slot);
-            // B theo A: đứng sau A trên đường từ người chơi tới A.
-            slot = transform.position;
-            Transform head = PlayerHead;
-            if (head == null) return false;
-            Vector3 a = lead.transform.position;
-            Vector3 away = a - head.position;
-            away.y = 0f;
-            if (away.sqrMagnitude < 0.01f) away = -head.forward;
-            away.y = 0f;
-            Vector3 wanted = ReachableToward(a, a + away.normalized * 1.3f);
-            slot = NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.5f, NavMesh.AllAreas) ? hit.position : a;
-            return true;
-        }
-        InSingleFile = false;
-        return TryGetBehindPlayer(_followDistance, _slot == 0 ? -_followSideOffset : _followSideOffset, out slot);
-    }
-
-    /// <summary>Đang đi hàng một (lần tính chỗ đứng gần nhất).</summary>
-    public bool InSingleFile { get; private set; }
-
-    /// <summary>
-    /// Lối đi quanh chân người chơi hẹp hơn SingleFileWidth, đo ngang hướng nhìn bằng 2 cách, lấy nhỏ hơn:
-    /// NavMesh (mép NavMesh) và vật lý (quả cầu nhỏ dò dần ra 2 bên ở tầm hông; bắt được cả MeshCollider tường không có
-    /// mặt khung cửa, mà raycast thì xuyên qua). Bỏ qua người (NPC, con tin, người chơi) và cánh cửa.
-    /// </summary>
-    private bool IsNarrowAroundPlayer()
-    {
+        slot = transform.position;
         Transform head = PlayerHead;
-        if (head == null || _singleFileWidth <= 0f) return false;
-        if (!NavMesh.SamplePosition(head.position - Vector3.up * 1.2f, out NavMeshHit feet, 2f, NavMesh.AllAreas)) return false;
-        Vector3 fwd = head.forward;
-        fwd.y = 0f;
-        if (fwd.sqrMagnitude < 0.001f) return false;
-        Vector3 right = Vector3.Cross(Vector3.up, fwd.normalized);
-        float reach = _singleFileWidth;
-        float l = NavMesh.Raycast(feet.position, feet.position - right * reach, out NavMeshHit hl, NavMesh.AllAreas) ? hl.distance : reach;
-        float r = NavMesh.Raycast(feet.position, feet.position + right * reach, out NavMeshHit hr, NavMesh.AllAreas) ? hr.distance : reach;
-        // NavMesh đã co vào theo bán kính agent: cộng lại 2 lần bán kính (~0.6 m) để ra bề rộng thật.
-        float navWidth = l + r + 0.6f;
-        Vector3 hip = feet.position + Vector3.up * 1f;
-        float physWidth = ProbeFree(hip, -right, reach, head.root) + ProbeFree(hip, right, reach, head.root);
-        return Mathf.Min(navWidth, physWidth) < _singleFileWidth + (InSingleFile ? 0.3f : 0f); // trễ 0.3 m để không đổi qua lại liên tục
-    }
+        if (head == null || !NavMesh.SamplePosition(head.position - Vector3.up * 1.2f, out NavMeshHit feetHit, 2f, NavMesh.AllAreas))
+            return false;
+        Vector3 feet = feetHit.position;
+        SquadController squad = SquadController.Instance;
+        SquadFormation formation = squad != null ? squad.Formation : SquadFormation.FollowMe;
+        Vector3 fwd = squad != null ? squad.PlayerHeading : FlatDir(head.forward);
 
-    private static readonly Collider[] s_ProbeHits = new Collider[16];
-
-    /// <summary>Khoảng trống từ origin theo dir (dò quả cầu 0.15 m mỗi 0.1 m), tối đa reach.</summary>
-    private static float ProbeFree(Vector3 origin, Vector3 dir, float reach, Transform ignoreRoot)
-    {
-        const float radius = 0.15f;
-        for (float o = 0.2f; o <= reach; o += 0.1f)
+        int rank = FormationRank(out int count);
+        InSingleFile = formation == SquadFormation.FollowMe;
+        FollowFacesBack = formation == SquadFormation.CoverMe && rank == 1;
+        Vector3 wanted;
+        switch (formation)
         {
-            int n = Physics.OverlapSphereNonAlloc(origin + dir * o, radius, s_ProbeHits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < n; i++)
+            case SquadFormation.MoveForward:
             {
-                Collider c = s_ProbeHits[i];
-                if (c.transform.root == ignoreRoot || c.GetComponentInParent<NPC>() != null || c.GetComponentInParent<Hostage>() != null
-                    || c.GetComponentInParent<DoorController>() != null) continue;
-                return o - radius;
+                Vector3 near = Toward(feet, fwd, _followDistance);
+                wanted = rank == 0 && count > 1 ? Toward(near, fwd, _fileSpacing) : near;
+                break;
+            }
+            case SquadFormation.CoverMe:
+                wanted = rank == 0 ? Toward(feet, fwd, _pointDistance) : Toward(feet, -fwd, _followDistance);
+                break;
+            default:
+            {
+                Vector3 first = Toward(feet, -fwd, _followDistance);
+                wanted = rank == 0 ? first : Toward(first, -fwd, _fileSpacing);
+                break;
             }
         }
-        return reach;
+        slot = NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.5f, NavMesh.AllAreas) ? hit.position : feet;
+        return true;
+    }
+
+    /// <summary>Đội hình gần nhất có phải hàng một sau lưng người chơi (Follow Me).</summary>
+    public bool InSingleFile { get; private set; }
+
+    /// <summary>Đứng vào chỗ đội hình rồi thì quay mặt ra SAU lưng người chơi (người đi sau của Cover Me canh hậu).</summary>
+    public bool FollowFacesBack { get; private set; }
+
+    /// <summary>Thứ tự trong đội hình: 0 = người 1 (Slot nhỏ nhất còn sống), 1 = người 2. count = số người còn sống.</summary>
+    private int FormationRank(out int count)
+    {
+        int rank = 0;
+        count = 0;
+        foreach (Teammate t in Active)
+        {
+            if (t == null || t.IsDead) continue;
+            count++;
+            if (t != this && (t._slot < _slot || (t._slot == _slot && Active.IndexOf(t) < Active.IndexOf(this)))) rank++;
+        }
+        return Mathf.Min(rank, 1);
+    }
+
+    /// <summary>
+    /// Điểm cách from distance m theo dir, đi được trên NavMesh. Vướng tường sớm (chưa được nửa đường) thì thử lệch
+    /// 35° / 70° sang 2 bên, lấy hướng đi được xa nhất.
+    /// </summary>
+    private static Vector3 Toward(Vector3 from, Vector3 dir, float distance)
+    {
+        Vector3 best = ReachableToward(from, from + dir * distance);
+        float bestDist = Vector3.Distance(from, best);
+        if (bestDist >= distance * 0.5f) return best;
+        foreach (float angle in new[] { 35f, -35f, 70f, -70f })
+        {
+            Vector3 d = Quaternion.Euler(0f, angle, 0f) * dir;
+            Vector3 p = ReachableToward(from, from + d * distance);
+            float dist = Vector3.Distance(from, p);
+            if (dist > bestDist + 0.05f) { best = p; bestDist = dist; }
+        }
+        return best;
+    }
+
+    private static Vector3 FlatDir(Vector3 v)
+    {
+        v.y = 0f;
+        return v.sqrMagnitude > 0.0001f ? v.normalized : Vector3.forward;
     }
 
     /// <summary>Điểm sau lưng người chơi distance m, lệch ngang side m (dương = bên phải người chơi).</summary>
@@ -756,6 +773,20 @@ public class Teammate : MonoBehaviour
         else suspect.NotifyThreat();
         // Như SWAT 4: mọi người khác nghe được (nghi phạm khác, con tin) cũng xét tuân lệnh.
         Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, suspect.gameObject);
+        NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
+        return true;
+    }
+
+    /// <summary>
+    /// Hô hàng chung ("Police! Get down on the ground!") vào người target (con tin chưa chịu giơ tay trước khi còng):
+    /// mọi người nghe được trong ShoutRadius xét tuân lệnh (Compliance). Theo ShoutCooldown. Trả true nếu vừa hô.
+    /// </summary>
+    public bool TryShoutComply(GameObject target)
+    {
+        if (target == null || Time.time < _lastShout + _shoutCooldown) return false;
+        _lastShout = Time.time;
+        Say("Police! Get down on the ground!", NPCVoiceLine.ShoutCompliance, _shoutClips);
+        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius);
         NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
         return true;
     }
@@ -835,7 +866,7 @@ public class Teammate : MonoBehaviour
         if (clip != null) _voice.PlayOneShot(clip);
     }
 
-    public void SayDoorLocked() => Say("Door's locked.", NPCVoiceLine.DoorLocked, _doorLockedClips);
+    public void SayDoorLocked() => Say("Door is locked.", NPCVoiceLine.DoorLocked, _doorLockedClips);
     public void SayRoomClear() => Say("Room clear!", NPCVoiceLine.RoomClear, _roomClearClips);
     public void SayAck() => Say("Copy.", NPCVoiceLine.Ack, _ackClips);
     public void SayPicking() => Say("Picking the lock, cover me.", NPCVoiceLine.Moving, _ackClips);
@@ -845,8 +876,8 @@ public class Teammate : MonoBehaviour
     public void SayStacked() => Say("Stacked up.", NPCVoiceLine.Stacked);
     public void SayMoving() => Say("Moving.", NPCVoiceLine.Moving, _ackClips);
     public void SayRestraining() => Say("Restraining.", NPCVoiceLine.Restraining);
-    public void SaySecured(bool suspect) =>
-        Say(suspect ? "Suspect secured." : "Civilian secured.", suspect ? NPCVoiceLine.SuspectSecured : NPCVoiceLine.CivilianSecured);
+    public void SayPersonDetected() => Say("Person detected!", NPCVoiceLine.PersonDetected);
+    public void SayCuffsOn() => Say("Cuffs on!", NPCVoiceLine.CuffsOn);
 
     /// <summary>Báo kết quả soi gương dưới cửa.</summary>
     public void SayMirror(int suspects, int civilians)

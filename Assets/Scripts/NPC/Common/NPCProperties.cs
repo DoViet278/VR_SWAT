@@ -362,6 +362,7 @@ public class NPC : MonoBehaviour, IDamageable
         _body = GetComponent<CapsuleCollider>();
         _health = _maxHealth;
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
+        if (!TryGetComponent(out Teammate _)) NPCDoorPassage.Ensure(gameObject); // Teammate tự thêm TeammateDoorPassage
     }
 
     private void Start() => SyncWithBlackboard();

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -21,6 +22,10 @@ using UnityEngine.AI;
 /// - Không bao giờ đi giật lùi: nửa giây khoá chân mà thân không tiến đủ thì chuyển sang tốc độ theo blend.
 /// - NavMeshAgent chỉ tìm đường (updatePosition = false): agent không tự đẩy NPC đi ngang ở khúc cua.
 ///   Vị trí vẫn bị giới hạn trên NavMesh qua agent.nextPosition.
+/// - Blend tree trộn clip đứng (dài, vd. 7.5 s) với clip đi (0.83 s): Unity chạy cả tree theo độ dài trung bình có trọng số
+///   nên clip đi bị chậm hẳn lại lúc tăng / giảm tốc (blend 0.6 chỉ còn 24 % tốc độ thật) -> bước chân không khớp tốc độ, trượt.
+///   Controller có tham số float LocoSpeed (hệ số tốc độ của state Locomotion / Crouch) thì mỗi frame đặt hệ số bù để
+///   phần clip đi luôn chạy đúng tốc độ thật (UpdateLocoSpeed). Không có tham số thì bỏ qua.
 /// - Đang ngồi (Crouch) thì tốc độ tối đa là CrouchWalkSpeed, dù agent muốn đi nhanh hơn.
 /// - Lệch hướng nhỏ: vừa xoay vừa đi chậm lại theo góc lệch. Lệch lớn: dừng lại, phát TurnLeft / TurnRight / Turn180.
 /// </summary>
@@ -38,6 +43,7 @@ public class NPCLocomotion : MonoBehaviour
     private static readonly int Turn180Hash = Animator.StringToHash("Turn180");
     private static readonly int LocomotionStateHash = Animator.StringToHash("Locomotion");
     private static readonly int CrouchStateHash = Animator.StringToHash("Crouch");
+    private static readonly int LocoSpeedHash = Animator.StringToHash("LocoSpeed");
 
     [Header("Input")]
     [Tooltip("Bật: lấy hướng đi từ NavMeshAgent và tự ghi vào MoveX/MoveY. Tắt: chỉnh MoveX/MoveY trong Animator.")]
@@ -94,10 +100,21 @@ public class NPCLocomotion : MonoBehaviour
     [SerializeField] private float _plantHeight = 0.02f;
     [Tooltip("Chỉ khoá chân khi đang đi đều: blend (1 = đi bộ, 2 = chạy) từ mức này trở lên. Nhích chậm / tăng tốc từ " +
              "đứng yên thì dùng tốc độ theo blend như cũ.")]
-    [SerializeField] private float _footPlantMinBlend = 0.5f;
+    [SerializeField] private float _footPlantMinBlend = 0.15f;
     [Tooltip("Còn cách đích (agent) dưới ngần này (m) thì thôi khoá chân, đi theo tốc độ blend để dừng đúng chỗ " +
-             "(tay nắm cửa, chỗ stack...). Đoạn cuối ngắn và chậm nên trượt khó thấy.")]
-    [SerializeField] private float _footPlantArriveDistance = 0.75f;
+             "(tay nắm cửa, chỗ stack...). Đoạn cuối ngắn và chậm nên trượt khó thấy. Khoá chân hay không thì mỗi frame " +
+             "cũng không đi quá quãng còn lại tới đích (không lố đích rồi quay lại).")]
+    [SerializeField] private float _footPlantArriveDistance = 0.3f;
+
+    [Header("Giảm tốc khi tới đích")]
+    [Tooltip("Gia tốc phanh (m/s²) khi sắp tới đích của agent: tốc độ tối đa √(2·a·quãng còn lại). Đi bộ 1.4 m/s bắt đầu " +
+             "chậm lại từ ~1 m, chạy 2.7 m/s từ ~3.6 m. 0 = tắt (chỉ phanh theo NavMeshAgent, tới nơi đột ngột).")]
+    [SerializeField] private float _arriveDeceleration = 1f;
+    [Tooltip("Lúc giảm tốc không chậm hơn ngần này (m/s), để đoạn cuối không bò mãi.")]
+    [SerializeField] private float _arriveMinSpeed = 0.12f;
+    [Tooltip("Đi chậm hơn đi bộ: phát clip đi chậm lại tới tỉ lệ này của nhịp gốc (bước thưa, vẫn nhấc chân đủ cao) trước " +
+             "khi trộn sang tư thế đứng. Cần tham số LocoSpeed trong controller; không có thì trộn như cũ.")]
+    [SerializeField, Range(0.2f, 1f)] private float _minPlayRate = 0.4f;
 
     private Animator _animator;
     private NavMeshAgent _agent;
@@ -136,12 +153,22 @@ public class NPCLocomotion : MonoBehaviour
     private Vector2 _footVelSmooth;
     private Vector2 _frameStep;        // quãng chân trụ lùi trong frame này (local x, z); dùng thẳng để khoá chân
     private bool _hasFrameStep;
+    private bool _plantedLow;          // chân trụ frame này đang sát đất (cùng chân hay vừa đổi chân)
     private float _travelYaw;          // clip bước lệch khỏi trục +z bao nhiêu độ (đo từ chân trụ)
     private float _travelYawVelocity;
     private const float MaxTravelYaw = 40f;
     private bool _pendingMove;
     private float _pendingFallback;
     private float _pendingBlend;
+
+    // Bù chuẩn hoá thời gian của blend tree (tham số LocoSpeed): xem UpdateLocoSpeed.
+    private bool _hasLocoSpeed;
+    private float _wantedPlayRate = 1f; // tốc độ phát clip đi bộ muốn đặt (đi chậm bằng nhịp bước)
+    private float _playRate = 1f;       // đã làm mượt
+    /// <summary>Tốc độ phát clip đi bộ hiện tại (1 = nhịp gốc). Chỉ khác 1 khi controller có tham số LocoSpeed.</summary>
+    private float PlayRate => _hasLocoSpeed ? _playRate : 1f;
+    private readonly List<AnimatorClipInfo> _clipInfos = new();
+    private readonly Dictionary<int, AnimationClip> _idleClips = new(); // state -> clip đứng yên của blend tree
 
     public bool IsTurning => _turning;
 
@@ -190,7 +217,23 @@ public class NPCLocomotion : MonoBehaviour
             _toes = new[] { _animator.GetBoneTransform(HumanBodyBones.LeftToes), _animator.GetBoneTransform(HumanBodyBones.RightToes) };
             if (_feet[0] == null || _feet[1] == null) _feet = null;
         }
+        foreach (AnimatorControllerParameter p in _animator.parameters)
+            if (p.nameHash == LocoSpeedHash && p.type == AnimatorControllerParameterType.Float) _hasLocoSpeed = true;
+        _capsule = GetComponent<CapsuleCollider>();
+        _npcStats = GetComponent<NPC>();
+        _hostage = GetComponent<Hostage>();
+        _lastPos = transform.position;
+        // Vẫn là "thân" khi component bị tắt (đầu hàng, bị còng): người khác không đi xuyên qua.
+        NPCBodies.Register(this);
     }
+
+    private void OnDestroy() => NPCBodies.Unregister(this);
+
+    private NPC _npcStats;
+    private Hostage _hostage;
+
+    /// <summary>Còn chiếm chỗ (GameObject bật, chưa chết).</summary>
+    public bool IsBody => gameObject.activeInHierarchy && !(_npcStats != null && _npcStats.IsDead) && !(_hostage != null && _hostage.IsDead);
 
     /// <summary>Đang dùng tốc độ đo từ chân (có đủ xương chân humanoid).</summary>
     public bool UsesFootPlant => _footPlantSpeed && _feet != null;
@@ -219,6 +262,7 @@ public class NPCLocomotion : MonoBehaviour
 
     private void Update()
     {
+        UpdateBlocking();
         if (_turning)
         {
             TickTurn();
@@ -241,7 +285,8 @@ public class NPCLocomotion : MonoBehaviour
         Vector3 faceDir = Vector3.zero;
         // Clip bước chéo (TravelYaw): quay mặt lệch ngược lại để hướng ĐI thực tế trùng hướng agent muốn.
         if (_isMoving) faceDir = Quaternion.Euler(0f, -TravelYaw, 0f) * worldMove;
-        else if (_lookTarget != null) faceDir = _lookTarget.position - transform.position;
+        // Đứng lại chờ người chặn đường: giữ nguyên hướng mặt (quay sang hướng nhìn rồi lại quay về hướng đi là thừa).
+        else if (_lookTarget != null && Blocking == BlockState.Free) faceDir = _lookTarget.position - transform.position;
         faceDir.y = 0f;
 
         if (faceDir.sqrMagnitude > 0.0001f)
@@ -288,8 +333,26 @@ public class NPCLocomotion : MonoBehaviour
         {
             Vector3 desired = _agent.desiredVelocity;
             desired.y = 0f;
+            // Có người sát phía trước (đang chờ họ đi qua / sắp đi vòng) hoặc không còn đường: đứng lại, không bước ép vào.
+            if (Time.time < _blockedIdleUntil || Blocking == BlockState.Waiting) desired = Vector3.zero;
+            // Đang đi vòng qua người chặn đường: đi về điểm vòng (tốc độ đi bộ), agent vẫn giữ đích cũ.
+            else if (_detour.HasValue)
+            {
+                Vector3 to = _detour.Value - transform.position;
+                to.y = 0f;
+                desired = to.sqrMagnitude > 0.0001f ? to.normalized * Mathf.Min(_walkSpeed, Mathf.Max(desired.magnitude, _walkSpeed * 0.6f)) : Vector3.zero;
+            }
             float speed = desired.magnitude;
-            move = speed > 0.0001f ? desired / speed * SpeedToBlend(speed, Crouching) : Vector3.zero;
+            if (speed > 0.0001f) speed = Mathf.Min(speed, ArrivalSpeedLimit());
+            // Chậm hơn đi bộ: giữ trọn dáng đi, phát clip chậm lại (bước thưa hơn) thay vì trộn với tư thế đứng (bước
+            // ngắn, chân không nhấc lên mà lê trên sàn). Chỉ dưới MinPlayRate * WalkSpeed mới trộn dần sang đứng.
+            _wantedPlayRate = 1f;
+            if (_hasLocoSpeed && !Crouching && speed < _walkSpeed && _walkSpeed > 0.01f)
+            {
+                _wantedPlayRate = Mathf.Clamp(speed / _walkSpeed, _minPlayRate, 1f);
+                speed /= _wantedPlayRate;
+            }
+            move = speed > 0.0001f ? desired.normalized * SpeedToBlend(speed, Crouching) : Vector3.zero;
         }
         else
         {
@@ -297,6 +360,186 @@ public class NPCLocomotion : MonoBehaviour
         }
         move.y = 0f;
         return Vector3.ClampMagnitude(move, MaxMoveMagnitude);
+    }
+
+    /// <summary>
+    /// Giảm tốc trước khi tới đích như người thật: tốc độ tối đa √(2·a·d) với d = quãng còn lại tới chỗ dừng của agent,
+    /// a = ArriveDeceleration. NavMeshAgent chỉ phanh trong v²/(2·acceleration) (~0.1 m với acceleration 8) nên NPC tới
+    /// nơi lúc blend còn ~0.8 và phải "phanh" bằng pose (blend tụt về 0 sau khi đã dừng): đoạn đó bàn chân trượt.
+    /// Giảm dần từ xa thì chân vẫn khoá theo bước, tới nơi blend đã nhỏ. Không thấp hơn ArriveMinSpeed (không bò mãi).
+    /// </summary>
+    private float ArrivalSpeedLimit()
+    {
+        if (_arriveDeceleration <= 0f || !AgentReady || _agent.pathPending || !_agent.hasPath) return float.PositiveInfinity;
+        float remaining = _agent.remainingDistance;
+        if (float.IsInfinity(remaining) || float.IsNaN(remaining)) return float.PositiveInfinity;
+        // Phanh tới đúng chỗ node coi là đã tới (stoppingDistance + ArriveTolerance), không thì tới nơi khi còn nhanh.
+        float d = Mathf.Max(0f, remaining - _agent.stoppingDistance - NPCActionUtils.ArriveTolerance);
+        return Mathf.Max(_arriveMinSpeed, Mathf.Sqrt(2f * _arriveDeceleration * d));
+    }
+
+    // ---------- Bị chặn đường bởi người khác ----------
+
+    /// <summary>Bán kính thân (CapsuleCollider, không có thì 0.3 m) để giữ khoảng cách với người khác.</summary>
+    public float BodyRadius => _capsule != null ? _capsule.radius * Mathf.Max(transform.lossyScale.x, transform.lossyScale.z) : NPCBodies.DefaultRadius;
+
+    /// <summary>Vận tốc thân frame vừa rồi (m/s, mặt phẳng ngang).</summary>
+    public Vector3 Velocity { get; private set; }
+
+    /// <summary>Trạng thái gần nhất khi bị người khác chặn đường (để xem / test).</summary>
+    public enum BlockState { Free, Waiting, Detouring, NoRoute }
+    public BlockState Blocking { get; private set; }
+
+    private const float BlockedBeforeDetour = 0.35f; // bị chặn liền ngần này (s) thì tìm đường vòng
+    private const float WaitForMoving = 1.2f;        // người chặn đang đi: chờ tối đa ngần này (s) rồi mới vòng
+    private const float DetourTimeout = 3f;
+    private const float NoRouteRetry = 1f;           // không còn đường: đứng yên ngần này (s) rồi thử lại
+
+    private CapsuleCollider _capsule;
+    private bool _blockedThisFrame;
+    private NPCBodies.Body _lastBlocker;
+    private float _blockedFor;
+    private readonly List<Vector3> _detourPath = new(); // các điểm đi vòng / đường khác, đi lần lượt
+    private float _detourUntil;
+    private float _blockedIdleUntil;
+    private Vector3 _lastPos;
+
+    /// <summary>Điểm đi vòng đang hướng tới (null = không đi vòng).</summary>
+    private Vector3? _detour => _detourPath.Count > 0 ? _detourPath[0] : null;
+
+    /// <summary>
+    /// Người khác chặn đường (Constrain trong MoveBody cắt hơn nửa bước đi):
+    /// - người chặn đang đi (> 0.25 m/s): chờ họ đi qua (tối đa WaitForMoving giây);
+    /// - đứng yên / chờ lâu: né sang trái / phải người đó (NPCBodies.TryFindDetour);
+    /// - không né được: đi đường khác qua một điểm trung gian quanh người chặn (NPCBodies.TryFindReroute);
+    /// - không còn đường: đứng yên (idle) NoRouteRetry giây rồi thử lại. Lệnh của graph tự hết giờ nếu mãi không tới.
+    /// Người chặn đứng ngay trên đích thì không vòng (không có chỗ), chỉ đứng chờ.
+    /// </summary>
+    private void UpdateBlocking()
+    {
+        float dt = Time.deltaTime;
+        if (dt > 0f)
+        {
+            Vector3 v = transform.position - _lastPos;
+            v.y = 0f;
+            Velocity = v.magnitude / dt > 10f ? Vector3.zero : v / dt;
+        }
+        _lastPos = transform.position;
+
+        bool blocked = _blockedThisFrame;
+        _blockedThisFrame = false;
+        if (!UsingAgent || _agent.pathPending || !_agent.hasPath)
+        {
+            _blockedFor = 0f;
+            _detourPath.Clear();
+            _blockedIdleUntil = 0f;
+            Blocking = BlockState.Free;
+            return;
+        }
+        // Có người ngay trên hướng đi, sát hơn 0.15 m: coi như bị chặn (đứng lại chờ) dù chưa chạm.
+        Vector3 want = _agent.desiredVelocity;
+        want.y = 0f;
+        // Người phía trước đang đi xa dần cùng chiều (đi hàng một): không chặn, chỉ giữ khoảng cách (Constrain).
+        if (_detourPath.Count == 0 && want.sqrMagnitude > 0.01f
+            && NPCBodies.IsBodyAhead(this, transform.position, want, 0.15f, out NPCBodies.Body ahead)
+            && Vector3.Dot(ahead.Velocity, want.normalized) < 0.3f)
+        {
+            blocked = true;
+            _lastBlocker = ahead;
+        }
+        _blockedFor = blocked ? _blockedFor + dt : Mathf.Max(0f, _blockedFor - dt * 2f);
+
+        if (_detourPath.Count > 0)
+        {
+            Vector3 to = _detourPath[0] - transform.position;
+            to.y = 0f;
+            if (to.magnitude < 0.25f) _detourPath.RemoveAt(0);
+            if (Time.time > _detourUntil) _detourPath.Clear();
+            if (_detourPath.Count > 0)
+            {
+                Blocking = BlockState.Detouring;
+                return;
+            }
+        }
+        if (Time.time < _blockedIdleUntil)
+        {
+            Blocking = BlockState.NoRoute;
+            return;
+        }
+        // Hai NPC chặn nhau (cả hai cùng đứng chờ người kia): người kém ưu tiên hơn né ngay, người kia chờ. Không thì cả
+        // hai đứng mãi.
+        bool mutual = blocked && _lastBlocker.Npc != null && _lastBlocker.Npc.Blocking != BlockState.Free
+                      && _lastBlocker.Npc.IsBlockedBy(this);
+        bool yieldNow = mutual && YieldsTo(_lastBlocker.Npc);
+        // Người kia nhường mà không né được (NoRoute): mình tự đi vòng, không chờ.
+        if (mutual && !yieldNow && _lastBlocker.Npc.Blocking != BlockState.NoRoute)
+        {
+            Blocking = BlockState.Waiting;
+            return;
+        }
+        if (_blockedFor < BlockedBeforeDetour && !yieldNow)
+        {
+            Blocking = _blockedFor > 0f ? BlockState.Waiting : BlockState.Free;
+            return;
+        }
+
+        bool blockerMoving = _lastBlocker.Velocity.magnitude > 0.25f;
+        if (blockerMoving && _blockedFor < WaitForMoving)
+        {
+            Blocking = BlockState.Waiting;
+            return;
+        }
+
+        Vector3 dest = _agent.destination;
+        float onDest = new Vector2(_lastBlocker.Position.x - dest.x, _lastBlocker.Position.z - dest.z).magnitude;
+        if (onDest > BodyRadius + _lastBlocker.Radius)
+        {
+            if (NPCBodies.TryFindDetour(this, _lastBlocker, _agent.steeringTarget, out Vector3 detour))
+            {
+                _detourPath.Clear();
+                _detourPath.Add(detour);
+                StartDetour();
+                return;
+            }
+            if (NPCBodies.TryFindReroute(this, _lastBlocker, dest, _detourPath))
+            {
+                StartDetour();
+                return;
+            }
+        }
+        // Không còn đường: đứng yên, lát nữa thử lại (người chặn có thể đã đi chỗ khác).
+        _blockedIdleUntil = Time.time + NoRouteRetry;
+        _blockedFor = 0f;
+        if (Blocking != BlockState.NoRoute)
+            Debug.Log($"[{name}] Bị {(_lastBlocker.IsPlayer ? "người chơi" : _lastBlocker.Npc.name)} chặn đường, không còn đường: đứng chờ " +
+                      $"(cách người chặn {new Vector2(_lastBlocker.Position.x - transform.position.x, _lastBlocker.Position.z - transform.position.z).magnitude:0.00} m, " +
+                      $"người chặn cách đích {onDest:0.00} m).", this);
+        Blocking = BlockState.NoRoute;
+    }
+
+    /// <summary>Đang bị other chặn đường (lần bị chặn gần nhất là other).</summary>
+    public bool IsBlockedBy(NPCLocomotion other) => Blocking != BlockState.Free && _lastBlocker.Npc == other;
+
+    /// <summary>
+    /// Mình nhường đường cho other: ưu tiên thấp hơn (NavMeshAgent.avoidancePriority số lớn hơn = kém quan trọng hơn),
+    /// bằng nhau thì người có InstanceID lớn hơn nhường.
+    /// </summary>
+    private bool YieldsTo(NPCLocomotion other)
+    {
+        int mine = _agent != null ? _agent.avoidancePriority : 50;
+        int theirs = other._agent != null ? other._agent.avoidancePriority : 50;
+        if (mine != theirs) return mine > theirs;
+        return GetInstanceID() > other.GetInstanceID();
+    }
+
+    private void StartDetour()
+    {
+        float len = 0f;
+        Vector3 p = transform.position;
+        foreach (Vector3 c in _detourPath) { len += Vector3.Distance(p, c); p = c; }
+        _detourUntil = Time.time + DetourTimeout + len / Mathf.Max(0.5f, _walkSpeed);
+        _blockedFor = 0f;
+        Blocking = BlockState.Detouring;
     }
 
     private bool IsInMovableState()
@@ -337,10 +580,14 @@ public class NPCLocomotion : MonoBehaviour
             blend = _speed;
             if (!_moveTransform) canTranslate = false;
         }
+        // Tốc độ phát clip đi bộ làm mượt cùng nhịp với blend (MoveX / MoveY).
+        float rateTarget = UsingAgent ? _wantedPlayRate : 1f;
+        _playRate = Mathf.Lerp(_playRate, rateTarget, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, _dampTime)));
+        UpdateLocoSpeed(blend);
 
         // Clip đang phát trong blend tree là clip đi tới: chỉ tiến khi đang ở state đi (Locomotion / Crouch).
         bool translate = canTranslate && IsInMovableState();
-        float speed = translate ? BlendToSpeed(blend, crouching) : 0f;
+        float speed = translate ? BlendToSpeed(blend, crouching) * (crouching ? 1f : PlayRate) : 0f;
 
         if (UsesFootPlant)
         {
@@ -388,13 +635,35 @@ public class NPCLocomotion : MonoBehaviour
         if (precise)
         {
             FootLocked = false;
+            LastMoveMode = MoveMode.Precise;
             _movingTime = 0f;
             _progressAvg = 0f;
             CurrentSpeed = _pendingFallback;
             Vector3 dir = measured
                 ? transform.rotation * (Quaternion.Euler(0f, _travelYaw, 0f) * Vector3.forward)
                 : transform.forward;
-            if (_pendingFallback > 0f) MoveBody(dir * (_pendingFallback * Time.deltaTime));
+            // Agent đã tới nơi (node gọi ResetPath) mà blend còn đang giảm dần về 0: pose đang chuyển từ dáng đi sang dáng
+            // đứng. Không trôi thân theo tốc độ blend nữa mà khoá chân: thân dời đúng theo bàn chân trụ (kể cả lùi lại vài
+            // cm) để bàn chân trụ đứng yên trên sàn trong lúc đổi dáng.
+            bool arrived = UsingAgent && !_agent.pathPending && !_agent.hasPath;
+            if (arrived)
+            {
+                CurrentSpeed = 0f;
+                // Chỉ lúc còn đang đổi dáng (blend > 0.02): đứng yên hẳn mà xoay mặt thì không kéo thân quanh bàn chân.
+                if (_pendingBlend > 0.02f && measured && (_hasFrameStep || _plantedLow) && _hasPrevWorld && _prevPlanted >= 0)
+                {
+                    Vector3 settle = _prevWorld[_prevPlanted] - PointTransform(_prevPlanted).position;
+                    settle.y = 0f;
+                    if (settle.magnitude <= Mathf.Max(_walkSpeed * Time.deltaTime, 0.02f))
+                    {
+                        MoveBody(settle);
+                        FootLocked = true;
+                        LastMoveMode = MoveMode.Locked;
+                        CurrentSpeed = Time.deltaTime > 0f ? settle.magnitude / Time.deltaTime : 0f;
+                    }
+                }
+            }
+            else if (_pendingFallback > 0f) MoveBody(ClampToDestination(dir * (_pendingFallback * Time.deltaTime)));
             LastMoveError = 0f;
             StoreWorldPoints();
             return;
@@ -404,6 +673,7 @@ public class NPCLocomotion : MonoBehaviour
         FootLocked = false;
         if (!moving || speed <= 0f)
         {
+            LastMoveMode = MoveMode.Idle;
             _movingTime = 0f;
             _progressAvg = 0f;
             StoreWorldPoints();
@@ -414,7 +684,7 @@ public class NPCLocomotion : MonoBehaviour
         float maxStep = speed * dt;
         Vector3 delta = Vector3.zero;
         bool locked = false;
-        if (measured && _hasFrameStep && _hasPrevWorld)
+        if (measured && (_hasFrameStep || _plantedLow) && _hasPrevWorld && _prevPlanted >= 0)
         {
             // Khoá chân trong toạ độ WORLD: điểm chân trụ đã ở đâu trên sàn sau frame trước thì kéo thân sao cho nó vẫn ở
             // đó. Bù luôn cả phần thân xoay (chân cách tâm NPC vài chục cm nên xoay thân là quét chân theo cung).
@@ -435,9 +705,20 @@ public class NPCLocomotion : MonoBehaviour
         // An toàn: nửa giây gần nhất khoá chân không đưa thân tiến lên đủ (clip / rig làm chân trôi tới trước) thì thôi
         // bám chân, đi theo tốc độ của blend, để NPC không bao giờ đi giật lùi / đứng ì.
         float progress = locked && dt > 0f ? Vector3.Dot(delta, travelDir) / dt : speed;
+        // Mới bắt đầu khoá chân: coi như đang tiến đủ, chỉ báo kẹt khi nửa giây liền tiến chậm thật (không phải vì
+        // trung bình còn đang tăng dần từ 0).
+        // Đang bị người khác chặn: không phải chân trôi trong clip, không được tính là "kẹt" (đẩy thân theo blend = bước
+        // ép vào người kia, chân trượt).
+        if (Blocking != BlockState.Free) _movingTime = 0f;
+        if (_movingTime <= 0f) _progressAvg = _pendingFallback;
         _movingTime += dt;
         _progressAvg = Mathf.Lerp(_progressAvg, progress, Mathf.Clamp01(dt / 0.5f));
         bool stalled = _movingTime > 0.6f && _progressAvg < 0.3f * _pendingFallback;
+        LastMoveMode = !measured ? MoveMode.Unmeasured
+            : stalled ? MoveMode.Stalled
+            : locked ? MoveMode.Locked
+            : (_hasFrameStep || _plantedLow) ? MoveMode.Jump
+            : MoveMode.Airborne;
         if (stalled) locked = false;
 
         if (locked)
@@ -451,6 +732,7 @@ public class NPCLocomotion : MonoBehaviour
             delta = travelDir * (stalled ? Mathf.Max(maxStep, _pendingFallback * dt) : maxStep);
         }
         // Hướng mặt đã được bù TravelYaw trong Update nên hướng đi thực tế vẫn trùng hướng agent muốn.
+        delta = ClampToDestination(delta);
         Vector3 before = transform.position;
         MoveBody(delta);
         Vector3 applied = transform.position - before;
@@ -476,6 +758,12 @@ public class NPCLocomotion : MonoBehaviour
 
     /// <summary>Frame vừa rồi thân đi theo đúng quãng chân trụ lùi (khoá chân), không phải tốc độ ước lượng.</summary>
     public bool FootLocked { get; private set; }
+
+    /// <summary>Cách thân được dời frame vừa rồi (để chẩn đoán trượt chân).</summary>
+    public enum MoveMode { Idle, Precise, Locked, Unmeasured, Airborne, Jump, Stalled }
+
+    /// <summary>Frame vừa rồi thân được dời theo cách nào (foot plant).</summary>
+    public MoveMode LastMoveMode { get; private set; }
 
     /// <summary>Điểm chạm đang dùng: 0/1 = cổ chân trái/phải, 2/3 = mũi chân trái/phải, -1 = chưa có.</summary>
     public int PlantedPoint => _prevPlanted;
@@ -539,6 +827,9 @@ public class NPCLocomotion : MonoBehaviour
 
         // Cùng bàn chân với frame trước (gót -> mũi của một chân thì vẫn tính) và đang sát đất.
         bool sameFoot = _prevPlanted >= 0 && planted % 2 == _prevPlanted % 2;
+        // Chân trụ (kể cả vừa đổi sang chân kia) đang sát đất: khoá chân theo toạ độ WORLD của chính điểm đó vẫn được,
+        // vì vị trí world của cả 4 điểm đã lưu từ frame trước.
+        _plantedLow = animating && _hasPrevFoot && dt > 0f && best <= _plantHeight;
         if (animating && _hasPrevFoot && dt > 0f && sameFoot && best <= _plantHeight)
         {
             // Chân trụ lùi bao nhiêu (cả dọc lẫn ngang) thì thân đi ngược lại bấy nhiêu.
@@ -565,9 +856,33 @@ public class NPCLocomotion : MonoBehaviour
         return animating;
     }
 
+    /// <summary>
+    /// Không đi quá quãng đường còn lại tới đích của agent trong một frame: bước chân dài (chạy) không làm NPC lố đích
+    /// rồi phải quay 180° đi lại.
+    /// </summary>
+    private Vector3 ClampToDestination(Vector3 delta)
+    {
+        if (!UsingAgent || _agent.pathPending || !_agent.hasPath) return delta;
+        float remaining = _agent.remainingDistance;
+        if (float.IsInfinity(remaining) || float.IsNaN(remaining)) return delta;
+        Vector3 flat = new(delta.x, 0f, delta.z);
+        float len = flat.magnitude;
+        return len > remaining && len > 0f ? delta * (remaining / len) : delta;
+    }
+
     /// <summary>Di chuyển thân và giữ agent đồng bộ (vị trí bị giới hạn trên NavMesh).</summary>
     private void MoveBody(Vector3 delta)
     {
+        // Không lấn vào thân người khác (NPC / người chơi): không đẩy ai, không chồng lên nhau.
+        Vector3 wanted = delta;
+        delta = NPCBodies.Constrain(this, transform.position, delta, out NPCBodies.Body blocker, out bool blocked);
+        float want = new Vector2(wanted.x, wanted.z).magnitude;
+        if (blocked && want > 0.0005f && new Vector2(delta.x, delta.z).magnitude < want * 0.5f)
+        {
+            _blockedThisFrame = true;
+            _lastBlocker = blocker;
+        }
+
         if (AgentReady && !_agent.updatePosition)
         {
             // nextPosition tự kẹp vào NavMesh, nên NPC không đi xuyên tường / ra ngoài NavMesh.
@@ -582,6 +897,57 @@ public class NPCLocomotion : MonoBehaviour
         {
             transform.position += delta;
         }
+    }
+
+    /// <summary>
+    /// Bù chuẩn hoá thời gian của blend tree Locomotion / Crouch qua tham số LocoSpeed (hệ số tốc độ của state).
+    /// Unity chạy cả blend tree theo độ dài trung bình có trọng số Σ w·len của các clip con. Clip đứng (sStackUpLowReady
+    /// 7.5 s) trộn với clip đi (0.83 s) làm clip đi chậm hẳn lúc tăng / giảm tốc (blend 0.88: 51 %, 0.6: 24 % tốc độ thật),
+    /// nên bước chân không còn khớp tốc độ thân -> trượt, nhất là đoạn giảm tốc trước khi tới đích.
+    /// Hệ số = Σ w·len / (độ dài trung bình của riêng các clip di chuyển): phần clip đi luôn chạy đúng tốc độ của nó.
+    /// Clip đứng của mỗi state được học lúc đứng yên (clip trọng số lớn nhất khi blend ≈ 0). Đứng yên hẳn: hệ số 1.
+    /// </summary>
+    private void UpdateLocoSpeed(float blend)
+    {
+        if (!_hasLocoSpeed) return;
+        float k = 1f;
+        bool inTransition = _animator.IsInTransition(0);
+        AnimatorStateInfo state = inTransition ? _animator.GetNextAnimatorStateInfo(0) : _animator.GetCurrentAnimatorStateInfo(0);
+        int hash = state.shortNameHash;
+        if (hash == LocomotionStateHash || hash == CrouchStateHash)
+        {
+            if (inTransition) _animator.GetNextAnimatorClipInfo(0, _clipInfos);
+            else _animator.GetCurrentAnimatorClipInfo(0, _clipInfos);
+
+            if (!inTransition && blend < 0.02f && _clipInfos.Count > 0)
+            {
+                AnimatorClipInfo top = _clipInfos[0];
+                foreach (AnimatorClipInfo ci in _clipInfos) if (ci.weight > top.weight) top = ci;
+                if (top.weight > 0.9f) _idleClips[hash] = top.clip;
+            }
+
+            if (_idleClips.TryGetValue(hash, out AnimationClip idle))
+            {
+                float total = 0f, moveWeight = 0f, moveLength = 0f;
+                foreach (AnimatorClipInfo ci in _clipInfos)
+                {
+                    if (ci.clip == null) continue;
+                    total += ci.weight * ci.clip.length;
+                    if (ci.clip == idle) continue;
+                    moveWeight += ci.weight;
+                    moveLength += ci.weight * ci.clip.length;
+                }
+                if (moveWeight > 0.001f && moveLength > 0.0001f)
+                {
+                    float target = total / (moveLength / moveWeight);
+                    // Trọng số clip đi rất nhỏ (sắp đứng hẳn) thì về dần hệ số 1 để clip đứng không chạy nhanh.
+                    k = Mathf.Clamp(Mathf.Lerp(1f, target, Mathf.Clamp01(moveWeight / 0.1f)), 0.1f, 20f);
+                }
+            }
+        }
+        // Đi chậm bằng nhịp bước (state Locomotion, không áp cho Crouch).
+        if (hash == LocomotionStateHash) k *= PlayRate;
+        _animator.SetFloat(LocoSpeedHash, k);
     }
 
     /// <summary>Độ lớn blend -> m/s. Đứng: 0..1 = 0..Walk, 1..2 = Walk..Run. Ngồi: chỉ có clip đi khom.</summary>

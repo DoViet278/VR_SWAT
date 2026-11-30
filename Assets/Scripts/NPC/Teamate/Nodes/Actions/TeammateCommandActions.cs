@@ -30,7 +30,7 @@ public partial class OrderIsMirrorCondition : TeammateOrderIsCondition
 /// Còng (lệnh Restrain, OrderTarget = nghi phạm / con tin đã đầu hàng):
 /// 1. Approach: đi bộ tới sau lưng người đó (cách ~0.75 m).
 /// 2. Cuff: ngồi xuống, hạ súng, tay trái (IK) đưa tới cổ tay (CuffPoint), hô "Restraining.", còng Teammate.RestrainTime
-///    giây (NPCCuffable / HostageCuffable.TickAICuff), xong báo "Suspect secured." / "Civilian secured.".
+///    giây (NPCCuffable / HostageCuffable.TickAICuff), xong đứng dậy (SquadController đưa người còng về gần người chơi báo "Cuffs on!").
 /// Người đó chết / đứng dậy / đã bị người chơi còng trước: thôi (đã còng thì coi như xong).
 /// </summary>
 [Serializable, GeneratePropertyBag]
@@ -83,9 +83,12 @@ public partial class TeammateRestrainAction : Action
         if (Flat(_t.transform.position - _target.transform.position).magnitude <= CloseEnough) BeginCuff();
         else
         {
+            // Xa (vd. vừa về báo cáo với người chơi) thì chạy tới; thời gian chờ tính thêm theo quãng đường.
             _phase = Phase.Approach;
-            NPCActionUtils.MoveTo(_agent, BehindSpot(), NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.15f);
-            _deadline = Time.time + TeammateNodeUtils.MoveTimeout;
+            Vector3 spot = BehindSpot();
+            TeammateNodeUtils.MoveTo(_t, _agent, spot, 0.15f);
+            float speed = Mathf.Max(0.5f, NPCActionUtils.SpeedFor(_t.gameObject, 1f));
+            _deadline = Time.time + TeammateNodeUtils.MoveTimeout + Vector3.Distance(_t.transform.position, spot) / speed;
         }
         return Status.Running;
     }
@@ -137,7 +140,7 @@ public partial class TeammateRestrainAction : Action
                     : _hostageCuff != null && _hostageCuff.TickAICuff(_t, Time.deltaTime, _duration);
                 if (!done) return Status.Running;
                 _cuffing = false;
-                _t.SaySecured(_npcCuff != null);
+                // Không báo ở đây: SquadController cho người còng về gần người chơi rồi mới báo "Cuffs on!".
                 StandUp();
                 return Status.Success;
         }
@@ -181,13 +184,23 @@ public partial class TeammateRestrainAction : Action
     /// <summary>Sau lưng người cần còng (trên NavMesh); không có chỗ thì đứng cạnh.</summary>
     private Vector3 BehindSpot()
     {
+        // Ưu tiên chỗ không có ai đứng (người chơi, đồng đội) và đường tới không phải đi xuyên qua ai; không có thì lấy
+        // chỗ hợp lệ đầu tiên như cũ.
         Transform tr = _target.transform;
+        NPCLocomotion loco = _t.GetComponent<NPCLocomotion>();
+        var path = new NavMeshPath();
+        Vector3? fallback = null;
         foreach (Vector3 dir in new[] { -tr.forward, -tr.forward + tr.right, -tr.forward - tr.right, tr.right, -tr.right })
         {
             Vector3 wanted = tr.position + Flat(dir).normalized * BehindDistance;
-            if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.5f, _agent.areaMask)) return hit.position;
+            if (!NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.5f, _agent.areaMask)) continue;
+            fallback ??= hit.position;
+            if (!NPCBodies.IsSpotFree(loco, hit.position, _target)) continue;
+            if (NavMesh.CalculatePath(_t.transform.position, hit.position, _agent.areaMask, path)
+                && path.status == NavMeshPathStatus.PathComplete && NPCBodies.PathClear(loco, path.corners, _target))
+                return hit.position;
         }
-        return tr.position;
+        return fallback ?? tr.position;
     }
 
     private Transform CuffPoint() => _npcCuff != null ? _npcCuff.CuffPoint : _hostageCuff != null ? _hostageCuff.CuffPoint : null;
