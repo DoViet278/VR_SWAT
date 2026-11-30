@@ -164,8 +164,11 @@ public class BulletDecalManager : MonoBehaviour
                       * (surface != null ? surface.DecalScaleMultiplier : 1f)
                       * Random.Range(randomScaleRange.x, randomScaleRange.y);
 
-        bool attach = hit.collider.attachedRigidbody != null
-                      && (surface == null || surface.AttachDecals);
+        // Không đòi Rigidbody: cửa, nắp, thang máy... đều xoay bằng transform chứ không bằng vật lý,
+        // nên nếu lấy attachedRigidbody làm điều kiện thì lỗ đạn trên cửa sẽ đứng yên khi cửa mở.
+        // Chỉ bỏ qua vật đánh dấu static (tường, sàn) vì chúng chắc chắn không di chuyển.
+        bool attach = (surface == null || surface.AttachDecals)
+                      && !hit.collider.gameObject.isStatic;
 
         PlaceDecal(slot.cachedTransform, hit, scale, attach);
     }

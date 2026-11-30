@@ -35,6 +35,9 @@ public class LightTarget : MonoBehaviour
 
     private int LightCount => hitLights != null ? hitLights.Length : 0;
 
+    // Shotgun bắn nhiều viên trong cùng 1 frame (1 lần bóp cò) -> chỉ tính 1 phát cho mỗi frame
+    private int lastCountedFrame = -1;
+
     private void Start()
     {
         ResetTarget();
@@ -87,6 +90,10 @@ public class LightTarget : MonoBehaviour
             return;
         }
 
+        // Các viên đạn chùm của cùng 1 lần bóp cò: chỉ tính viên đầu tiên
+        if (Time.frameCount == lastCountedFrame) return;
+        lastCountedFrame = Time.frameCount;
+
         Hits++;
         Debug.Log($"[LightTarget] {name}: TÍNH phát {Hits}/{HitsRequired}, bật đèn {Hits - 1}", this);
         SetHitLight(Hits - 1, true);   // phát 1 -> đèn 0, phát 2 -> đèn 1...
@@ -119,6 +126,7 @@ public class LightTarget : MonoBehaviour
     {
         Hits = 0;
         IsCompleted = false;
+        lastCountedFrame = -1;
         for (int i = 0; i < LightCount; i++)
             SetHitLight(i, false);
     }

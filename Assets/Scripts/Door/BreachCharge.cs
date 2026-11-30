@@ -14,10 +14,6 @@ namespace VRSwat.Doors
     /// Chỉ nổ khi đã dán vào ổ (<see cref="IsPlaced"/>). Bom đang cầm trên tay bóp kíp không ăn
     /// thua — nếu không thì người chơi tự thổi bay mình ngay trong tay.
     ///
-    /// Nổ xong gọi thẳng <see cref="DoorController.Breach"/> chứ không đi qua
-    /// <see cref="DoorBreachable"/>: file đó là đường riêng cho đạn hoa cải, điều kiện của nó
-    /// (đếm số viên trúng) không áp được cho thuốc nổ.
-    ///
     /// Toàn bộ <see cref="Fire"/> chạy đồng bộ trong một frame, KHÔNG dùng coroutine. Lý do:
     /// hàm này kết thúc bằng Destroy, mà lúc object bị hủy thì XRI phát selectExited từ
     /// OnDisable — thời điểm đó StartCoroutine không chạy được nữa (xem ghi chú cùng loại ở

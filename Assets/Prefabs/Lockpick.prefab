@@ -288,7 +288,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Doors.LockpickKit
   tip: {fileID: 3204578120486751098}
-  range: 1
+  range: 0.3
+  tipForward: {x: 0, y: 0, z: 1}
+  maxAimAngle: 60
   unlockDuration: 4
   decayPerSecond: 0.5
   openAfterUnlock: 0
