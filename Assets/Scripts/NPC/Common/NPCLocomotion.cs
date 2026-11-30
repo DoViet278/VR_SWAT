@@ -192,6 +192,58 @@ public class NPCLocomotion : MonoBehaviour
         set => _lookTarget = value;
     }
 
+    private Vector3 _attentionPoint;
+    private float _attentionUntil = float.NegativeInfinity;
+
+    /// <summary>Đang chú ý một điểm (tiếng súng): đứng yên thì quay mặt về đó, ưu tiên hơn LookTarget.</summary>
+    public bool HasAttention => Time.time < _attentionUntil;
+    public Vector3 AttentionPoint => _attentionPoint;
+
+    /// <summary>Quay mặt về point trong duration giây (chỉ khi đứng yên; đang đi vẫn quay theo hướng đi). NPCNoiseAttention gọi.</summary>
+    public void Attend(Vector3 point, float duration)
+    {
+        _attentionPoint = point;
+        _attentionUntil = Time.time + Mathf.Max(0f, duration);
+    }
+
+    public void ClearAttention() => _attentionUntil = float.NegativeInfinity;
+
+    // ---------- Nhường đường (TeammateMakeWay) ----------
+
+    private Vector3? _yieldPoint;
+    private const float YieldArriveDistance = 0.1f;
+
+    /// <summary>Đang tạm bước sang YieldPoint nhường đường (bỏ qua hướng đi của agent, agent vẫn giữ đích cũ).</summary>
+    public bool IsYielding => _yieldPoint.HasValue;
+    public Vector3? YieldPoint => _yieldPoint;
+
+    /// <summary>Đã tới chỗ nhường đường (hoặc không nhường).</summary>
+    public bool YieldArrived => !_yieldPoint.HasValue || YieldRemaining <= YieldArriveDistance;
+
+    /// <summary>
+    /// Tạm đi tới point (đi bộ) rồi đứng đó, bất kể lệnh / đường của agent: tránh khỏi đường đi của người chơi.
+    /// ClearYieldPoint thì đi tiếp theo agent như cũ (quay về việc đang làm).
+    /// </summary>
+    public void SetYieldPoint(Vector3 point)
+    {
+        _yieldPoint = point;
+        _detourPath.Clear();
+        _blockedFor = 0f;
+        _blockedIdleUntil = 0f;
+    }
+
+    public void ClearYieldPoint() => _yieldPoint = null;
+
+    private float YieldRemaining
+    {
+        get
+        {
+            if (!_yieldPoint.HasValue) return 0f;
+            Vector3 d = _yieldPoint.Value - transform.position;
+            return new Vector2(d.x, d.z).magnitude;
+        }
+    }
+
     public void SetMoveInput(Vector2 worldMove)
     {
         _animator.SetFloat(MoveXHash, worldMove.x);
@@ -202,7 +254,7 @@ public class NPCLocomotion : MonoBehaviour
     public float SpeedForBlend(float blend) => BlendToSpeed(blend, false);
 
     private bool AgentReady => _agent != null && _agent.enabled && _agent.isOnNavMesh;
-    private bool UsingAgent => _driveFromAgent && AgentReady;
+    private bool UsingAgent => (_driveFromAgent || _yieldPoint.HasValue) && AgentReady;
     private bool Crouching => _animator.GetBool(IsCrouchingHash);
 
     private void Awake()
@@ -241,8 +293,20 @@ public class NPCLocomotion : MonoBehaviour
     private void OnEnable()
     {
         // Agent chỉ tìm đường, script này quyết định vị trí để chân khớp anim.
-        if (_agent != null) _agent.updatePosition = false;
+        if (_agent != null)
+        {
+            _agent.updatePosition = false;
+            if (_avoidanceSaved)
+            {
+                _agent.obstacleAvoidanceType = _savedAvoidance;
+                _avoidanceSaved = false;
+            }
+            if (AgentReady) _agent.nextPosition = transform.position;
+        }
     }
+
+    private bool _avoidanceSaved;
+    private ObstacleAvoidanceType _savedAvoidance;
 
     private void OnDisable()
     {
@@ -252,11 +316,24 @@ public class NPCLocomotion : MonoBehaviour
         _hasPrevFoot = false;
         _hasPrevWorld = false;
         _footSpeed = 0f;
-        // Trả quyền điều khiển vị trí cho agent (đầu hàng, chết...). Đồng bộ trước để NPC không bị giật về chỗ cũ.
+        ClearYieldPoint();
+        // Bị tắt (đầu hàng, bị còng, chết...): NPC đứng yên tại chỗ. KHÔNG trả vị trí cho agent (updatePosition = true):
+        // agent đứng yên vẫn bị RVO của agent khác (đồng đội ưu tiên cao hơn) đẩy, làm nghi phạm / con tin trượt đi khi
+        // đồng đội đi sát. Agent chỉ còn là chướng ngại: tắt né tránh của chính nó để vị trí trong agent cũng không trôi.
         if (_agent != null)
         {
-            if (AgentReady) _agent.nextPosition = transform.position;
-            _agent.updatePosition = true;
+            if (AgentReady)
+            {
+                _agent.nextPosition = transform.position;
+                _agent.velocity = Vector3.zero;
+            }
+            _agent.updatePosition = false;
+            if (!_avoidanceSaved)
+            {
+                _savedAvoidance = _agent.obstacleAvoidanceType;
+                _avoidanceSaved = true;
+            }
+            _agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         }
     }
 
@@ -286,6 +363,7 @@ public class NPCLocomotion : MonoBehaviour
         // Clip bước chéo (TravelYaw): quay mặt lệch ngược lại để hướng ĐI thực tế trùng hướng agent muốn.
         if (_isMoving) faceDir = Quaternion.Euler(0f, -TravelYaw, 0f) * worldMove;
         // Đứng lại chờ người chặn đường: giữ nguyên hướng mặt (quay sang hướng nhìn rồi lại quay về hướng đi là thừa).
+        else if (HasAttention && Blocking == BlockState.Free) faceDir = _attentionPoint - transform.position;
         else if (_lookTarget != null && Blocking == BlockState.Free) faceDir = _lookTarget.position - transform.position;
         faceDir.y = 0f;
 
@@ -333,8 +411,19 @@ public class NPCLocomotion : MonoBehaviour
         {
             Vector3 desired = _agent.desiredVelocity;
             desired.y = 0f;
+            float yieldLimit = float.PositiveInfinity;
+            // Nhường đường người chơi: đi thẳng tới chỗ tránh (đi bộ, phanh dần khi tới), không theo agent.
+            if (_yieldPoint.HasValue)
+            {
+                Vector3 to = _yieldPoint.Value - transform.position;
+                to.y = 0f;
+                float d = to.magnitude;
+                desired = d > YieldArriveDistance ? to / d * _walkSpeed : Vector3.zero;
+                if (_arriveDeceleration > 0f)
+                    yieldLimit = Mathf.Max(_arriveMinSpeed, Mathf.Sqrt(2f * _arriveDeceleration * Mathf.Max(0f, d - YieldArriveDistance)));
+            }
             // Có người sát phía trước (đang chờ họ đi qua / sắp đi vòng) hoặc không còn đường: đứng lại, không bước ép vào.
-            if (Time.time < _blockedIdleUntil || Blocking == BlockState.Waiting) desired = Vector3.zero;
+            else if (Time.time < _blockedIdleUntil || Blocking == BlockState.Waiting) desired = Vector3.zero;
             // Đang đi vòng qua người chặn đường: đi về điểm vòng (tốc độ đi bộ), agent vẫn giữ đích cũ.
             else if (_detour.HasValue)
             {
@@ -343,7 +432,7 @@ public class NPCLocomotion : MonoBehaviour
                 desired = to.sqrMagnitude > 0.0001f ? to.normalized * Mathf.Min(_walkSpeed, Mathf.Max(desired.magnitude, _walkSpeed * 0.6f)) : Vector3.zero;
             }
             float speed = desired.magnitude;
-            if (speed > 0.0001f) speed = Mathf.Min(speed, ArrivalSpeedLimit());
+            if (speed > 0.0001f) speed = Mathf.Min(speed, _yieldPoint.HasValue ? yieldLimit : ArrivalSpeedLimit());
             // Chậm hơn đi bộ: giữ trọn dáng đi, phát clip chậm lại (bước thưa hơn) thay vì trộn với tư thế đứng (bước
             // ngắn, chân không nhấc lên mà lê trên sàn). Chỉ dưới MinPlayRate * WalkSpeed mới trộn dần sang đứng.
             _wantedPlayRate = 1f;
@@ -428,6 +517,15 @@ public class NPCLocomotion : MonoBehaviour
 
         bool blocked = _blockedThisFrame;
         _blockedThisFrame = false;
+        // Đang nhường đường người chơi: không xét bị chặn / đi vòng (đi thẳng tới chỗ tránh, Constrain vẫn giữ khoảng cách).
+        if (_yieldPoint.HasValue)
+        {
+            _blockedFor = 0f;
+            _detourPath.Clear();
+            _blockedIdleUntil = 0f;
+            Blocking = BlockState.Free;
+            return;
+        }
         if (!UsingAgent || _agent.pathPending || !_agent.hasPath)
         {
             _blockedFor = 0f;
@@ -631,7 +729,9 @@ public class NPCLocomotion : MonoBehaviour
         // Cơ chế lai: đi đều, còn xa đích -> khoá chân (chân không trượt). Nhích chậm / sắp tới đích -> tốc độ theo blend
         // như cũ, để NPC dừng đúng chỗ thay vì bò mãi vì bước chân ngắn lại khi agent giảm tốc.
         bool precise = moving && (_pendingBlend < _footPlantMinBlend
-            || (UsingAgent && !_agent.pathPending && _agent.hasPath && _agent.remainingDistance < _footPlantArriveDistance));
+            || (_yieldPoint.HasValue
+                ? YieldRemaining < _footPlantArriveDistance
+                : UsingAgent && !_agent.pathPending && _agent.hasPath && _agent.remainingDistance < _footPlantArriveDistance));
         if (precise)
         {
             FootLocked = false;
@@ -645,7 +745,7 @@ public class NPCLocomotion : MonoBehaviour
             // Agent đã tới nơi (node gọi ResetPath) mà blend còn đang giảm dần về 0: pose đang chuyển từ dáng đi sang dáng
             // đứng. Không trôi thân theo tốc độ blend nữa mà khoá chân: thân dời đúng theo bàn chân trụ (kể cả lùi lại vài
             // cm) để bàn chân trụ đứng yên trên sàn trong lúc đổi dáng.
-            bool arrived = UsingAgent && !_agent.pathPending && !_agent.hasPath;
+            bool arrived = _yieldPoint.HasValue ? YieldRemaining <= YieldArriveDistance : UsingAgent && !_agent.pathPending && !_agent.hasPath;
             if (arrived)
             {
                 CurrentSpeed = 0f;
@@ -862,8 +962,10 @@ public class NPCLocomotion : MonoBehaviour
     /// </summary>
     private Vector3 ClampToDestination(Vector3 delta)
     {
-        if (!UsingAgent || _agent.pathPending || !_agent.hasPath) return delta;
-        float remaining = _agent.remainingDistance;
+        float remaining;
+        if (_yieldPoint.HasValue) remaining = YieldRemaining;
+        else if (!UsingAgent || _agent.pathPending || !_agent.hasPath) return delta;
+        else remaining = _agent.remainingDistance;
         if (float.IsInfinity(remaining) || float.IsNaN(remaining)) return delta;
         Vector3 flat = new(delta.x, 0f, delta.z);
         float len = flat.magnitude;

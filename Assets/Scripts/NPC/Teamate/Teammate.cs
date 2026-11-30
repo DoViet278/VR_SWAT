@@ -91,6 +91,9 @@ public class Teammate : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float _lowHealthRatio = 0.25f;
 
     [Header("Đi theo người chơi (đội hình: SquadController.Formation)")]
+    [Tooltip("Bật: vào màn là đi theo người chơi (Follow Me). Tắt: đứng tại chỗ, chỉ đi cùng khi người chơi ra lệnh " +
+             "Follow Me / Move Forward / Cover Me trong menu.")]
+    [SerializeField] private bool _followPlayerOnStart = true;
     [Tooltip("Người đứng sát người chơi cách người chơi ngần này (m), sau lưng (Follow Me / Cover Me) hoặc phía trước (Move Forward).")]
     [SerializeField] private float _followDistance = 1.5f;
     [Tooltip("Hai đồng đội đi hàng một cách nhau ngần này (m).")]
@@ -407,6 +410,8 @@ public class Teammate : MonoBehaviour
         NPCStun.For(gameObject).Resistance = _flashResistance;
         // Gặp cửa đóng trên đường đi thì dừng lại mở cửa, không đi xuyên cánh cửa.
         if (!TryGetComponent(out TeammateDoorPassage _)) gameObject.AddComponent<TeammateDoorPassage>();
+        // Người chơi đi tới thì bước sang bên tránh đường (kể cả đang làm lệnh).
+        if (_locomotion != null && !TryGetComponent(out TeammateMakeWay _)) gameObject.AddComponent<TeammateMakeWay>();
     }
 
     private void OnEnable()
@@ -424,7 +429,24 @@ public class Teammate : MonoBehaviour
         _npc.OnDied.RemoveListener(OnNpcDied);
     }
 
-    private void Start() => GiveOrder(TeammateOrder.Follow); // vào màn là đi theo người chơi
+    /// <summary>Vào màn đi theo người chơi ngay (Follow Me) hay đứng tại chỗ chờ lệnh.</summary>
+    public bool FollowPlayerOnStart
+    {
+        get => _followPlayerOnStart;
+        set => _followPlayerOnStart = value;
+    }
+
+    private void Start()
+    {
+        if (_followPlayerOnStart)
+        {
+            GiveOrder(TeammateOrder.Follow); // vào màn là đi theo người chơi (Follow Me)
+            return;
+        }
+        // Đứng tại chỗ chĩa súng về phía trước, chờ người chơi ra lệnh Follow Me / Move Forward / Cover Me.
+        Vector3 look = transform.position + transform.forward * 3f + Vector3.up * 1.3f;
+        GiveOrder(TeammateOrder.HoldAim, transform.position, look);
+    }
 
     private void OnDestroy()
     {

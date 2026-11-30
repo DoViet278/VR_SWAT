@@ -21,6 +21,8 @@ public class HostageCuffable : MonoBehaviour
     [SerializeField] private float _handsHeight = 0.8f;
     [SerializeField] private float _wristGap = 0.06f;
     [SerializeField] private float _turnSpeed = 90f;
+    [Tooltip("Đầu hàng (kể cả đã bị còng) thì luôn quay mặt về phía người chơi, ở bất kỳ khoảng cách nào (trừ lúc đồng đội AI đang còng).")]
+    [SerializeField] private bool _alwaysFacePlayer = true;
 
     [Header("Còng")]
     [SerializeField] private float _cuffTime = 1f;
@@ -127,7 +129,9 @@ public class HostageCuffable : MonoBehaviour
         float step = _blendTime <= 0f ? 1f : Time.deltaTime / _blendTime;
         _weight = Mathf.MoveTowards(_weight, want ? 1f : 0f, step);
 
-        if (want && player != null) FacePlayer(player.position);
+        bool face = want || (_alwaysFacePlayer && _hostage.IsSurrendered && !_hostage.IsDead && _aiCuffer == null);
+        if (face && player != null) FacePlayer(player.position);
+        else _facing = false;
         UpdateIK(player);
 
         if (!CanBeCuffed || _aiCuffer != null) { CancelCuffing(); return; } // đồng đội đang còng: người chơi không chen
@@ -183,6 +187,8 @@ public class HostageCuffable : MonoBehaviour
         _ik.LookAt = player != null ? player.position : center + t.forward;
     }
 
+    private bool _facing;
+
     private void FacePlayer(Vector3 playerPos)
     {
         if (_turnSpeed <= 0f) return;
@@ -190,7 +196,10 @@ public class HostageCuffable : MonoBehaviour
         dir.y = 0f;
         if (dir.sqrMagnitude < 0.01f) return;
         Quaternion goal = Quaternion.LookRotation(dir);
-        if (Quaternion.Angle(transform.rotation, goal) < 20f) return;
+        // Lệch quá 20° mới bắt đầu quay, quay tới khi còn dưới 3° (không xoay lắc liên tục theo đầu người chơi).
+        float angle = Quaternion.Angle(transform.rotation, goal);
+        if (!_facing && angle < 20f) return;
+        _facing = angle > 3f;
         transform.rotation = Quaternion.RotateTowards(transform.rotation, goal, _turnSpeed * Time.deltaTime);
     }
 

@@ -258,6 +258,7 @@ public class Hostage : MonoBehaviour, IDamageable
         ScheduleNextHelp();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         NPCDoorPassage.Ensure(gameObject); // không đi xuyên cửa đóng: tự mở cửa không khóa
+        NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
     }
 
     private void Start() => SyncWithBlackboard();
