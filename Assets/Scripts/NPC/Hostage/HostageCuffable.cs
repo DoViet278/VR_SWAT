@@ -17,6 +17,9 @@ using VRSwat.Restraints;
 [RequireComponent(typeof(Hostage))]
 public class HostageCuffable : MonoBehaviour
 {
+    /// <summary>Cổ tay nào làm cha của cặp còng đã khoá.</summary>
+    public enum WristSide { Left, Right }
+
     [Header("Đưa tay ra")]
     [SerializeField] private float _presentDistance = 2.2f;
     [SerializeField] private float _blendTime = 0.5f;
@@ -47,6 +50,18 @@ public class HostageCuffable : MonoBehaviour
              "thẳng Prefabs/Handcuff.prefab: còn Rigidbody thì còng rơi khỏi cổ tay ngay, còn XR " +
              "Grab thì người chơi cầm lại được cặp còng đang khoá trên tay con tin.")]
     [SerializeField] private bool _freezeCuffs = true;
+
+    [Tooltip("Căn còng theo CuffPoint xong thì gắn hẳn vào xương cổ tay. Bật: cặp còng dính theo " +
+             "cổ tay trong mọi anim sau đó (giật mình, thở, chết). Tắt: còng chỉ bám theo điểm " +
+             "giữa hai cổ tay và lệch đi mỗi khi cổ tay xoay.")]
+    [SerializeField] private bool _parentCuffsToWrist = true;
+
+    [Tooltip("Xương cổ tay làm cha của cặp còng (chỉ dùng khi bật Parent Cuffs To Wrist).")]
+    [SerializeField] private WristSide _cuffsWrist = WristSide.Left;
+
+    [Tooltip("Chỉ hiện cặp còng trên cổ tay sau khi chuỗi anim bị còng đã chạy xong. Tắt thì " +
+             "còng hiện ngay lúc bóp cò, lúc hai cổ tay còn chưa vào tư thế bị còng.")]
+    [SerializeField] private bool _attachCuffsAfterAnim = true;
 
     [Tooltip("Chờ tối đa bấy nhiêu giây cho chuỗi anim bị còng chạy xong rồi mới báo " +
              "CuffAnimFinished (cặp còng trên tay người chơi chờ tín hiệu này để biến đi).")]
@@ -172,11 +187,21 @@ public class HostageCuffable : MonoBehaviour
         UpdateCuffing();
     }
 
-    private void LateUpdate()
+    private void LateUpdate() => UpdateCuffPoint();
+
+    /// <summary>
+    /// Đưa CuffPoint về đúng điểm giữa hai cổ tay của frame hiện tại. Gọi trong LateUpdate (sau
+    /// khi Animator đã ghi pose) và gọi lại ngay trước lúc gắn còng, để cặp còng được căn theo tư
+    /// thế thật chứ không theo pose của frame trước.
+    /// </summary>
+    private void UpdateCuffPoint()
     {
         if (_cuffPoint != null && _leftHand != null && _rightHand != null)
             _cuffPoint.position = (_leftHand.position + _rightHand.position) * 0.5f;
     }
+
+    /// <summary>Xương cổ tay làm cha của cặp còng đã khoá.</summary>
+    private Transform CuffWristBone() => _cuffsWrist == WristSide.Right ? _rightHand : _leftHand;
 
     // ---------- Test ----------
 
@@ -356,8 +381,10 @@ public class HostageCuffable : MonoBehaviour
 
         if (_cuffClip != null) AudioSource.PlayClipAtPoint(_cuffClip, _cuffPoint.position);
         if (hand.HasValue) PlayerCuffInput.Haptic(hand.Value, 0.6f, 0.15f);
-        AttachCuffs(cuffs);
-        StartCoroutine(WatchCuffAnim());
+        // Gắn còng ngay, hay chờ hết anim rồi mới gắn: chờ thì cặp còng chỉ hiện khi hai cổ tay đã
+        // nằm đúng tư thế bị còng, nên offset đã căn trong Inspector mới khớp với cổ tay thật.
+        if (!_attachCuffsAfterAnim) AttachCuffs(cuffs);
+        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null));
     }
 
     /// <summary>
@@ -370,12 +397,20 @@ public class HostageCuffable : MonoBehaviour
     /// Có hạn chót (<see cref="_cuffAnimTimeout"/>): con tin chết giữa chừng, Animator bị đổi, hay
     /// state đặt tên khác thì vẫn phải bắn tín hiệu, nếu không cặp còng kẹt lại trên tay vĩnh viễn.
     /// </summary>
-    private IEnumerator WatchCuffAnim()
+    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach)
     {
         float deadline = Time.time + Mathf.Max(0.1f, _cuffAnimTimeout);
 
         if (_animator != null)
         {
+            // Vào hẳn state Cuffed trước đã: trước lúc đó hai cổ tay còn ở tư thế quỳ giơ tay, căn
+            // còng vào đó thì còng nằm lệch khỏi cổ tay. Cửa sổ chờ riêng và ngắn, để trường hợp
+            // state bị đổi tên không ăn trọn cả _cuffAnimTimeout ở đây.
+            float enterDeadline = Mathf.Min(deadline, Time.time + 1.5f);
+            while (Time.time < enterDeadline &&
+                   (_animator.IsInTransition(0) || !IsInState("Cuffed")))
+                yield return null;
+
             // Nhịp giật mình do Hostage hẹn giờ sau khi còng; chờ qua nó rồi mới xét anim.
             float flinchDelay = _hostage != null ? _hostage.CuffFlinchDelay : -1f;
             if (flinchDelay > 0f) yield return new WaitForSeconds(flinchDelay);
@@ -385,6 +420,10 @@ public class HostageCuffable : MonoBehaviour
                    (_animator.IsInTransition(0) || IsInState("CuffedFlinch")))
                 yield return null;
         }
+
+        // Gắn trước rồi mới bắn tín hiệu: cặp còng trên tay người chơi biến đi ở cùng frame mà
+        // còng trên cổ tay con tin hiện ra, không có frame nào trống cả hai.
+        if (cuffsToAttach != null) AttachCuffs(cuffsToAttach);
 
         CuffAnimFinished?.Invoke(this);
     }
@@ -411,6 +450,8 @@ public class HostageCuffable : MonoBehaviour
             return;
         }
 
+        UpdateCuffPoint(); // căn theo pose của frame này, không phải frame trước
+
         Transform parent = _cuffPoint != null ? _cuffPoint : transform;
 
         GameObject instance = Instantiate(cuffs, parent);
@@ -423,6 +464,17 @@ public class HostageCuffable : MonoBehaviour
             t.localScale = _cuffsLocalScale;
 
         if (_freezeCuffs) FreezeCuffs(instance);
+
+        // Căn xong thì đổi cha sang xương cổ tay, giữ nguyên transform thế giới vừa căn
+        // (worldPositionStays = true). CuffPoint chỉ bám vị trí điểm giữa hai cổ tay chứ không lấy
+        // hướng xoay của chúng, nên còng để lại dưới CuffPoint sẽ lệch mỗi khi con tin xoay tay;
+        // dính vào xương thì đi theo cổ tay cả vị trí lẫn hướng.
+        Transform bone = CuffWristBone();
+        if (_parentCuffsToWrist && bone != null)
+        {
+            t.SetParent(bone, true);
+            parent = bone;
+        }
 
         if (instance.GetComponentInChildren<Renderer>(true) == null)
             Debug.LogWarning($"{name}: model còng '{cuffs.name}' KHÔNG CÓ Renderer nào -> gắn vào " +
