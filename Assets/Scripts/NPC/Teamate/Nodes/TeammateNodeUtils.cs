@@ -31,6 +31,8 @@ public static class TeammateNodeUtils
     {
         NPCActionUtils.Stop(agent);
         t.LookAt(look);
+        // Đang phát idle ngẫu nhiên (đứng canh lâu, không có địch): để súng hạ, hết idle mới giơ lại.
+        if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
         NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
         if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming();
     }

@@ -21,7 +21,18 @@ public partial class GetNextWayPointCondition : Condition
         List<GameObject> wayPoints = NPCConditionUtils.Resolve(WayPoints, npc, n => n.WayPoints);
         _current = null;
 
-        if (wayPoints != null && wayPoints.Count > 0)
+        if (npc != null && wayPoints != null && wayPoints.Exists(w => w != null))
+        {
+            // NPC (Enemy): điểm kế tiếp theo NPC.PatrolIndex, chỉ tăng khi tới nơi (MoveToWayPoint). Bỏ qua ô None.
+            for (int k = 0; k < wayPoints.Count && _current == null; k++)
+            {
+                int i = (Mathf.Abs(npc.PatrolIndex) + k) % wayPoints.Count;
+                _current = wayPoints[i];
+                if (_current != null) npc.PatrolIndex = i;
+            }
+            if (Index != null) Index.Value = npc.PatrolIndex;
+        }
+        else if (wayPoints != null && wayPoints.Count > 0)
         {
             int index = Index != null ? Mathf.Abs(Index.Value) % wayPoints.Count : 0;
             _current = wayPoints[index];

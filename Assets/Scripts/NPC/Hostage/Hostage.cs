@@ -259,6 +259,7 @@ public class Hostage : MonoBehaviour, IDamageable
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         NPCDoorPassage.Ensure(gameObject); // không đi xuyên cửa đóng: tự mở cửa không khóa
         NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
+        NPCIdleVariety.Ensure(gameObject); // đứng im lâu: phát idle ngẫu nhiên (đổi chân, nhìn quanh...)
     }
 
     private void Start() => SyncWithBlackboard();
@@ -517,26 +518,65 @@ public class Hostage : MonoBehaviour, IDamageable
         if (IsDead || amount <= 0f) return;
         _health = Mathf.Max(0f, _health - amount);
         NotifyThreat();
+        bool fromBack = hitFrom.HasValue && transform.InverseTransformPoint(hitFrom.Value).z < 0f;
+        bool bullet = LastDamage.Type == DamageType.Bullet;
         if (!IsDead)
         {
             Say(NPCVoiceLine.Hurt);
+            if (bullet) PlayHit(fromBack);
             return;
         }
 
-        // Chết: tắt graph, di chuyển, collider. Animator: Surrendered chọn anim chết đứng / quỳ.
+        // Chết: tắt graph, đứng lại ngay. Trúng đạn: phát anim trúng đạn cho xong rồi mới phát anim chết.
         Debug.Log($"[Hostage] {name} chết ({LastDamage}).", this);
         if (_behaviorAgent != null && _behaviorAgent.enabled) _behaviorAgent.End();
         if (_behaviorAgent != null) _behaviorAgent.enabled = false;
         SetScared(false);
         StopMoving();
+        Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
+        OnDied?.Invoke();
+        bool waitHit = bullet && _hitBeforeDeathMax > 0f && PlayHit(fromBack);
+        StartCoroutine(DieAfterHit(waitHit, fromBack));
+    }
+
+    [Tooltip("Trúng đạn chết: chờ anim trúng đạn phát xong tối đa ngần này (giây) rồi mới phát anim chết. 0 = chết ngay.")]
+    [SerializeField] private float _hitBeforeDeathMax = 2.6f;
+
+    private static readonly int HitFrontHash = Animator.StringToHash("HitFront");
+    private static readonly int HitBackHash = Animator.StringToHash("HitBack");
+
+    /// <summary>Đang phát anim trúng đạn trước khi chết (đã IsDead nhưng chưa phát anim chết).</summary>
+    public bool IsDying { get; private set; }
+
+    /// <summary>Anim trúng đạn: đứng thì HitFront / HitBack, đang quỳ / bị còng thì giật mình (Flinch). false = không có anim.</summary>
+    private bool PlayHit(bool fromBack)
+    {
+        if (_animator == null) return false;
+        if (IsSurrendered)
+        {
+            _animator.SetTrigger(FlinchHash);
+            return true;
+        }
+        int hash = fromBack ? HitBackHash : HitFrontHash;
+        foreach (AnimatorControllerParameter p in _animator.parameters)
+            if (p.nameHash == hash)
+            {
+                _animator.SetTrigger(hash);
+                return true;
+            }
+        return false;
+    }
+
+    private System.Collections.IEnumerator DieAfterHit(bool waitHit, bool fromBack)
+    {
+        IsDying = true;
+        if (waitHit) yield return NPCHitReaction.WaitForHit(_animator, _hitBeforeDeathMax);
+        IsDying = false;
         if (TryGetComponent(out NavMeshAgent agent)) agent.enabled = false;
         foreach (Collider col in GetComponentsInChildren<Collider>()) col.enabled = false;
-        Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
-
-        bool fromBack = hitFrom.HasValue && transform.InverseTransformPoint(hitFrom.Value).z < 0f;
+        // Animator: Surrendered chọn anim chết đứng / quỳ.
         if (_animator != null) _animator.SetTrigger(fromBack ? DieBackHash : DieFrontHash);
         NPCRagdoll.Begin(gameObject); // hết anim chết thì ragdoll nằm hẳn xuống đất
-        OnDied?.Invoke();
     }
 
     // ---------- Blackboard ----------

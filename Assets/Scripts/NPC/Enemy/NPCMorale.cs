@@ -32,7 +32,12 @@ public enum MoraleState
 public class NPCMorale : MonoBehaviour
 {
     [Header("Morale")]
-    [Tooltip("Morale ban đầu, random trong khoảng (0-1). Thấp = nghi phạm nhút nhát, cao = liều lĩnh.")]
+    [Tooltip("Morale (0-1). Thấp = nhút nhát, dễ đầu hàng; cao = liều lĩnh. Ngoài Play: morale lúc vào màn. Đang Play: kéo " +
+             "là đổi ngay morale hiện tại (và mức hồi phục), thanh cũng tự chạy theo morale thật khi NPC bị áp lực / hồi phục.")]
+    [SerializeField, Range(0f, 1f)] private float _morale = 0.7f;
+    [Tooltip("Bật: vào màn lấy morale ngẫu nhiên trong Start Morale (bỏ qua thanh Morale ở trên).")]
+    [SerializeField] private bool _randomStartMorale;
+    [Tooltip("Khoảng morale ngẫu nhiên lúc vào màn (chỉ dùng khi bật Random Start Morale).")]
     [SerializeField] private Vector2 _startMorale = new(0.5f, 0.9f);
 
     [Header("Ngưỡng")]
@@ -92,8 +97,8 @@ public class NPCMorale : MonoBehaviour
 
     private NPC _npc;
     private NPCWeaponHolder _holder;
-    private float _morale;
     private float _baseMorale;
+    private float _inspectorMorale; // morale thật lần cuối (để biết thanh Morale vừa bị kéo trong Inspector)
     private float _lastPressure = float.NegativeInfinity;
     private float _nextNearMiss;
     private bool _outOfAmmoApplied;
@@ -115,9 +120,31 @@ public class NPCMorale : MonoBehaviour
     {
         _npc = GetComponent<NPC>();
         _holder = GetComponentInChildren<NPCWeaponHolder>();
-        float min = Mathf.Clamp01(Mathf.Min(_startMorale.x, _startMorale.y));
-        float max = Mathf.Clamp01(Mathf.Max(_startMorale.x, _startMorale.y));
-        _baseMorale = _morale = UnityEngine.Random.Range(min, max);
+        if (_randomStartMorale)
+        {
+            float min = Mathf.Clamp01(Mathf.Min(_startMorale.x, _startMorale.y));
+            float max = Mathf.Clamp01(Mathf.Max(_startMorale.x, _startMorale.y));
+            _morale = UnityEngine.Random.Range(min, max);
+        }
+        _baseMorale = _morale = Mathf.Clamp01(_morale);
+        _inspectorMorale = _morale;
+    }
+
+    // Đang Play mà kéo thanh Morale trong Inspector: đổi morale hiện tại + mức hồi phục (báo OnMoraleChanged, State đổi theo).
+    private void OnValidate()
+    {
+        if (!Application.isPlaying || _npc == null || Mathf.Approximately(_morale, _inspectorMorale)) return;
+        float wanted = Mathf.Clamp01(_morale);
+        _morale = _inspectorMorale;
+        _baseMorale = wanted;
+        SetMorale(wanted, "chỉnh trong Inspector");
+    }
+
+    /// <summary>Đặt morale (0-1) bằng code, đồng thời làm mức hồi phục.</summary>
+    public void SetMoraleValue(float value)
+    {
+        _baseMorale = Mathf.Clamp01(value);
+        SetMorale(value, "đặt morale");
     }
 
     private void OnEnable()
@@ -296,6 +323,7 @@ public class NPCMorale : MonoBehaviour
     {
         float old = _morale;
         _morale = Mathf.Clamp01(value);
+        _inspectorMorale = _morale;
         if (Mathf.Approximately(old, _morale)) return;
         OnMoraleChanged?.Invoke(_morale);
         if (_logChanges && reason != null)

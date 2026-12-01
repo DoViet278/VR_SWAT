@@ -1550,6 +1550,9 @@ MonoBehaviour:
   _regenPerSecond: 0
   _regenDelay: 5
   _damageTakenScale: 1
+  _bodyArmor: 0
+  _helmet: 0
+  _corpseLifetime: 60
   _team: 0
   _target: {fileID: 0}
   _targetTag: Player
@@ -1571,7 +1574,6 @@ MonoBehaviour:
   _dropWeaponTimeStanding: 1.5
   _dropWeaponTimeCrouching: 1.2
   _kneelColliderHeight: 1.1
-  _destroyDelayWhenSurrendered: 5
   OnDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -1585,6 +1587,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   _behaviorAgent: {fileID: 3469483115465208540}
+  _hitBeforeDeathMax: 2.6
 --- !u!114 &6459205415308748865
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1615,6 +1618,14 @@ MonoBehaviour:
   _turnEndTime: 0.9
   _disableRootMotion: 1
   _dampTime: 0.1
+  _footPlantSpeed: 1
+  _footPlantSmoothTime: 0.06
+  _plantHeight: 0.02
+  _footPlantMinBlend: 0.15
+  _footPlantArriveDistance: 0.3
+  _arriveDeceleration: 1
+  _arriveMinSpeed: 0.12
+  _minPlayRate: 0.4
 --- !u!114 &5330901107825680843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1698,6 +1709,7 @@ MonoBehaviour:
   - 0.4
   - 0.6
   _flashMinDepth: 1
+  _flashbangRadius: 0.09
   _throwRange: {x: 5, y: 18}
   _replanInterval: 0.5
   _cooldown: 4
@@ -1746,6 +1758,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e44ec7d0a9aab446ae4b44f0759e84b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCMorale
+  _morale: 0.7
+  _randomStartMorale: 0
   _startMorale: {x: 0.5, y: 0.9}
   _defensiveBelow: 0.6
   _complyBelow: 0.35
@@ -1792,6 +1806,7 @@ MonoBehaviour:
   _handsHeight: 0.8
   _wristGap: 0.06
   _turnSpeed: 90
+  _alwaysFacePlayer: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 0}
@@ -1838,6 +1853,8 @@ MonoBehaviour:
   _resistance: 0
   _moralePressure: 0.35
   _complyBonus: 0.5
+  _closeDamage: 15
+  _closeDamageRadius: 1.2
   _log: 1
 --- !u!114 &569526028726449468
 MonoBehaviour:
@@ -1877,6 +1894,7 @@ MonoBehaviour:
   _fleeTriggerDistance: 10
   _fleeDistance: 12
   _fleeCooldown: 15
+  _holdAfterFlee: 1
   _canTakeHostage: 0
   _hostageGrabDistance: 3
   _releaseAfterShouts: 2

@@ -25,6 +25,8 @@ public partial class IsOutOfAmmoCondition : Condition
         if (self == null) return false;
         NPC npc = NPCConditionUtils.StatsOf(self);
         if (npc != null && npc.IsDead) return false;
+        // Không còn giao chiến (mất dấu quá AlertMemory giây / cảnh sát chết hết): không núp nữa, về tuần tra như mặc định.
+        if (npc != null && !npc.IsAlerted) return false;
 
         NPCWeaponHolder holder = self.GetComponentInChildren<NPCWeaponHolder>();
         if (holder == null || !holder.HasWeapon || !holder.IsOutOfAmmo || holder.IsReloading) return false;

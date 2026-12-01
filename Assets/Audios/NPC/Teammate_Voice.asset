@@ -1,0 +1,202 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e83b3971ba740478567950d1d7eeb8, type: 3}
+  m_Name: Teammate_Voice
+  m_EditorClassIdentifier: Assembly-CSharp::NPCVoiceSet
+  _role: 2
+  _gender: 0
+  _basePitch: 1
+  _entries:
+  - Name: Death
+    Line: 5
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.97, y: 1.03}
+    Priority: 4
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: Reloading
+    Line: 10
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 3
+  - Name: Stunned
+    Line: 12
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 3
+    InterruptSamePriority: 0
+    Cooldown: 3
+  - Name: Ack
+    Line: 14
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 0.8
+  - Name: Moving
+    Line: 15
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 0
+    InterruptSamePriority: 0
+    Cooldown: 4
+  - Name: Stacked
+    Line: 16
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: DoorLocked
+    Line: 17
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: DoorOpened
+    Line: 18
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: FlashOut
+    Line: 19
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: RoomClear
+    Line: 20
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: Contact
+    Line: 21
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 4
+  - Name: ShoutCompliance
+    Line: 22
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1.5
+  - Name: Restraining
+    Line: 23
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: SuspectSecured
+    Line: 24
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: CivilianSecured
+    Line: 25
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: MirrorSuspects
+    Line: 26
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: MirrorCivilians
+    Line: 27
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: MirrorClear
+    Line: 28
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: ReportStatus
+    Line: 29
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: Hit
+    Line: 30
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 3
+    InterruptSamePriority: 1
+    Cooldown: 2
+  - Name: ManDown
+    Line: 31
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 3
+    InterruptSamePriority: 0
+    Cooldown: 3
+  - Name: PersonDetected
+    Line: 34
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: CuffsOn
+    Line: 35
+    Clips: []
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1

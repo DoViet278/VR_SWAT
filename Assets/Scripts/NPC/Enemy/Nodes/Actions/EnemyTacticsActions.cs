@@ -12,7 +12,7 @@ using Random = UnityEngine.Random;
 
 /// <summary>
 /// Đi xem tiếng động: đi bộ cảnh giác tới chỗ nghe thấy, nhìn quanh (quay trái / phải) LookAroundTime giây, rồi đi
-/// về chỗ cũ (Home). Thấy cảnh sát (IsAlerted) thì Failure để nhánh giao chiến chạy. Nghe tiếng mới hơn thì đổi chỗ.
+/// về chỗ cũ (Home); Enemy có tuyến tuần tra thì đi tiếp tuần tra thay vì về Home. Thấy cảnh sát (IsAlerted) thì Failure để nhánh giao chiến chạy. Nghe tiếng mới hơn thì đổi chỗ.
 /// </summary>
 [Serializable, GeneratePropertyBag]
 [NodeDescription(name: "Investigate Noise", story: "[Self] investigates the heard noise", category: "Enemy", id: "5d8a2f7c1b9e4c3d8a6f2e9b7c1d4a85")]
@@ -81,6 +81,8 @@ public partial class InvestigateAction : Action
                 _look.position = _npc.transform.position + Quaternion.Euler(0f, sweep, 0f) * toNoise.normalized * 4f + Vector3.up * 1.4f;
                 if (Time.time < _phaseEnd) return Status.Running;
                 if (_npc.TryGetComponent(out NPCHearing hearing)) hearing.Consume();
+                // Có tuyến tuần tra: xem xong thì đi tiếp waypoint dở (nhánh Patrol), không về chỗ đứng ban đầu.
+                if (_npc.HasPatrolRoute && !_t.Barricaded) return Status.Success;
                 _phase = Phase.Return;
                 NPCActionUtils.SetupLocomotion(_npc.gameObject, null);
                 NPCActionUtils.MoveTo(_agent, _t.Home, NPCActionUtils.SpeedFor(_npc.gameObject, 1f), 0.3f);

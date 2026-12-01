@@ -128,10 +128,12 @@ public static class MakeWayPlayModeTests
         if (!T.Check(TryFindOpenSpot(a.transform.position, out Vector3 spot), "có chỗ trống")) yield break;
         SquadController squad = SquadController.GetOrCreate();
         T.Check(squad.Issue(SquadCommand.MoveTo, null, null, null, a, spot), "ra lệnh Move To");
-        for (float t = 0f; t < 20f && Flat(a.transform.position - spot) > 0.4f; t += 0.2f) yield return 0.2f;
+        for (float t = 0f; t < 25f && (Flat(a.transform.position - spot) > 0.4f || squad.IsBusy); t += 0.2f) yield return 0.2f;
+        T.Check(!squad.IsBusy, "lệnh Move To đầu đã xong (đội rảnh: được tránh)");
         yield return 2f;
         var makeWay = a.GetComponent<TeammateMakeWay>();
         if (!T.Check(makeWay != null, "đồng đội có TeammateMakeWay")) yield break;
+        { var mso = new SerializedObject(makeWay); mso.FindProperty("_log").boolValue = true; mso.ApplyModifiedProperties(); }
         Vector3 hold = a.transform.position;
         int orderId = a.OrderId;
         int yields0 = makeWay.YieldCount;
@@ -144,6 +146,7 @@ public static class MakeWayPlayModeTests
         yield return 0.5f;
         float minDist = float.MaxValue;
         const float speed = 1.4f;
+        float nextDiag = 0f;
         float last = Time.time;
         float travelled = 0f, total = Vector3.Distance(from, to);
         while (travelled < total)
@@ -155,6 +158,7 @@ public static class MakeWayPlayModeTests
             PlacePlayer(Vector3.Lerp(from, to, travelled / total));
             Vector3 head = Camera.main.transform.position;
             minDist = Mathf.Min(minDist, Flat(a.transform.position - head));
+            if (Time.time >= nextDiag) { nextDiag = Time.time + 0.3f; var lc = a.GetComponent<NPCLocomotion>(); T.Log($"   (đi qua t={Time.time:0.00}) cách {Flat(a.transform.position - head):0.00} m, né={makeWay.IsYielding}, tốc độ {lc.CurrentSpeed:0.00}, quay={lc.IsTurning}, mặt lệch {Vector3.Angle(Flat3(a.transform.forward), Flat3((lc.YieldPoint ?? a.transform.position) - a.transform.position)):0}°"); }
         }
         T.Check(makeWay.YieldCount > yields0, $"đồng đội bước tránh (số lần tránh {makeWay.YieldCount - yields0})");
         T.Check(minDist > 0.6f, $"người chơi đi qua không vướng đồng đội (gần nhất {minDist:0.00} m)");
@@ -175,7 +179,7 @@ public static class MakeWayPlayModeTests
         T.Check(back >= 0f, $"người chơi qua rồi: đồng đội về chỗ cũ ({(back >= 0f ? $"sau {back:0.0} s" : $"còn cách {Flat(a.transform.position - hold):0.00} m")})");
         T.Check(a.OrderId == orderId, "lệnh không bị hủy / đổi");
 
-        // Đang đi theo lệnh Move To mà người chơi chặn đầu: vẫn tránh, rồi đi tiếp tới đích.
+        // Đang làm lệnh Move To mà người chơi đi ngược chiều chặn đầu: KHÔNG tránh (làm xong lệnh mới tránh), vẫn tới đích.
         if (TryFindPoint(hold, 7f, out Vector3 target))
         {
             T.Check(squad.Issue(SquadCommand.MoveTo, null, null, null, a, target), "ra lệnh Move To thứ hai (7 m)");
@@ -184,27 +188,58 @@ public static class MakeWayPlayModeTests
             Vector3 pStart = a.transform.position + heading * 4f;
             PlacePlayer(pStart);
             int y1 = makeWay.YieldCount;
-            float near = float.MaxValue;
+            bool yieldedWhileBusy = false;
             last = Time.time;
-            float stopAt = Time.time + 4f;
+            float stopAt = Time.time + 2.5f;
             while (Time.time < stopAt)
             {
                 yield return 0f;
                 float dt = Time.time - last;
                 last = Time.time;
                 PlacePlayer(Camera.main.transform.position - heading * (speed * dt), keepHeight: true);
-                near = Mathf.Min(near, Flat(a.transform.position - Camera.main.transform.position));
+                yieldedWhileBusy |= squad.IsBusy && makeWay.IsYielding;
             }
-            T.Check(makeWay.YieldCount > y1, "đang đi theo lệnh: vẫn tránh người chơi đi ngược chiều");
-            T.Log($"   (thông tin) gần nhất {near:0.00} m");
+            T.Check(!yieldedWhileBusy && makeWay.YieldCount == y1, $"đang làm lệnh Move To ({squad.CurrentCommand}): không tránh người chơi");
+            PlacePlayer(target + Vector3.right * 20f); // người chơi đi chỗ khác
             float arrived = -1f;
             for (float t = 0f; t < 15f; t += 0.2f)
             {
                 yield return 0.2f;
-                if (Flat(a.transform.position - target) < 0.5f) { arrived = t; break; }
+                if (Flat(a.transform.position - target) < 0.5f && !squad.IsBusy) { arrived = t; break; }
             }
-            T.Check(arrived >= 0f, $"sau khi tránh vẫn đi tới đích lệnh ({(arrived >= 0f ? $"{arrived:0.0} s" : $"còn {Flat(a.transform.position - target):0.00} m")})");
+            T.Check(arrived >= 0f, $"làm xong lệnh Move To ({(arrived >= 0f ? $"{arrived:0.0} s" : $"còn {Flat(a.transform.position - target):0.00} m, busy {squad.IsBusy}")})");
         }
+
+        // Follow Me: đồng đội đi theo sau người chơi; người chơi quay lại đi thẳng vào đồng đội -> đồng đội tránh.
+        T.Check(squad.Issue(SquadCommand.FallIn, null, null, null, a), "ra lệnh Follow Me");
+        Vector3 walkDir = Flat3(Camera.main.transform.forward).normalized;
+        if (walkDir.sqrMagnitude < 0.01f) walkDir = Vector3.forward;
+        PlacePlayer(a.transform.position + walkDir * 3f);
+        yield return 4f; // đồng đội vào đội hình sau lưng
+        Vector3 toMate = Flat3(a.transform.position - Camera.main.transform.position);
+        if (toMate.magnitude > 0.5f)
+        {
+            Vector3 d = toMate.normalized;
+            int y2 = makeWay.YieldCount;
+            float nearF = float.MaxValue;
+            last = Time.time;
+            float end2 = Time.time + Mathf.Min(6f, (toMate.magnitude + 3f) / speed);
+            while (Time.time < end2)
+            {
+                yield return 0f;
+                float dt = Time.time - last;
+                last = Time.time;
+                PlacePlayer(Camera.main.transform.position + d * (speed * dt), keepHeight: true);
+                nearF = Mathf.Min(nearF, Flat(a.transform.position - Camera.main.transform.position));
+            }
+            T.Check(makeWay.YieldCount > y2, $"Follow Me ({squad.CurrentCommand}, busy {squad.IsBusy}): đồng đội tránh người chơi");
+            T.Check(nearF > 0.55f, $"Follow Me: người chơi đi qua không vướng (gần nhất {nearF:0.00} m)");
+        }
+        else T.Log("   (bỏ qua Follow Me: đồng đội đứng ngay chỗ người chơi)");
+        squad.Cancel();
+        a.GiveOrder(TeammateOrder.HoldAim, a.transform.position, a.transform.position + a.transform.forward * 3f + Vector3.up * 1.3f); // đứng giữ chỗ
+        PlacePlayer(a.transform.position + Vector3.right * 15f);
+        yield return 2f;
 
         // Đang né (người chơi đứng sát) mà người chơi ra lệnh mới: bỏ lệnh cũ, làm lệnh mới (không quay về chỗ cũ).
         yield return 1f;
