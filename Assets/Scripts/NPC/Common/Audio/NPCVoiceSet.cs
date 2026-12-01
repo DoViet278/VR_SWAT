@@ -102,8 +102,9 @@ public enum VoiceRole
 }
 
 /// <summary>
-/// Bộ giọng của một NPC (Create > VR SWAT > NPC Voice Set). Mỗi loại câu có danh sách clip, âm lượng, khoảng pitch,
-/// độ ưu tiên và cooldown riêng. Đổi giọng (nam / nữ / người khác) chỉ cần gán bộ giọng khác cho NPCVoice.
+/// Bộ giọng của một loại NPC (Create > VR SWAT > NPC Voice Set): Enemy_Voice, Teammate_Voice, Hostage_Voice trong
+/// Assets/Audios/NPC. GÁN TAY: mở asset, kéo clip (từ thư mục chung Assets/Audios/NPC/Clips) vào ô Clips của từng câu
+/// trong Lines. Mỗi câu có âm lượng, khoảng pitch, độ ưu tiên và cooldown riêng. Câu để trống thì NPC im lặng ở câu đó.
 /// </summary>
 [CreateAssetMenu(menuName = "VR SWAT/NPC Voice Set", fileName = "NPCVoiceSet")]
 public class NPCVoiceSet : ScriptableObject
@@ -111,7 +112,9 @@ public class NPCVoiceSet : ScriptableObject
     [Serializable]
     public class Entry
     {
+        [HideInInspector] public string Name; // nhãn trong Inspector (= tên câu), tự cập nhật
         public NPCVoiceLine Line;
+        [Tooltip("Kéo clip vào đây (nhiều clip: mỗi lần nói bốc ngẫu nhiên, không lặp liền).")]
         public AudioClip[] Clips = Array.Empty<AudioClip>();
         [Range(0f, 1f)] public float Volume = 1f;
         [Tooltip("Pitch random trong khoảng này để các lần nói không giống hệt nhau.")]
@@ -129,11 +132,18 @@ public class NPCVoiceSet : ScriptableObject
     [SerializeField] private VoiceGender _gender = VoiceGender.Male;
     [Tooltip("Pitch nhân thêm cho cả bộ giọng (giọng trầm / cao hơn một chút cho từng NPC).")]
     [SerializeField, Range(0.8f, 1.2f)] private float _basePitch = 1f;
+    [Header("Lines: gán tay clip cho từng câu")]
     [SerializeField] private Entry[] _entries = DefaultEntries();
 
     public VoiceRole Role => _role;
     public VoiceGender Gender => _gender;
     public float BasePitch => _basePitch;
+
+    /// <summary>Có ít nhất một clip được gán.</summary>
+    public bool HasAnyClip => _entries != null && Array.Exists(_entries, e => e != null && e.Clips != null && Array.Exists(e.Clips, c => c != null));
+
+    /// <summary>Mọi câu (để xem / test).</summary>
+    public System.Collections.Generic.IReadOnlyList<Entry> Entries => _entries ?? Array.Empty<Entry>();
 
     public Entry Get(NPCVoiceLine line)
     {
@@ -218,12 +228,17 @@ public class NPCVoiceSet : ScriptableObject
     {
         // Bộ giọng cũ / mới tạo thiếu loại câu nào (theo vai) thì thêm vào với giá trị mặc định.
         Entry[] defaults = DefaultEntries(_role);
-        if (_entries == null || _entries.Length == 0) { _entries = defaults; return; }
-        foreach (Entry d in defaults)
-        {
-            if (Get(d.Line) != null) continue;
-            Array.Resize(ref _entries, _entries.Length + 1);
-            _entries[^1] = d;
-        }
+        if (_entries == null || _entries.Length == 0) _entries = defaults;
+        else
+            foreach (Entry d in defaults)
+            {
+                if (Get(d.Line) != null) continue;
+                Array.Resize(ref _entries, _entries.Length + 1);
+                _entries[^1] = d;
+            }
+        // Nhãn mỗi phần tử = tên câu, xếp theo thứ tự câu cho dễ tìm khi gán tay.
+        foreach (Entry e in _entries)
+            if (e != null) e.Name = e.Line.ToString();
+        Array.Sort(_entries, (a, b) => (a == null ? int.MaxValue : (int)a.Line).CompareTo(b == null ? int.MaxValue : (int)b.Line));
     }
 }

@@ -220,6 +220,15 @@ public class NPC : MonoBehaviour, IDamageable
     /// <summary>Waypoint đang đi tới, do GetNextWayPoint ghi và MoveToWayPoint đọc khi ô chưa nối Blackboard.</summary>
     public GameObject CurrentWayPoint { get; set; }
 
+    /// <summary>
+    /// Chỉ số waypoint tuần tra kế tiếp (vòng lặp 0, 1, 2... 0). Chỉ tăng khi đã TỚI waypoint (MoveToWayPoint), nên bị ngắt
+    /// giữa đường (giao chiến, đi xem tiếng động) thì xong việc đi tiếp đúng điểm dở, không bỏ điểm, không về chỗ đứng ban đầu.
+    /// </summary>
+    public int PatrolIndex { get; set; }
+
+    /// <summary>Có tuyến tuần tra (ít nhất 1 waypoint).</summary>
+    public bool HasPatrolRoute => _wayPoints.Exists(w => w != null);
+
     /// <summary>Hướng trúng đòn cuối ("Front"/"Back"/"Left"/"Right"), DieAction dùng để chọn anim chết.</summary>
     public string LastHitSide { get; private set; } = "Front";
 
@@ -228,8 +237,14 @@ public class NPC : MonoBehaviour, IDamageable
     /// <summary>Đang nhìn thấy Target (cập nhật mỗi 0.1s).</summary>
     public bool CanSeeTarget { get; private set; }
 
-    /// <summary>Đang giao chiến: vừa thấy Target (hoặc vừa bị bắn) trong AlertMemory giây.</summary>
-    public bool IsAlerted => !IsDead && _target != null && Time.time - _lastSeenTime <= _alertMemory;
+    /// <summary>
+    /// Đang giao chiến: vừa thấy Target (hoặc vừa bị bắn) trong AlertMemory giây. Mục tiêu đã chết / đầu hàng (người chơi
+    /// chết, đồng đội chết hết...) thì không còn giao chiến: graph quay về hành vi mặc định (tuần tra / đứng canh).
+    /// </summary>
+    public bool IsAlerted => !IsDead && _target != null && Time.time - _lastSeenTime <= _alertMemory && IsValidTarget(_target);
+
+    /// <summary>Có mục tiêu còn sống để tấn công (không xét đang thấy hay không).</summary>
+    public bool HasLiveTarget => !IsDead && IsValidTarget(_target);
 
     /// <summary>Vị trí Target lần cuối nhìn thấy. Khi mất dấu, Chase chạy tới đây.</summary>
     public Vector3 LastKnownTargetPosition { get; private set; }
@@ -258,6 +273,9 @@ public class NPC : MonoBehaviour, IDamageable
     // ---------- Morale / đầu hàng ----------
 
     public NPCMorale MoraleComponent => _morale;
+
+    /// <summary>Đang ngồi (nấp / ngồi thụp).</summary>
+    public bool IsCrouching => _crouching;
 
     /// <summary>Không có NPCMorale thì coi như luôn Aggressive (hành vi cũ).</summary>
     public MoraleState MoraleState => _morale != null ? _morale.State : MoraleState.Aggressive;
@@ -364,6 +382,7 @@ public class NPC : MonoBehaviour, IDamageable
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         if (!TryGetComponent(out Teammate _)) NPCDoorPassage.Ensure(gameObject); // Teammate tự thêm TeammateDoorPassage
         NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
+        NPCIdleVariety.Ensure(gameObject); // đứng im lâu: phát idle ngẫu nhiên (nhìn quanh, kiểm tra súng...)
     }
 
     private void Start() => SyncWithBlackboard();
@@ -398,13 +417,17 @@ public class NPC : MonoBehaviour, IDamageable
         _nextPerception = Time.time + PerceptionInterval;
 
         ChooseTarget();
-        CanSeeTarget = _target != null && NPCConditionUtils.CanSee(gameObject, _target, _viewDistance, _viewAngle);
+        // Không "thấy" xác / người chơi đã chết: không tự giao chiến lại với mục tiêu đã hết.
+        CanSeeTarget = IsValidTarget(_target) && NPCConditionUtils.CanSee(gameObject, _target, _viewDistance, _viewAngle);
         if (CanSeeTarget) Alert();
 
         // Nghi phạm vừa phát hiện cảnh sát: "Cops!" (đồng đội hô "Contact!" qua Teammate).
         bool alerted = IsAlerted;
+        bool wasAlerted = _wasAlerted;
         if (alerted && !_wasAlerted && CanSeeTarget && _team == Team.Suspect) Say(NPCVoiceLine.Spotted);
         _wasAlerted = alerted;
+        // Hết giao chiến (mất dấu quá AlertMemory giây / mục tiêu chết hết): đứng dậy khỏi chỗ nấp để đi tuần tra như mặc định.
+        if (wasAlerted && !alerted && !IsSurrendered && !IsDead && (_cover.Cover != null || _crouchInPlace)) LeaveCover();
     }
 
     // ---------- Chọn mục tiêu theo phe ----------
@@ -436,7 +459,7 @@ public class NPC : MonoBehaviour, IDamageable
         if (_team == Team.Suspect)
         {
             if (_player == null && !string.IsNullOrEmpty(_targetTag)) _player = GameObject.FindWithTag(_targetTag);
-            if (_player != null) Consider(_player, -_playerPriority, ref best, ref bestScore);
+            if (_player != null && IsValidTarget(_player)) Consider(_player, -_playerPriority, ref best, ref bestScore); // người chơi chết thì thôi
         }
         foreach (NPC npc in Active)
         {
@@ -447,7 +470,7 @@ public class NPC : MonoBehaviour, IDamageable
         if (best != null && best != _target) SwitchTarget(best);
         // Phe Suspect: mục tiêu cũ (đồng đội) đã chết mà không thấy ai thì quay về người chơi như trước.
         // Không nhớ vị trí / không giao chiến tiếp với mục tiêu cũ (vd. xác đồng đội): chưa thấy người chơi thì thôi cảnh giác.
-        else if (best == null && !currentValid && _team == Team.Suspect && _player != null && _target != _player)
+        else if (best == null && !currentValid && _team == Team.Suspect && _player != null && _target != _player && IsValidTarget(_player))
         {
             SwitchTarget(_player);
             ForgetTarget();
@@ -711,11 +734,17 @@ public class NPC : MonoBehaviour, IDamageable
         {
             _weaponHolder.StopAiming();
             _weaponHolder.ReleaseLeftHand();
-            if (!IsSurrendered) _weaponHolder.DropWeapon(); // súng rơi xuống đất
+        }
+        // Đứng lại ngay: không đi tiếp trong lúc phát anim trúng đạn.
+        if (TryGetComponent(out NPCLocomotion locomotion)) locomotion.enabled = false;
+        if (NPCActionUtils.TryGetAgent(gameObject, out NavMeshAgent agent))
+        {
+            agent.ResetPath();
+            agent.velocity = Vector3.zero;
+            agent.isStopped = true;
         }
         if (_animator != null)
         {
-            for (int i = 1; i < _animator.layerCount; i++) _animator.SetLayerWeight(i, 0f);
             _animator.SetFloat(MoveXHash, 0f);
             _animator.SetFloat(MoveYHash, 0f);
         }
@@ -727,6 +756,27 @@ public class NPC : MonoBehaviour, IDamageable
         foreach (NPC other in Active.ToArray())
             if (other != null && other != this && other._target == gameObject) other.OnTargetDied();
         NPCMorale.ReportAllyDown(this, true);
+
+        // Trúng đạn chết: phát anim trúng đạn cho xong (HitX ở UpperBody; đang quỳ: complyHitX / cuffedHitX) rồi mới chết.
+        bool bullet = LastDamage.Type == DamageType.Bullet && _animator != null && _hitBeforeDeathMax > 0f;
+        if (bullet) _animator.SetTrigger(HitTrigger(LastHitSide));
+        StartCoroutine(DieAfterHit(bullet));
+    }
+
+    [Tooltip("Trúng đạn chết: chờ anim trúng đạn phát xong tối đa ngần này (giây) rồi mới phát anim chết. 0 = chết ngay.")]
+    [SerializeField] private float _hitBeforeDeathMax = 2.6f;
+
+    /// <summary>Đang phát anim trúng đạn trước khi chết (đã IsDead nhưng chưa phát anim chết).</summary>
+    public bool IsDying { get; private set; }
+
+    private IEnumerator DieAfterHit(bool waitHit)
+    {
+        IsDying = true;
+        if (waitHit) yield return NPCHitReaction.WaitForHit(_animator, _hitBeforeDeathMax);
+        IsDying = false;
+        if (_weaponHolder != null && !IsSurrendered) _weaponHolder.DropWeapon(); // súng rơi xuống đất
+        if (_animator != null)
+            for (int i = 1; i < _animator.layerCount; i++) _animator.SetLayerWeight(i, 0f); // UpperBody không đè anim chết
         // Animator: Surrendered = true thì trigger Die* chuyển sang anim complyDie* (chết khi đang quỳ).
         DieAction.Kill(gameObject, _corpseLifetime);
     }

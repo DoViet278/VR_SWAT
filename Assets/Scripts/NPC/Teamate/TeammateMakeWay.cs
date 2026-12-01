@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Đồng đội tránh đường cho người chơi (kể cả đang làm lệnh): người chơi đi tới mà đồng đội nằm trên đường đi (trong
+/// Đồng đội tránh đường cho người chơi khi đang rảnh (không lệnh / lệnh đã xong) hoặc đang làm lệnh Follow Me, Move
+/// Forward, Cover Me; đang làm lệnh khác của người chơi thì KHÔNG tránh cho tới khi làm xong lệnh. Người chơi đi tới mà đồng đội nằm trên đường đi (trong
 /// "ống" rộng CorridorHalfWidth phía trước, trong LookAhead m), hoặc người chơi đứng sát hơn CloseDistance, thì đồng đội
 /// bước sang chỗ trống bên cạnh đường đi (NPCLocomotion.SetYieldPoint; agent vẫn giữ đích / lệnh cũ). Người chơi đi qua
 /// (cả chỗ đang đứng lẫn chỗ sắp đi tiếp không còn vướng trong HoldTime giây) thì đồng đội làm tiếp đúng lệnh đang làm:
@@ -23,7 +24,7 @@ public class TeammateMakeWay : MonoBehaviour
     [Tooltip("Người chơi đang đi nhanh hơn ngần này (m/s) thì xét theo hướng đi.")]
     [SerializeField] private float _minPlayerSpeed = 0.3f;
     [Tooltip("Xét đường đi của người chơi xa tới ngần này phía trước (m).")]
-    [SerializeField] private float _lookAhead = 3f;
+    [SerializeField] private float _lookAhead = 4f;
     [Tooltip("Nửa bề rộng đường đi của người chơi (m, tính từ tâm người chơi tới tâm đồng đội).")]
     [SerializeField] private float _corridorHalfWidth = 0.75f;
     [Tooltip("Người chơi đứng (hoặc đi chậm) sát hơn ngần này (m) thì cũng tránh ra.")]
@@ -68,6 +69,18 @@ public class TeammateMakeWay : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Được tránh đường lúc này: đội không làm lệnh nào (chưa ra lệnh / đã xong lệnh), hoặc lệnh đang chạy là
+    /// Follow Me (FallIn), Move Forward, Cover Me. Lệnh khác (mở cửa, clear, còng, Move To...) thì làm xong mới tránh.
+    /// </summary>
+    public static bool CommandAllowsYield(SquadController squad)
+    {
+        if (squad == null || !squad.IsBusy) return true;
+        return squad.CurrentCommand is SquadCommand.FallIn or SquadCommand.MoveForward or SquadCommand.CoverMe;
+    }
+
+    public bool CanYieldNow => CommandAllowsYield(SquadController.Instance);
+
     private void Awake()
     {
         _loco = GetComponent<NPCLocomotion>();
@@ -86,6 +99,14 @@ public class TeammateMakeWay : MonoBehaviour
         if (!_enabled || _loco == null || !_loco.enabled || (_teammate != null && _teammate.IsDead) || !TryGetPlayer(out NPCBodies.Body player))
         {
             Release();
+            return;
+        }
+        // Đang làm lệnh của người chơi (trừ Follow Me / Move Forward / Cover Me): không tránh cho tới khi xong lệnh.
+        if (!CanYieldNow)
+        {
+            Release();
+            _returning = false;
+            _pendingReturn = false;
             return;
         }
 
@@ -180,13 +201,15 @@ public class TeammateMakeWay : MonoBehaviour
 
     private bool PlayerMoving(NPCBodies.Body player) => Flat(player.Velocity).magnitude >= _minPlayerSpeed;
 
-    private bool HasPath => _agent != null && _agent.enabled && _agent.isOnNavMesh && (_agent.pathPending || _agent.hasPath);
+    /// <summary>Còn đường phải đi (agent có đường và chưa tới nơi). Tới nơi rồi mà chưa ResetPath (Follow đứng ở chỗ đội hình) = đứng yên.</summary>
+    private bool HasPath => _agent != null && _agent.enabled && _agent.isOnNavMesh
+                            && (_agent.pathPending || (_agent.hasPath && _agent.remainingDistance > _agent.stoppingDistance + 0.15f));
 
     private void Yield(Vector3 point, Vector3 dir, bool fresh)
     {
         // Chưa về tới chỗ cũ (đang về / chờ về) mà phải tránh tiếp: vẫn nhớ chỗ cũ của lệnh này.
         bool keepOrigin = (_returning || _pendingReturn) && (_teammate == null || _teammate.OrderId == _orderId);
-        _loco.SetYieldPoint(point);
+        _loco.SetYieldPoint(point, quickTurn: true); // né gấp: xoay nhanh, không chờ clip quay
         _dir = dir;
         _clearSince = Time.time;
         _returning = false;

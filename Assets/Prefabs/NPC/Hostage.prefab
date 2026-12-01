@@ -2242,6 +2242,14 @@ MonoBehaviour:
   _turnEndTime: 0.9
   _disableRootMotion: 1
   _dampTime: 0.1
+  _footPlantSpeed: 1
+  _footPlantSmoothTime: 0.06
+  _plantHeight: 0.02
+  _footPlantMinBlend: 0.15
+  _footPlantArriveDistance: 0.3
+  _arriveDeceleration: 1
+  _arriveMinSpeed: 0.12
+  _minPlayRate: 0.4
 --- !u!114 &3563948323535924132
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2270,6 +2278,14 @@ MonoBehaviour:
   _shoutsToComplyMax: 3
   _autoComplyTime: 0
   _kneelColliderHeight: 1.1
+  _fleeFromGunfire: 1
+  _fleeHearRadius: 15
+  _fleeDistance: 8
+  _fleeMemory: 4
+  _cowerRadius: 5
+  _explosionCowerRadius: 10
+  _cowerQuietTime: 3
+  _hideAfterFleeTime: 30
   _voice: {fileID: 2759749199984231446}
   _scaredVoiceInterval: {x: 5, y: 9}
   OnScared:
@@ -2285,6 +2301,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   _behaviorAgent: {fileID: 3426576915593216614}
+  _hitBeforeDeathMax: 2.6
 --- !u!114 &3725954714764272435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2303,6 +2320,7 @@ MonoBehaviour:
   _handsHeight: 0.8
   _wristGap: 0.06
   _turnSpeed: 90
+  _alwaysFacePlayer: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 0}
@@ -2349,6 +2367,8 @@ MonoBehaviour:
   _resistance: 0
   _moralePressure: 0.35
   _complyBonus: 0.5
+  _closeDamage: 15
+  _closeDamageRadius: 1.2
   _log: 1
 --- !u!114 &3439746355721107502
 MonoBehaviour:

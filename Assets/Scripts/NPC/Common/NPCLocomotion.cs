@@ -223,16 +223,24 @@ public class NPCLocomotion : MonoBehaviour
     /// <summary>
     /// Tạm đi tới point (đi bộ) rồi đứng đó, bất kể lệnh / đường của agent: tránh khỏi đường đi của người chơi.
     /// ClearYieldPoint thì đi tiếp theo agent như cũ (quay về việc đang làm).
+    /// quickTurn: né gấp, xoay người nhanh tại chỗ (không phát clip quay ~1 s) để kịp bước khỏi đường người chơi.
     /// </summary>
-    public void SetYieldPoint(Vector3 point)
+    public void SetYieldPoint(Vector3 point, bool quickTurn = false)
     {
         _yieldPoint = point;
+        _yieldQuickTurn = quickTurn;
         _detourPath.Clear();
         _blockedFor = 0f;
         _blockedIdleUntil = 0f;
     }
 
-    public void ClearYieldPoint() => _yieldPoint = null;
+    public void ClearYieldPoint()
+    {
+        _yieldPoint = null;
+        _yieldQuickTurn = false;
+    }
+
+    private bool _yieldQuickTurn;
 
     private float YieldRemaining
     {
@@ -370,7 +378,7 @@ public class NPCLocomotion : MonoBehaviour
         if (faceDir.sqrMagnitude > 0.0001f)
         {
             float angle = Vector3.SignedAngle(transform.forward, faceDir, Vector3.up);
-            if (Mathf.Abs(angle) >= _turnAngleThreshold)
+            if (Mathf.Abs(angle) >= _turnAngleThreshold && !(_yieldQuickTurn && _yieldPoint.HasValue))
             {
                 if (CanStartTurnClip())
                 {

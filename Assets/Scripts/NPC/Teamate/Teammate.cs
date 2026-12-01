@@ -159,14 +159,15 @@ public class Teammate : MonoBehaviour
     [Tooltip("Giảm cường độ choáng của flashbang (0 = như dân thường, 1 = miễn nhiễm).")]
     [SerializeField, Range(0f, 1f)] private float _flashResistance = 0.6f;
 
-    [Header("Giọng nói: NPCVoice (bộ giọng Officer). Chưa có clip cho câu nào thì dùng các mảng clip cũ bên dưới")]
+    [Header("Giọng nói: NPCVoice, gán clip tay trong Assets/Audios/NPC/Teammate_Voice (Lines)")]
     [SerializeField] private NPCVoice _npcVoice;
     [SerializeField] private AudioSource _voice;
-    [SerializeField] private AudioClip[] _shoutClips;
-    [SerializeField] private AudioClip[] _doorLockedClips;
-    [SerializeField] private AudioClip[] _roomClearClips;
-    [SerializeField] private AudioClip[] _hitClips;
-    [SerializeField] private AudioClip[] _ackClips;
+    // Mảng clip cũ (dự phòng khi bộ giọng chưa có clip cho câu đó). Ẩn: chỉ gán clip ở một chỗ là bộ giọng.
+    [SerializeField, HideInInspector] private AudioClip[] _shoutClips;
+    [SerializeField, HideInInspector] private AudioClip[] _doorLockedClips;
+    [SerializeField, HideInInspector] private AudioClip[] _roomClearClips;
+    [SerializeField, HideInInspector] private AudioClip[] _hitClips;
+    [SerializeField, HideInInspector] private AudioClip[] _ackClips;
     [SerializeField] private float _hitVoiceCooldown = 3f;
 
     [Header("Test lệnh (Play mode: tick để ra lệnh, đồng đội NÀY thực hiện; làm xong ô mới tự bỏ tick, bỏ tick = hủy)")]
@@ -861,7 +862,7 @@ public class Teammate : MonoBehaviour
 
     // ---------- Giọng nói ----------
 
-    /// <summary>Nói một câu: phát clip (nếu có), log ra Console và gọi OnSay (gắn phụ đề / TTS sau).</summary>
+    /// <summary>Nói một câu: phát clip (nếu có), log ra Console và gọi OnSay (gắn phụ đề). Không dùng text-to-speech.</summary>
     public void Say(string line, AudioClip[] clips = null)
     {
         Debug.Log($"[{_callSign}] {line}", this);

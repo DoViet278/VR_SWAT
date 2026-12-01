@@ -1,82 +1,119 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Dựng giọng nói NPC kiểu SWAT 4 (menu Tools/VR SWAT/Voice):
-///  1. Create Voice Sets   : tạo các bộ giọng (NPCVoiceSet) theo vai, kèm thư mục để thả clip cho từng câu:
-///       Audios/NPC/Teammate/Teammate_Alpha_Voice, Teammate_Bravo_Voice   (Officer)
-///       Audios/NPC/Enemy/Enemy_Male_A_Voice, Enemy_Male_B_Voice         (Suspect)
-///       Audios/NPC/Hostage/Hostage_Female_Voice                         (Civilian; bộ giọng nam có sẵn được bổ sung câu mới)
-///     Thư mục clip: Audios/NPC/&lt;Role&gt;/Lines/&lt;Câu&gt;/ (vd. Teammate/Lines/RoomClear). Thả clip vào rồi chạy bước 3.
-///  2. Assign To Prefabs   : gắn NPCVoice (AudioSource "Voice" ở xương đầu) + NPCStun + NPCHearing vào prefab
-///       Teammate (bộ Alpha) và Enemy (bộ Male A); Hostage chỉ thêm NPCStun + NPCHearing (đã có NPCVoice).
-///  3. Fill Clips From Folders: mỗi bộ giọng lấy clip trong thư mục Lines/&lt;Câu&gt;/ gán cho câu tương ứng.
-/// Chạy lại được nhiều lần: không ghi đè bộ giọng / clip đã có.
-/// Câu thoại tiếng Anh: tự thu âm / TTS / nguồn miễn phí, không dùng file âm thanh gốc của SWAT 4.
+/// Giọng nói NPC (menu Tools/VR SWAT/Voice). Cách dùng: GÁN TAY.
+/// - Mọi file âm thanh của NPC nằm chung MỘT thư mục: Assets/Audios/NPC/Clips (thả file mới vào đây).
+/// - Mỗi loại NPC một bộ giọng (ScriptableObject NPCVoiceSet), mở asset rồi kéo clip vào ô Clips của từng câu (Lines):
+///       Assets/Audios/NPC/Enemy_Voice.asset     (Suspect: Spotted, Taunt, Hurt, Death...)
+///       Assets/Audios/NPC/Teammate_Voice.asset  (Officer: Ack, Moving, Room Clear, Contact...)
+///       Assets/Audios/NPC/Hostage_Voice.asset   (Civilian: Help, Scared, Comply, Cuffed...)
+///   Câu nào để trống thì NPC im lặng ở câu đó (đồng đội vẫn hiện phụ đề).
+/// Menu:
+///  1. Setup Voice Sets   : tạo 3 bộ giọng nếu thiếu, bổ sung câu mặc định còn thiếu của từng vai (giữ clip đã gán).
+///     Lần đầu: chuyển bộ giọng cũ (Enemy_Male_A / Teammate_Alpha / Hostage_Male) thành 3 bộ trên (giữ clip, giữ liên kết
+///     prefab), xóa bộ giọng cũ trống không ai dùng, dồn mọi clip về thư mục Clips, xóa thư mục rỗng.
+///  2. Assign To Prefabs  : gắn NPCVoice (AudioSource "Voice" ở xương đầu) + NPCStun + NPCHearing vào prefab, gán bộ giọng.
+/// Chạy lại được nhiều lần: không ghi đè clip đã gán.
+/// Clip giọng nói: file thu âm thật (không dùng text-to-speech), không dùng file âm thanh gốc của SWAT 4.
 /// </summary>
 public static class NPCVoiceSetupTool
 {
     private const string Root = "Assets/Audios/NPC";
+    public const string ClipsFolder = Root + "/Clips";
+    public const string EnemyVoice = Root + "/Enemy_Voice.asset";
+    public const string TeammateVoice = Root + "/Teammate_Voice.asset";
+    public const string HostageVoice = Root + "/Hostage_Voice.asset";
     private const string TeammatePrefab = "Assets/Prefabs/NPC/Teammate.prefab";
     private const string EnemyPrefab = "Assets/Prefabs/NPC/Enemy.prefab";
     private const string HostagePrefab = "Assets/Prefabs/NPC/Hostage.prefab";
-    private const string HostageMaleVoice = Root + "/Hostage/Hostage_Male_Voice.asset";
 
-    private static readonly (string folder, string name, VoiceRole role, VoiceGender gender, float pitch)[] Sets =
+    private static readonly (string path, VoiceRole role, VoiceGender gender, string legacy)[] Sets =
     {
-        ("Teammate", "Teammate_Alpha_Voice", VoiceRole.Officer, VoiceGender.Male, 1f),
-        ("Teammate", "Teammate_Bravo_Voice", VoiceRole.Officer, VoiceGender.Male, 0.94f),
-        ("Enemy", "Enemy_Male_A_Voice", VoiceRole.Suspect, VoiceGender.Male, 1f),
-        ("Enemy", "Enemy_Male_B_Voice", VoiceRole.Suspect, VoiceGender.Male, 0.92f),
-        ("Hostage", "Hostage_Female_Voice", VoiceRole.Civilian, VoiceGender.Female, 1f),
+        (EnemyVoice, VoiceRole.Suspect, VoiceGender.Male, Root + "/Enemy/Enemy_Male_A_Voice.asset"),
+        (TeammateVoice, VoiceRole.Officer, VoiceGender.Male, Root + "/Teammate/Teammate_Alpha_Voice.asset"),
+        (HostageVoice, VoiceRole.Civilian, VoiceGender.Male, Root + "/Hostage/Hostage_Male_Voice.asset"),
     };
 
-    private static string PathOf(int i) => $"{Root}/{Sets[i].folder}/{Sets[i].name}.asset";
+    /// <summary>Bộ giọng cũ không ai dùng (trống): xóa khi chuyển sang 3 bộ giọng.</summary>
+    private static readonly string[] UnusedLegacy =
+    {
+        Root + "/Enemy/Enemy_Male_B_Voice.asset",
+        Root + "/Teammate/Teammate_Bravo_Voice.asset",
+        Root + "/Hostage/Hostage_Female_Voice.asset",
+    };
 
     [MenuItem("Tools/VR SWAT/Voice/Build All")]
     public static void BuildAll()
     {
-        CreateVoiceSets();
-        FillClipsFromFolders();
+        SetupVoiceSets();
         AssignToPrefabs();
     }
 
-    // ---------------- 1. Bộ giọng ----------------
+    // ---------------- 1. Bộ giọng + thư mục clip ----------------
 
-    [MenuItem("Tools/VR SWAT/Voice/1. Create Voice Sets")]
-    public static void CreateVoiceSets()
+    [MenuItem("Tools/VR SWAT/Voice/1. Setup Voice Sets")]
+    public static void SetupVoiceSets()
     {
-        for (int i = 0; i < Sets.Length; i++)
+        EnsureFolder(ClipsFolder);
+        foreach (var s in Sets)
         {
-            var s = Sets[i];
-            EnsureFolder($"{Root}/{s.folder}");
-            string path = PathOf(i);
-            var set = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(path);
+            var set = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(s.path);
+            if (set == null && AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(s.legacy) != null)
+            {
+                string err = AssetDatabase.MoveAsset(s.legacy, s.path); // giữ GUID: prefab vẫn trỏ đúng, clip giữ nguyên
+                if (!string.IsNullOrEmpty(err)) Debug.LogError($"[Voice] Không chuyển được {s.legacy}: {err}");
+                else Debug.Log($"[Voice] {s.legacy} -> {s.path}");
+                set = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(s.path);
+            }
             if (set == null)
             {
                 set = ScriptableObject.CreateInstance<NPCVoiceSet>();
-                set.Setup(s.role, s.gender, s.pitch);
-                AssetDatabase.CreateAsset(set, path);
-                Debug.Log($"[Voice] Tạo {path}");
+                set.Setup(s.role, s.gender, 1f);
+                AssetDatabase.CreateAsset(set, s.path);
+                Debug.Log($"[Voice] Tạo {s.path}");
             }
-            else
-            {
-                set.EnsureDefaultEntries();
-                EditorUtility.SetDirty(set);
-            }
-            foreach (NPCVoiceSet.Entry e in NPCVoiceSet.DefaultEntries(s.role))
-                EnsureFolder($"{Root}/{s.folder}/Lines/{e.Line}");
+            set.EnsureDefaultEntries();
+            EditorUtility.SetDirty(set);
         }
-
-        // Bộ giọng con tin nam có sẵn (Civilian): bổ sung câu mới (Pleading, Rescued), giữ clip cũ.
-        var male = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(HostageMaleVoice);
-        if (male != null)
+        foreach (string path in UnusedLegacy)
         {
-            male.EnsureDefaultEntries();
-            EditorUtility.SetDirty(male);
+            var old = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(path);
+            if (old == null) continue;
+            if (old.HasAnyClip) { Debug.LogWarning($"[Voice] Giữ {path}: đã có clip được gán."); continue; }
+            AssetDatabase.DeleteAsset(path);
+            Debug.Log($"[Voice] Xóa bộ giọng trống không dùng {path}");
         }
+        MoveClipsToOneFolder();
+        DeleteEmptyFolders(Root);
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Dồn mọi AudioClip dưới Assets/Audios/NPC về thư mục Clips (giữ GUID: các ô đã gán vẫn đúng).</summary>
+    private static void MoveClipsToOneFolder()
+    {
+        int moved = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { Root }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (Path.GetDirectoryName(path)!.Replace('\\', '/') == ClipsFolder) continue;
+            string target = AssetDatabase.GenerateUniqueAssetPath($"{ClipsFolder}/{Path.GetFileName(path)}");
+            string err = AssetDatabase.MoveAsset(path, target);
+            if (string.IsNullOrEmpty(err)) moved++;
+            else Debug.LogError($"[Voice] Không chuyển được {path}: {err}");
+        }
+        if (moved > 0) Debug.Log($"[Voice] Dồn {moved} clip về {ClipsFolder}.");
+    }
+
+    /// <summary>Xóa thư mục rỗng (không còn asset nào) dưới folder, trừ thư mục Clips.</summary>
+    private static void DeleteEmptyFolders(string folder)
+    {
+        foreach (string sub in AssetDatabase.GetSubFolders(folder)) DeleteEmptyFolders(sub);
+        if (folder == Root || folder == ClipsFolder) return;
+        if (AssetDatabase.FindAssets("", new[] { folder }).Length == 0 && AssetDatabase.GetSubFolders(folder).Length == 0)
+            AssetDatabase.DeleteAsset(folder);
     }
 
     // ---------------- 2. Prefab ----------------
@@ -86,7 +123,7 @@ public static class NPCVoiceSetupTool
     {
         EditPrefab(TeammatePrefab, root =>
         {
-            NPCVoice voice = SetupVoice(root, AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(PathOf(0)));
+            NPCVoice voice = SetupVoice(root, AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(TeammateVoice));
             if (root.TryGetComponent(out Teammate teammate))
             {
                 var so = new SerializedObject(teammate);
@@ -101,13 +138,14 @@ public static class NPCVoiceSetupTool
 
         EditPrefab(EnemyPrefab, root =>
         {
-            SetupVoice(root, AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(PathOf(2)));
+            SetupVoice(root, AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(EnemyVoice));
             GetOrAdd<NPCStun>(root);
             GetOrAdd<NPCHearing>(root);
         });
 
         EditPrefab(HostagePrefab, root =>
         {
+            SetupVoice(root, AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(HostageVoice));
             GetOrAdd<NPCStun>(root);
             GetOrAdd<NPCHearing>(root);
         });
@@ -132,44 +170,8 @@ public static class NPCVoiceSetupTool
         }
         if (so.FindProperty("_voiceSet").objectReferenceValue == null) so.FindProperty("_voiceSet").objectReferenceValue = set;
         so.ApplyModifiedPropertiesWithoutUndo();
-        if (set == null) Debug.LogWarning($"[Voice] {root.name}: chưa có bộ giọng, chạy '1. Create Voice Sets' trước.");
+        if (set == null) Debug.LogWarning($"[Voice] {root.name}: chưa có bộ giọng, chạy '1. Setup Voice Sets' trước.");
         return voice;
-    }
-
-    // ---------------- 3. Clip ----------------
-
-    [MenuItem("Tools/VR SWAT/Voice/3. Fill Clips From Folders")]
-    public static void FillClipsFromFolders()
-    {
-        for (int i = 0; i < Sets.Length; i++)
-            Fill(AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(PathOf(i)), $"{Root}/{Sets[i].folder}/Lines");
-        AssetDatabase.SaveAssets();
-    }
-
-    /// <summary>Câu nào chưa có clip thì lấy mọi AudioClip trong thư mục Lines/&lt;Câu&gt;/ (không ghi đè clip đã gán).</summary>
-    private static void Fill(NPCVoiceSet set, string linesFolder)
-    {
-        if (set == null) return;
-        var so = new SerializedObject(set);
-        SerializedProperty entries = so.FindProperty("_entries");
-        int filled = 0;
-        for (int i = 0; i < entries.arraySize; i++)
-        {
-            SerializedProperty e = entries.GetArrayElementAtIndex(i);
-            SerializedProperty clips = e.FindPropertyRelative("Clips");
-            if (clips.arraySize > 0) continue;
-            string line = ((NPCVoiceLine)e.FindPropertyRelative("Line").enumValueIndex).ToString();
-            string folder = $"{linesFolder}/{line}";
-            if (!AssetDatabase.IsValidFolder(folder)) continue;
-            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { folder });
-            clips.arraySize = guids.Length;
-            for (int c = 0; c < guids.Length; c++)
-                clips.GetArrayElementAtIndex(c).objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[c]));
-            if (guids.Length > 0) filled++;
-        }
-        so.ApplyModifiedPropertiesWithoutUndo();
-        if (filled > 0) Debug.Log($"[Voice] {set.name}: gán clip cho {filled} câu.");
     }
 
     // ---------------- Tiện ích ----------------
