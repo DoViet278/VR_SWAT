@@ -56,8 +56,6 @@ public class ChargingHandle : XRBaseInteractable
     [Header("Audio")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip chargeClip;
-    [Tooltip("PumpAction: tiếng kéo pump về sau (nhả vỏ).")]
-    [SerializeField] private AudioClip ejectClip;
     [Tooltip("PumpAction: tiếng đẩy pump lên (lên nòng).")]
     [SerializeField] private AudioClip chamberClip;
 
@@ -238,7 +236,6 @@ public class ChargingHandle : XRBaseInteractable
         {
             pumpPulled = true;
             ammoManager?.ExtractChamber();
-            PlayClip(ejectClip);
             hapticFeedback?.PlayPumpPull(CurrentInteractor);
             OnPumpPulled?.Invoke();
         }

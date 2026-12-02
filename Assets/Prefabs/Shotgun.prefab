@@ -11085,34 +11085,10 @@ MonoBehaviour:
       m_Calls: []
   OnSpentCaseEjected:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 3719625536999030964}
-        m_TargetAssemblyTypeName: ShellEjector, Assembly-CSharp
-        m_MethodName: EjectSpent
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
   OnLiveRoundEjected:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 3719625536999030964}
-        m_TargetAssemblyTypeName: ShellEjector, Assembly-CSharp
-        m_MethodName: EjectLive
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
   requireCharge: 1
   autoCycleOnFire: 0
   startChambered: 1
@@ -11133,10 +11109,8 @@ MonoBehaviour:
   roundsPerMinute: 30
   gunShotEffect: {fileID: 1727752209583915628}
   gunShotLiveTime: 0.1
-  usedShellTemplate: {fileID: 0}
   muzzlePoint: {fileID: 2143068031532000601}
-  shellSpeedMin: 20
-  shellSpeedMax: 30
+  shellEjector: {fileID: 3719625536999030964}
   ammoManager: {fileID: 3354299274817870394}
   dryFireAudioSource: {fileID: 0}
   gunShotAudioSource: {fileID: 8511756361571872663}
@@ -11262,14 +11236,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 424b014d31aa43d7980928e91dab10f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GunRecoilController
-  recoilStrength: 1
-  verticalRecoil: 4
-  horizontalRecoil: 0.6
+  aimReference: {fileID: 2143068031532000601}
+  verticalRecoil: 7
+  horizontalRecoil: 1.2
   recoveryTime: 0.5
   recoilDuration: 0.22
   recoilIntensity: 1
-  kickBackDistance: 0.03
-  maxVerticalClimb: 12
+  maxVerticalClimb: 16
   applyCameraKick: 0
   cameraRecoilPivot: {fileID: 0}
   cameraPitch: 0.6
@@ -39418,13 +39391,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8339823618659769079}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.5, y: 0.5, z: -0.5, w: 0.5}
-  m_LocalPosition: {x: 0.002, y: -0.538, z: 0.058}
+  m_LocalRotation: {x: 0, y: 0.5606, z: 0, w: 0.8281}
+  m_LocalPosition: {x: 0.002, y: -0.12, z: 0.058}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8247116685905549996}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 68.2, z: 0}
 --- !u!1 &8429992533550968559
 GameObject:
   m_ObjectHideFlags: 0

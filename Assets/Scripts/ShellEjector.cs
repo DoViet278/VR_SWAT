@@ -25,8 +25,9 @@ public class ShellEjector : MonoBehaviour
     [SerializeField] private bool matchGunScale = true;
     [Tooltip("Tự huỷ vỏ sau bao lâu. 0 = để nguyên TimedDestructor của mẫu.")]
     [SerializeField] private float shellLifetime = 6f;
-    [Tooltip("Tắt khói cho viên đạn còn nguyên bị nhả ra.")]
-    [SerializeField] private bool disableSmokeOnLiveRound = true;
+    [Tooltip("Tắt particle khói trên vỏ đạn nhả ra. Khói đầu nòng là việc của Gun.gunShotEffect, " +
+             "vỏ bay ra không mang khói theo.")]
+    [SerializeField] private bool disableShellSmoke = true;
 
     private Rigidbody gunBody;
     private Collider[] gunColliders;
@@ -37,19 +38,19 @@ public class ShellEjector : MonoBehaviour
         gunColliders = GetComponentsInChildren<Collider>(true);
     }
 
-    /// <summary>Nhả vỏ đạn đã bắn (có khói).</summary>
+    /// <summary>Nhả vỏ đạn đã bắn.</summary>
     public void EjectSpent()
     {
-        Eject(true);
+        Eject();
     }
 
     /// <summary>Nhả viên đạn còn nguyên do kéo pump khi chưa bắn.</summary>
     public void EjectLive()
     {
-        Eject(false);
+        Eject();
     }
 
-    private void Eject(bool spent)
+    private void Eject()
     {
         if (shellTemplate == null || ejectPoint == null)
             return;
@@ -78,7 +79,7 @@ public class ShellEjector : MonoBehaviour
         if (shellLifetime > 0f)
             Destroy(shell.gameObject, shellLifetime);
 
-        if (!spent && disableSmokeOnLiveRound)
+        if (disableShellSmoke)
             DisableParticles(shell.gameObject);
     }
 

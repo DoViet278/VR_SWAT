@@ -26,11 +26,15 @@ public class Gun : MonoBehaviour
     [SerializeField] private GameObject gunShotEffect;
     [SerializeField] private float gunShotLiveTime = 0.1f;
 
-    [Header("Shell")]
-    [SerializeField] private Rigidbody usedShellTemplate;
+    [Header("Aim")]
+    [Tooltip("Gốc tia bắn. +Z chỉ ra hướng nòng.")]
     [SerializeField] private Transform muzzlePoint;
-    [SerializeField] private float shellSpeedMin = 20f;
-    [SerializeField] private float shellSpeedMax = 30f;
+
+    [Header("Shell")]
+    [Tooltip("Bộ nhả vỏ đạn trên súng, nhả ngay tại phát bắn. Để trống = súng không nhả vỏ ở đây. " +
+             "Nếu muốn vỏ ra theo nhịp pump thì để trống và nối ShellEjector.EjectSpent vào " +
+             "GunAmmoManager.OnSpentCaseEjected, ĐỮNG làm cả hai: vỏ sẽ ra hai lần.")]
+    [SerializeField] private ShellEjector shellEjector;
 
     [Header("Ammo")]
     [SerializeField] private GunAmmoManager ammoManager;
@@ -249,7 +253,10 @@ public class Gun : MonoBehaviour
             chargingHandle?.PlayCycle(emptyAfterShot, cycleBudget);
         }
 
-        // EjectShell();
+        // Nhả vỏ ngay tại phát bắn, kể cả súng pump. Khẩu nào muốn vỏ ra theo nhịp pump thì
+        // để trống field này và nối qua event OnSpentCaseEjected của GunAmmoManager.
+        shellEjector?.EjectSpent();
+
         return true;
     }
 
@@ -357,20 +364,6 @@ public class Gun : MonoBehaviour
         GameObject instance = Instantiate(gunShotEffect, gunShotEffect.transform.position, gunShotEffect.transform.rotation, gunShotEffect.transform.parent);
         instance.SetActive(true);
         Destroy(instance, gunShotLiveTime);
-    }
-
-    private void EjectShell()
-    {
-        if (usedShellTemplate == null)
-            return;
-
-        Transform origin = muzzlePoint != null ? muzzlePoint : transform;
-        Rigidbody shellInstance = Instantiate(usedShellTemplate, origin.position, origin.rotation);
-
-        shellInstance.gameObject.SetActive(true);
-        shellInstance.transform.SetParent(null);
-        shellInstance.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-        shellInstance.linearVelocity = origin.forward * Random.Range(shellSpeedMin, shellSpeedMax);
     }
 
     private void OnDestroy()

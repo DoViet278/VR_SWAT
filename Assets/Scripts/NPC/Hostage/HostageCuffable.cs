@@ -1,6 +1,9 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using VRSwat.Restraints;
 
 /// <summary>
 /// Còng tay con tin đã đầu hàng bằng tay VR (cùng cách với NPCCuffable của NPC).
@@ -14,6 +17,9 @@ using UnityEngine.XR;
 [RequireComponent(typeof(Hostage))]
 public class HostageCuffable : MonoBehaviour
 {
+    /// <summary>Cổ tay nào làm cha của cặp còng đã khoá.</summary>
+    public enum WristSide { Left, Right }
+
     [Header("Đưa tay ra")]
     [SerializeField] private float _presentDistance = 2.2f;
     [SerializeField] private float _blendTime = 0.5f;
@@ -28,7 +34,43 @@ public class HostageCuffable : MonoBehaviour
     [SerializeField] private float _cuffTime = 1f;
     [Tooltip("Tay người chơi phải gần cổ tay con tin trong khoảng này mới còng được (m).")]
     [SerializeField] private float _maxHandDistance = 0.45f;
+    [Tooltip("Model còng gắn vào cổ tay sau khi còng xong (bản HandcuffWorn, không cầm lại được).")]
     [SerializeField] private GameObject _cuffsPrefab;
+
+    [Tooltip("Vị trí cặp còng so với CuffPoint (local, m). Mặc định là tư thế đã căn tay trên " +
+             "con tin: còng nằm vắt ngang hai cổ tay chắp sau lưng.")]
+    [SerializeField] private Vector3 _cuffsLocalPosition = new Vector3(0.1543f, 0.0081f, -0.0948f);
+
+    [Tooltip("Góc xoay cặp còng so với CuffPoint (local, độ).")]
+    [SerializeField] private Vector3 _cuffsLocalEuler = new Vector3(52.909f, 0f, 0f);
+
+    [Tooltip("Scale của cặp còng. Model dựng theo đơn vị mm nên 0.0001 mới ra cỡ thật. Để " +
+             "(0,0,0) thì giữ nguyên scale của prefab.")]
+    [SerializeField] private Vector3 _cuffsLocalScale = new Vector3(0.0001f, 0.0001f, 0.0001f);
+
+    [Tooltip("Tắt Rigidbody / Collider / XR Grab trên cặp còng vừa gắn. BẮT BUỘC bật khi dùng " +
+             "thẳng Prefabs/Handcuff.prefab: còn Rigidbody thì còng rơi khỏi cổ tay ngay, còn XR " +
+             "Grab thì người chơi cầm lại được cặp còng đang khoá trên tay con tin.")]
+    [SerializeField] private bool _freezeCuffs = true;
+
+    [Tooltip("Căn còng theo CuffPoint xong thì gắn hẳn vào xương cổ tay. Bật: cặp còng dính theo " +
+             "cổ tay trong mọi anim sau đó (giật mình, thở, chết). Tắt: còng chỉ bám theo điểm " +
+             "giữa hai cổ tay và lệch đi mỗi khi cổ tay xoay.")]
+    [SerializeField] private bool _parentCuffsToWrist = true;
+
+    [Tooltip("Xương cổ tay làm cha của cặp còng (chỉ dùng khi bật Parent Cuffs To Wrist).")]
+    [SerializeField] private WristSide _cuffsWrist = WristSide.Left;
+
+    [Tooltip("Chỉ hiện cặp còng trên cổ tay sau khi chuỗi anim bị còng đã chạy xong. Tắt thì " +
+             "còng hiện ngay lúc bóp cò, lúc hai cổ tay còn chưa vào tư thế bị còng.")]
+    [SerializeField] private bool _attachCuffsAfterAnim = true;
+
+    [Tooltip("Chờ tối đa bấy nhiêu giây cho chuỗi anim bị còng chạy xong rồi mới báo " +
+             "CuffAnimFinished (cặp còng trên tay người chơi chờ tín hiệu này để biến đi).")]
+    [SerializeField] private float _cuffAnimTimeout = 6f;
+
+    [Tooltip("In ra Console chỗ gắn còng lúc còng xong. Tắt khi build thật.")]
+    [SerializeField] private bool _logCuffAttach = true;
     [SerializeField] private AudioClip _cuffClip;
     [SerializeField] private bool _keyboardR = true;
 
@@ -39,6 +81,7 @@ public class HostageCuffable : MonoBehaviour
     [SerializeField] private float _testRestrainDelay = 2f;
 
     private Hostage _hostage;
+    private Animator _animator;
     private NPCHandsIK _ik;
     private Transform _cuffPoint;
     private Transform _leftHand, _rightHand;
@@ -66,6 +109,12 @@ public class HostageCuffable : MonoBehaviour
 
     /// <summary>Đã đầu hàng, chưa bị còng, còn sống.</summary>
     public bool IsCuffable => _hostage != null && Cuffable;
+
+    /// <summary>
+    /// Bắn ra khi chuỗi anim bị còng đã chạy xong (Cuffed -> CuffedFlinch -> Cuffed), hoặc khi
+    /// hết hạn chờ. Cặp còng cầm tay nghe tín hiệu này để tự xoá khỏi tay người chơi.
+    /// </summary>
+    public event System.Action<HostageCuffable> CuffAnimFinished;
 
     /// <summary>Đang bị một đồng đội AI còng.</summary>
     public bool IsAICuffing => _aiCuffer != null;
@@ -103,6 +152,7 @@ public class HostageCuffable : MonoBehaviour
     {
         _hostage = GetComponent<Hostage>();
         Animator animator = GetComponentInChildren<Animator>();
+        _animator = animator;
         if (animator != null && animator.isHuman)
         {
             _leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
@@ -141,11 +191,21 @@ public class HostageCuffable : MonoBehaviour
         UpdateCuffing();
     }
 
-    private void LateUpdate()
+    private void LateUpdate() => UpdateCuffPoint();
+
+    /// <summary>
+    /// Đưa CuffPoint về đúng điểm giữa hai cổ tay của frame hiện tại. Gọi trong LateUpdate (sau
+    /// khi Animator đã ghi pose) và gọi lại ngay trước lúc gắn còng, để cặp còng được căn theo tư
+    /// thế thật chứ không theo pose của frame trước.
+    /// </summary>
+    private void UpdateCuffPoint()
     {
         if (_cuffPoint != null && _leftHand != null && _rightHand != null)
             _cuffPoint.position = (_leftHand.position + _rightHand.position) * 0.5f;
     }
+
+    /// <summary>Xương cổ tay làm cha của cặp còng đã khoá.</summary>
+    private Transform CuffWristBone() => _cuffsWrist == WristSide.Right ? _rightHand : _leftHand;
 
     // ---------- Test ----------
 
@@ -263,14 +323,210 @@ public class HostageCuffable : MonoBehaviour
         CompleteCuff(hand);
     }
 
-    private void CompleteCuff(XRNode? hand)
+    /// <summary>
+    /// Còng ngay lập tức, không cần giữ nút: dành cho cặp còng cầm tay (<c>HandcuffTool</c>) đã tự
+    /// kiểm tra khoảng cách và hướng chĩa của chính nó rồi. Hai đường còng (tay không giữ Grip,
+    /// hay bóp cò cặp còng) cùng hạ cánh ở <see cref="CompleteCuff"/> nên kết quả không lệch nhau:
+    /// anim Cuffed, thoại "Cuffed", <c>Hostage.OnRestrained</c>, model còng gắn vào cổ tay.
+    /// </summary>
+    /// <param name="cuffsPrefab">
+    /// Model còng gắn vào cổ tay con tin. Để null thì dùng Cuffs Prefab đặt sẵn trên component này.
+    /// </param>
+    /// <returns>false khi con tin không còng được nữa (chưa đầu hàng / đã bị còng / đã chết / đồng đội AI đang còng).</returns>
+    /// <param name="forceSurrender">
+    /// Con tin chưa đầu hàng thì ép nó đầu hàng rồi còng luôn, thay vì từ chối. Người chơi đã đưa
+    /// được cặp còng tới sát cổ tay thì coi như con tin đã chịu thua — bắt phải hô hàng trước mới
+    /// còng được là chỗ hay làm người chơi tưởng tính năng hỏng (bóp cò mà không có gì xảy ra).
+    /// </param>
+    /// <param name="surrenderDelay">
+    /// Ép đầu hàng thì chờ bấy nhiêu giây rồi mới khoá còng, để kịp thấy nhịp quỳ xuống giơ tay
+    /// trước khi sang tư thế bị còng. 0 = còng ngay trong frame đó.
+    /// </param>
+    public bool CuffNow(GameObject cuffsPrefab = null, bool forceSurrender = false, float surrenderDelay = 0.4f)
+    {
+        if (_aiCuffer != null) return false;
+
+        if (IsCuffable)
+        {
+            CancelCuffing();
+            CompleteCuff(null, cuffsPrefab);
+            return _hostage.IsRestrained;
+        }
+
+        if (!forceSurrender || !CanForceSurrender || _forcedCuffPending) return false;
+
+        CancelCuffing();
+
+        // Animator vào state Cuffed qua Any State với điều kiện (trigger Restrain + bool
+        // Surrendered), nên phải Surrender() trước, nếu không trigger bắn ra rơi vào hư không.
+        if (!_hostage.IsSurrendered && !_hostage.Surrender()) return false;
+
+        StartCoroutine(ForcedCuffRoutine(cuffsPrefab, surrenderDelay));
+        return true;
+    }
+
+    /// <summary>Còn sống, chưa bị còng: ép đầu hàng rồi còng được, dù hiện chưa giơ tay.</summary>
+    public bool CanForceSurrender => _hostage != null && !_hostage.IsDead && !_hostage.IsRestrained;
+
+    private bool _forcedCuffPending;
+
+    private IEnumerator ForcedCuffRoutine(GameObject cuffsPrefab, float delay)
+    {
+        _forcedCuffPending = true;
+
+        if (delay > 0f) yield return new WaitForSeconds(delay);
+
+        _forcedCuffPending = false;
+
+        // Trong lúc chờ con tin có thể chết, hoặc bị đồng đội AI còng mất.
+        if (IsCuffable && _aiCuffer == null) CompleteCuff(null, cuffsPrefab);
+    }
+
+    private void CompleteCuff(XRNode? hand, GameObject cuffsPrefabOverride = null)
     {
         if (!_hostage.Restrain()) return;
 
+        GameObject cuffs = cuffsPrefabOverride != null ? cuffsPrefabOverride : _cuffsPrefab;
+
         if (_cuffClip != null) AudioSource.PlayClipAtPoint(_cuffClip, _cuffPoint.position);
         if (hand.HasValue) PlayerCuffInput.Haptic(hand.Value, 0.6f, 0.15f);
-        if (_cuffsPrefab != null && _leftHand != null) Instantiate(_cuffsPrefab, _leftHand, false);
+        // Gắn còng ngay, hay chờ hết anim rồi mới gắn: chờ thì cặp còng chỉ hiện khi hai cổ tay đã
+        // nằm đúng tư thế bị còng, nên offset đã căn trong Inspector mới khớp với cổ tay thật.
+        if (!_attachCuffsAfterAnim) AttachCuffs(cuffs);
+        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null));
     }
+
+    /// <summary>
+    /// Chờ chuỗi anim bị còng chạy hết (Cuffed -> CuffedFlinch -> về lại Cuffed) rồi bắn
+    /// <see cref="CuffAnimFinished"/>.
+    ///
+    /// Cặp còng trên tay người chơi nghe tín hiệu này để biến đi: xoá ngay lúc bóp cò thì cặp
+    /// còng bốc hơi trong khi con tin còn đang quỳ xuống, nhìn như lỗi hơn là như một động tác.
+    ///
+    /// Có hạn chót (<see cref="_cuffAnimTimeout"/>): con tin chết giữa chừng, Animator bị đổi, hay
+    /// state đặt tên khác thì vẫn phải bắn tín hiệu, nếu không cặp còng kẹt lại trên tay vĩnh viễn.
+    /// </summary>
+    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach)
+    {
+        float deadline = Time.time + Mathf.Max(0.1f, _cuffAnimTimeout);
+
+        if (_animator != null)
+        {
+            // Vào hẳn state Cuffed trước đã: trước lúc đó hai cổ tay còn ở tư thế quỳ giơ tay, căn
+            // còng vào đó thì còng nằm lệch khỏi cổ tay. Cửa sổ chờ riêng và ngắn, để trường hợp
+            // state bị đổi tên không ăn trọn cả _cuffAnimTimeout ở đây.
+            float enterDeadline = Mathf.Min(deadline, Time.time + 1.5f);
+            while (Time.time < enterDeadline &&
+                   (_animator.IsInTransition(0) || !IsInState("Cuffed")))
+                yield return null;
+
+            // Nhịp giật mình do Hostage hẹn giờ sau khi còng; chờ qua nó rồi mới xét anim.
+            float flinchDelay = _hostage != null ? _hostage.CuffFlinchDelay : -1f;
+            if (flinchDelay > 0f) yield return new WaitForSeconds(flinchDelay);
+            yield return null; // cho trigger Flinch kịp bắn trong frame này
+
+            while (Time.time < deadline &&
+                   (_animator.IsInTransition(0) || IsInState("CuffedFlinch")))
+                yield return null;
+        }
+
+        // Gắn trước rồi mới bắn tín hiệu: cặp còng trên tay người chơi biến đi ở cùng frame mà
+        // còng trên cổ tay con tin hiện ra, không có frame nào trống cả hai.
+        if (cuffsToAttach != null) AttachCuffs(cuffsToAttach);
+
+        CuffAnimFinished?.Invoke(this);
+    }
+
+    private bool IsInState(string stateName) =>
+        _animator != null && _animator.GetCurrentAnimatorStateInfo(0).IsName(stateName);
+
+    /// <summary>
+    /// Gắn model còng vào cổ tay con tin: làm con của <c>CuffPoint</c> (điểm giữa hai cổ tay,
+    /// LateUpdate bám theo xương nên còng đi theo mọi anim) rồi đặt đúng local transform đã căn
+    /// tay trong Inspector.
+    ///
+    /// Đặt theo local transform chứ không tự tính từ pivot hay bounds của prefab: pivot của model
+    /// còng nằm lệch hẳn khỏi khối lưới, mà "căn cho đẹp" là việc của mắt người - số đã căn một
+    /// lần thì cứ dùng lại, máy đoán lại mỗi lần chỉ ra chỗ khác.
+    /// </summary>
+    private void AttachCuffs(GameObject cuffs)
+    {
+        if (cuffs == null)
+        {
+            Debug.LogWarning($"{name}: còng xong nhưng KHÔNG CÓ MODEL CÒNG để gắn. Gán " +
+                             "Prefabs/Handcuff.prefab (hoặc HandcuffWorn.prefab) vào ô 'Cuffs " +
+                             "Prefab' của HostageCuffable, hoặc của cặp còng (HandcuffTool).", this);
+            return;
+        }
+
+        UpdateCuffPoint(); // căn theo pose của frame này, không phải frame trước
+
+        Transform parent = _cuffPoint != null ? _cuffPoint : transform;
+
+        GameObject instance = Instantiate(cuffs, parent);
+        Transform t = instance.transform;
+
+        t.localPosition = _cuffsLocalPosition;
+        t.localRotation = Quaternion.Euler(_cuffsLocalEuler);
+
+        if (_cuffsLocalScale != Vector3.zero)
+            t.localScale = _cuffsLocalScale;
+
+        if (_freezeCuffs) FreezeCuffs(instance);
+
+        // Căn xong thì đổi cha sang xương cổ tay, giữ nguyên transform thế giới vừa căn
+        // (worldPositionStays = true). CuffPoint chỉ bám vị trí điểm giữa hai cổ tay chứ không lấy
+        // hướng xoay của chúng, nên còng để lại dưới CuffPoint sẽ lệch mỗi khi con tin xoay tay;
+        // dính vào xương thì đi theo cổ tay cả vị trí lẫn hướng.
+        Transform bone = CuffWristBone();
+        if (_parentCuffsToWrist && bone != null)
+        {
+            t.SetParent(bone, true);
+            parent = bone;
+        }
+
+        if (instance.GetComponentInChildren<Renderer>(true) == null)
+            Debug.LogWarning($"{name}: model còng '{cuffs.name}' KHÔNG CÓ Renderer nào -> gắn vào " +
+                             "cổ tay rồi nhưng không nhìn thấy gì.", instance);
+        else if (_logCuffAttach)
+            Debug.Log($"{name}: đã gắn còng '{cuffs.name}' vào '{parent.name}' " +
+                      $"(local {t.localPosition}, euler {t.localEulerAngles}, scale {t.localScale}).",
+                      instance);
+    }
+
+    /// <summary>
+    /// Cặp còng đã khoá trên tay con tin thì thôi làm vật thể vật lý: tắt Rigidbody (không rơi,
+    /// không va), tắt Collider, tắt phần cầm nắm XR và cả HandcuffTool (không ai cầm cặp còng
+    /// đang khoá trên cổ tay người khác để đi còng tiếp).
+    ///
+    /// Tắt chứ không xoá component: xoá Rigidbody lúc XR Grab Interactable còn đó thì Unity chặn,
+    /// mà thứ tự xoá đúng lại tuỳ từng prefab.
+    /// </summary>
+    private static void FreezeCuffs(GameObject instance)
+    {
+        foreach (Rigidbody body in instance.GetComponentsInChildren<Rigidbody>(true))
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.useGravity = false;
+            body.isKinematic = true;
+            body.detectCollisions = false;
+        }
+
+        foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
+            collider.enabled = false;
+
+        foreach (XRBaseInteractable interactable in
+                 instance.GetComponentsInChildren<XRBaseInteractable>(true))
+            interactable.enabled = false;
+
+        foreach (HandcuffTool tool in instance.GetComponentsInChildren<HandcuffTool>(true))
+            tool.enabled = false;
+    }
+
+    /// <summary>Gắn thử model còng ngay lúc đang Play, không cần còng lại từ đầu.</summary>
+    [ContextMenu("Test: Gắn model còng ngay")]
+    private void TestAttachCuffs() => AttachCuffs(_cuffsPrefab);
 
     private void CancelCuffing()
     {
