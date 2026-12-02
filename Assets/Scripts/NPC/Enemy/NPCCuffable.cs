@@ -44,6 +44,9 @@ public class NPCCuffable : MonoBehaviour
     [SerializeField] private float _turnSpeed = 90f;
     [Tooltip("Đầu hàng (kể cả đã bị còng) thì luôn quay mặt về phía người chơi, ở bất kỳ khoảng cách nào (trừ lúc đồng đội AI đang còng).")]
     [SerializeField] private bool _alwaysFacePlayer = true;
+    [Tooltip("Lúc người chơi bắt đầu còng (và sau khi đã bị còng) thì NPC quay LƯNG lại phía người " +
+             "chơi, cho đúng động tác còng tay ra sau lưng. Tắt thì vẫn quay mặt về người chơi như cũ.")]
+    [SerializeField] private bool _turnAwayWhenCuffing = true;
 
     [Header("Còng")]
     [Tooltip("Giữ nút còng trên cổ tay NPC bao lâu thì còng xong (giây).")]
@@ -216,8 +219,9 @@ public class NPCCuffable : MonoBehaviour
         float step = _blendTime <= 0f ? 1f : Time.deltaTime / _blendTime;
         _weight = Mathf.MoveTowards(_weight, want ? 1f : 0f, step);
 
-        bool face = want || (_alwaysFacePlayer && _npc.IsSurrendered && !_npc.IsDead && _aiCuffer == null);
-        if (face && player != null) FacePlayer(player.position);
+        bool away = TurnAwayActive;
+        bool face = want || away || (_alwaysFacePlayer && _npc.IsSurrendered && !_npc.IsDead && _aiCuffer == null);
+        if (face && player != null) FacePlayer(player.position, away);
         else _facing = false;
         UpdateIK(player);
 
@@ -289,16 +293,27 @@ public class NPCCuffable : MonoBehaviour
         // Lòng bàn tay úp vào nhau, ngón tay chỉ ra trước.
         _ik.LeftHandRotation = Quaternion.LookRotation(t.forward, t.right);
         _ik.RightHandRotation = Quaternion.LookRotation(t.forward, -t.right);
-        _ik.LookAt = player != null ? player.position : center + t.forward;
+        // Quay lưng rồi thì thôi ngoái nhìn người chơi: đầu vặn ngược 180° trông như gãy cổ.
+        _ik.LookAt = player != null && !TurnAwayActive ? player.position : center + t.forward;
     }
 
     private bool _facing;
 
-    private void FacePlayer(Vector3 playerPos)
+    /// <summary>
+    /// Đang trong lúc còng (người chơi giữ nút / đang ép đầu hàng để còng), hoặc đã bị còng: quay
+    /// lưng lại phía người chơi. Đồng đội AI còng thì không áp dụng — nó vốn đã vòng ra sau lưng,
+    /// NPC xoay thêm nữa thì hai bên quay vòng quanh nhau.
+    /// </summary>
+    private bool TurnAwayActive =>
+        _turnAwayWhenCuffing && _aiCuffer == null && !_npc.IsDead &&
+        (_vrCuffing || _keyboardCuffing || _forcedCuffPending || _npc.IsRestrained);
+
+    private void FacePlayer(Vector3 playerPos, bool away = false)
     {
         if (_turnSpeed <= 0f) return;
         Vector3 dir = playerPos - transform.position;
         dir.y = 0f;
+        if (away) dir = -dir; // quay lưng: nhìn ra hướng ngược với người chơi
         if (dir.sqrMagnitude < 0.01f) return;
         Quaternion goal = Quaternion.LookRotation(dir);
         // Lệch quá 20° mới bắt đầu quay, quay tới khi còn dưới 3° (không xoay lắc liên tục theo đầu người chơi).
@@ -310,12 +325,21 @@ public class NPCCuffable : MonoBehaviour
 
     // ---------- Còng ----------
 
+    /// <summary>
+    /// Khoảng cách tay - cổ tay còn được tính là "đang giữ nút còng". Lúc NPC quay lưng lại, hai
+    /// cổ tay xoay theo người và chạy ra xa tay người chơi cả nửa vòng; không nới khoảng cách ở đây
+    /// thì vừa bấm nút là lượt còng tự huỷ ngay giữa chừng. Lúc BẮT ĐẦU bấm vẫn xét
+    /// <see cref="_maxHandDistance"/> như cũ, nên vẫn phải đưa tay tới đúng cổ tay mới còng được.
+    /// </summary>
+    private float HoldDistance =>
+        TurnAwayActive ? _maxHandDistance + _handsForward * 2f + 0.2f : _maxHandDistance;
+
     private void UpdateVRInput()
     {
         PlayerCuffInput input = PlayerCuffInput.Instance;
         if (_vrCuffing)
         {
-            if (!input.IsHolding(PlayerCuffInput.Target.Enemy, _cuffHand, _cuffPoint.position, _maxHandDistance))
+            if (!input.IsHolding(PlayerCuffInput.Target.Enemy, _cuffHand, _cuffPoint.position, HoldDistance))
             {
                 _vrCuffing = false;
                 if (!_keyboardCuffing) _cuffProgress = 0f;
