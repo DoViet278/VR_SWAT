@@ -798,10 +798,10 @@ public class Teammate : MonoBehaviour
         _lastShoutAt[suspect] = Time.time;
         _lastShout = Time.time;
         Say("Police! Drop your weapon!", NPCVoiceLine.ShoutCompliance, _shoutClips);
-        if (suspect.TryGetComponent(out NPCMorale morale)) morale.ReceiveComplianceOrder(transform.position);
-        else suspect.NotifyThreat();
+        if (suspect.TryGetComponent(out NPCMorale morale)) morale.ReceiveComplianceOrder(transform.position, gameObject);
+        else suspect.NotifyThreat(gameObject);
         // Như SWAT 4: mọi người khác nghe được (nghi phạm khác, con tin) cũng xét tuân lệnh.
-        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, suspect.gameObject);
+        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, suspect.gameObject, gameObject);
         NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
         return true;
     }
@@ -815,7 +815,7 @@ public class Teammate : MonoBehaviour
         if (target == null || Time.time < _lastShout + _shoutCooldown) return false;
         _lastShout = Time.time;
         Say("Police! Get down on the ground!", NPCVoiceLine.ShoutCompliance, _shoutClips);
-        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius);
+        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, issuer: gameObject);
         NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
         return true;
     }

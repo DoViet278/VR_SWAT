@@ -91,7 +91,7 @@ public struct MirrorReport
 ///
 /// - Fall in        : Follow Me: hàng một sau lưng người chơi (việc mặc định khi vào màn). Move Forward: hàng một phía
 ///                    trước. Cover Me: người 1 trước, người 2 sau (Formation, Teammate.TryGetFollowSlot).
-/// - Stack up       : A -> door.stackLeft, B -> door.stackRight, đi lần lượt (MoveOneByOne); tới nơi thì chĩa súng vào
+/// - Stack up       : A -> door.stackLeft, B -> door.stackRight, đi lần lượt (MoveOneByOne; lệnh có mở cửa thì đi cùng lúc); tới nơi thì chĩa súng vào
 ///                    giữa cửa. Tín hiệu SquadStacked.
 /// - Lệnh test trên một Teammate: đồng đội đó (Lead) là người mở cửa / phá khóa / ném flash / đi và vào trước.
 /// - Open door      : stack up -> A mở cửa -> cả hai chĩa súng vào phòng. Cửa khóa: A tới lắc tay nắm (không tự mở được),
@@ -659,14 +659,15 @@ public class SquadController : MonoBehaviour
 
     // ---------- Các lệnh ----------
 
-    private IEnumerator StackUp(DoorController door)
+    /// <param name="together">Lệnh có mở cửa: cả hai đi cùng lúc, không chờ người đi trước (bỏ qua MoveOneByOne).</param>
+    private IEnumerator StackUp(DoorController door, bool together = false)
     {
         Vector3 look = DoorAimPoint(door);
         Teammate a = Alive(A), b = Alive(B);
         // Chỉ còn 1 người: đứng chỗ stackLeft.
         Teammate left = a ?? b, right = a != null ? b : null;
 
-        if (_moveOneByOne && left != null && right != null)
+        if (_moveOneByOne && !together && left != null && right != null)
         {
             // Lần lượt: người được chỉ định (không có thì A) đi trước, tới chỗ thì chĩa súng vào cửa, rồi người sau mới đi.
             bool rightFirst = Lead == right;
@@ -700,7 +701,7 @@ public class SquadController : MonoBehaviour
 
     private IEnumerator OpenOnly(DoorController door)
     {
-        if (!IsStackedAt(door)) yield return StackUp(door);
+        if (!IsStackedAt(door)) yield return StackUp(door, true);
         Teammate opener = Opener;
         yield return OpenSequence(door, false, false, reportToPlayer: true);
         if (door == null || door.State == DoorState.Locked) yield break; // đã về báo người chơi "Door is locked."
@@ -714,7 +715,7 @@ public class SquadController : MonoBehaviour
     /// </summary>
     private IEnumerator OpenAndFlashCmd(DoorController door)
     {
-        if (!IsStackedAt(door)) yield return StackUp(door);
+        if (!IsStackedAt(door)) yield return StackUp(door, true);
         Teammate opener = Opener;
         yield return OpenSequence(door, false, false);
         if (door == null || !IsOpen(door))
@@ -753,7 +754,7 @@ public class SquadController : MonoBehaviour
 
     private IEnumerator FlashOnly(DoorController door)
     {
-        if (!IsStackedAt(door)) yield return StackUp(door);
+        if (!IsStackedAt(door)) yield return StackUp(door, true);
         yield return OpenSequence(door, false, false);
         if (IsOpen(door)) yield return ThrowFlash(door);
         HoldAll(IsOpen(door) ? RoomLookPoint(door) : DoorAimPoint(door), door);
@@ -761,7 +762,7 @@ public class SquadController : MonoBehaviour
 
     private IEnumerator Clear(DoorController door, bool flash, bool pickIfLocked)
     {
-        if (!IsStackedAt(door)) yield return StackUp(door);
+        if (!IsStackedAt(door)) yield return StackUp(door, true);
         yield return OpenSequence(door, pickIfLocked, true);
         if (door == null || !IsOpen(door)) yield break;
         if (flash) yield return ThrowFlash(door);
@@ -1097,7 +1098,7 @@ public class SquadController : MonoBehaviour
         }
 
         int id = cuffer.GiveOrder(TeammateOrder.Restrain, target.transform.position, chest, null, target);
-        yield return WaitDone(cuffer, id, timeout: _stepTimeout * 2f + 4f);
+        yield return WaitDone(cuffer, id, timeout: _stepTimeout * 3f); // đi vòng ra sau lưng rồi mới còng
         if (Alive(cuffer) == null) yield break;
         if (!IsRestrained(target))
         {

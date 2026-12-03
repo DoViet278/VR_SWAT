@@ -107,6 +107,17 @@ public class HostageCuffable : MonoBehaviour
     private Object _aiCuffer;
     private float _aiProgress;
 
+    // Tư thế chắp tay sau lưng cho đồng đội còng (local, m): gần đúng cổ tay của anim Cuffed.
+    private const float BehindHandsHeight = 0.72f;
+    private const float BehindHandsBack = 0.3f;
+
+    private bool _handsBehind;      // đang đưa (và giữ) hai tay sau lưng
+    private float _behindWeight;    // 0-1
+    private float _holdStillUntil;
+
+    /// <summary>Đồng đội đang vòng ra sau để còng: đứng yên, không xoay theo người chơi. Gọi mỗi frame.</summary>
+    public void HoldStillForAICuff() => _holdStillUntil = Time.time + 0.5f;
+
     /// <summary>Điểm giữa 2 cổ tay (đồng đội đưa tay tới đây khi còng).</summary>
     public Transform CuffPoint => _cuffPoint;
 
@@ -128,6 +139,7 @@ public class HostageCuffable : MonoBehaviour
         if (!IsCuffable || (_aiCuffer != null && _aiCuffer != cuffer)) return false;
         if (_aiCuffer != cuffer) _aiProgress = 0f;
         _aiCuffer = cuffer;
+        _handsBehind = true;
         CancelCuffing();
         return true;
     }
@@ -148,6 +160,7 @@ public class HostageCuffable : MonoBehaviour
     {
         if (_aiCuffer != cuffer) return;
         _aiCuffer = null;
+        _handsBehind = false;
         _aiProgress = 0f;
     }
 
@@ -182,8 +195,11 @@ public class HostageCuffable : MonoBehaviour
         float step = _blendTime <= 0f ? 1f : Time.deltaTime / _blendTime;
         _weight = Mathf.MoveTowards(_weight, want ? 1f : 0f, step);
 
+        _behindWeight = Mathf.MoveTowards(_behindWeight, _handsBehind && !_hostage.IsDead ? 1f : 0f, step);
+
         bool away = TurnAwayActive;
         bool face = want || away || (_alwaysFacePlayer && _hostage.IsSurrendered && !_hostage.IsDead && _aiCuffer == null);
+        if (_handsBehind || Time.time < _holdStillUntil) face = false; // đồng đội đang ở sau lưng
         if (face && player != null) FacePlayer(player.position, away);
         else _facing = false;
         UpdateIK(player);
@@ -241,15 +257,20 @@ public class HostageCuffable : MonoBehaviour
     private void UpdateIK(Transform player)
     {
         if (_ik == null) return;
-        _ik.Weight = _weight;
+        _ik.Weight = Mathf.Max(_weight, _behindWeight);
         Transform t = transform;
-        Vector3 center = t.position + t.up * _handsHeight + t.forward * _handsForward;
+        // Đang chìa tay ra trước mà đồng đội còng thì chuyển dần ra sau; chưa chìa thì đưa thẳng ra sau.
+        float back = _behindWeight <= 0f ? 0f : _weight <= 0f ? 1f : _behindWeight;
+        Vector3 center = Vector3.Lerp(t.position + t.up * _handsHeight + t.forward * _handsForward,
+            t.position + t.up * BehindHandsHeight - t.forward * BehindHandsBack, back);
+        Quaternion pitch = Quaternion.AngleAxis(90f * back, t.right); // sau lưng: ngón tay chỉ xuống
         _ik.LeftHandPosition = center - t.right * _wristGap;
         _ik.RightHandPosition = center + t.right * _wristGap;
-        _ik.LeftHandRotation = Quaternion.LookRotation(t.forward, t.right);
-        _ik.RightHandRotation = Quaternion.LookRotation(t.forward, -t.right);
+        _ik.LeftHandRotation = pitch * Quaternion.LookRotation(t.forward, t.right);
+        _ik.RightHandRotation = pitch * Quaternion.LookRotation(t.forward, -t.right);
         // Quay lưng rồi thì thôi ngoái nhìn người chơi: đầu vặn ngược 180° trông như gãy cổ.
-        _ik.LookAt = player != null && !TurnAwayActive ? player.position : center + t.forward;
+        _ik.LookAt = back > 0f ? t.position + t.up * 1.2f + t.forward * 2f
+            : player != null && !TurnAwayActive ? player.position : center + t.forward;
     }
 
     private bool _facing;
@@ -416,8 +437,17 @@ public class HostageCuffable : MonoBehaviour
         if (hand.HasValue) PlayerCuffInput.Haptic(hand.Value, 0.6f, 0.15f);
         // Gắn còng ngay, hay chờ hết anim rồi mới gắn: chờ thì cặp còng chỉ hiện khi hai cổ tay đã
         // nằm đúng tư thế bị còng, nên offset đã căn trong Inspector mới khớp với cổ tay thật.
+        // Không camera nào nhìn thấy thì Animator không ghi xương (CullUpdateTransforms), còng sẽ gắn theo tư thế cũ
+        // (đồng đội còng lúc người chơi nhìn chỗ khác): cho chạy đủ tới khi gắn xong.
+        AnimatorCullingMode culling = default;
+        if (_animator != null)
+        {
+            culling = _animator.cullingMode;
+            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
         if (!_attachCuffsAfterAnim) AttachCuffs(cuffs);
-        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null));
+        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null, culling));
     }
 
     /// <summary>
@@ -430,7 +460,7 @@ public class HostageCuffable : MonoBehaviour
     /// Có hạn chót (<see cref="_cuffAnimTimeout"/>): con tin chết giữa chừng, Animator bị đổi, hay
     /// state đặt tên khác thì vẫn phải bắn tín hiệu, nếu không cặp còng kẹt lại trên tay vĩnh viễn.
     /// </summary>
-    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach)
+    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach, AnimatorCullingMode cullingAfter)
     {
         float deadline = Time.time + Mathf.Max(0.1f, _cuffAnimTimeout);
 
@@ -443,6 +473,7 @@ public class HostageCuffable : MonoBehaviour
             while (Time.time < enterDeadline &&
                    (_animator.IsInTransition(0) || !IsInState("Cuffed")))
                 yield return null;
+            _handsBehind = false; // anim Cuffed đã giữ tay sau lưng
 
             // Nhịp giật mình do Hostage hẹn giờ sau khi còng; chờ qua nó rồi mới xét anim.
             float flinchDelay = _hostage != null ? _hostage.CuffFlinchDelay : -1f;
@@ -456,7 +487,9 @@ public class HostageCuffable : MonoBehaviour
 
         // Gắn trước rồi mới bắn tín hiệu: cặp còng trên tay người chơi biến đi ở cùng frame mà
         // còng trên cổ tay con tin hiện ra, không có frame nào trống cả hai.
+        _handsBehind = false;
         if (cuffsToAttach != null) AttachCuffs(cuffsToAttach);
+        if (_animator != null && !_hostage.IsDead) _animator.cullingMode = cullingAfter; // chết: NPCRagdoll tự lo
 
         CuffAnimFinished?.Invoke(this);
     }

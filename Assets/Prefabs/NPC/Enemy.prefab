@@ -1810,7 +1810,7 @@ MonoBehaviour:
   _turnAwayWhenCuffing: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
-  _cuffsPrefab: {fileID: 0}
+  _cuffsPrefab: {fileID: 2644513676205450714, guid: 4e7e852c557db1e4fb509d48aca31ac2, type: 3}
   _cuffClip: {fileID: 0}
   _sayWhenCuffed: 1
   _cuffFlinchDelay: 0.6

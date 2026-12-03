@@ -58,6 +58,7 @@ public class PlayerShout : MonoBehaviour
         TutorialSignals.Raise(Sig.PlayerShout, this, mouth.position);
         Shouted?.Invoke(mouth.position, _radius, _throughWallsRadius);
         NPCHearing.Report(mouth.position, _radius, NoiseType.Shout, transform.root.gameObject);
-        return Compliance.Order(mouth.position, _radius, _throughWallsRadius); // nghi phạm + con tin
+        return Compliance.Order(mouth.position, _radius, _throughWallsRadius,
+            issuer: GameObject.FindWithTag(NPCTags.Player)); // nghi phạm + con tin
     }
 }

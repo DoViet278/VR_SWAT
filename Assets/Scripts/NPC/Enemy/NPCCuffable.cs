@@ -63,7 +63,26 @@ public class NPCCuffable : MonoBehaviour
     [SerializeField] private float _cuffFlinchDelay = 0.6f;
 
     [Header("Model còng gắn vào cổ tay")]
-    [Tooltip("Vị trí cặp còng so với CuffPoint (local, m). Mặc định lấy đúng số đã căn tay trên " +
+    [Tooltip("Tự khớp cặp còng vào hai cổ tay theo tư thế thật của rig: tâm mỗi vòng còng đặt lên " +
+             "đúng xương cổ tay (trái / phải), trục vòng dọc theo cẳng tay. Không phụ thuộc rig, nên " +
+             "không cần căn tay Cuffs Local Position / Euler. Tắt thì dùng offset tay như cũ.")]
+    [SerializeField] private bool _fitCuffsToWrists = true;
+
+    [Tooltip("Tâm vòng còng thứ nhất (gắn cổ tay TRÁI) trong toạ độ local của model còng " +
+             "(trước scale). Mặc định đo từ Prefabs/Handcuff.prefab.")]
+    [SerializeField] private Vector3 _cuffRingLeft = new Vector3(-916.5f, 768.9f, 673.1f);
+
+    [Tooltip("Tâm vòng còng thứ hai (gắn cổ tay PHẢI) trong toạ độ local của model còng.")]
+    [SerializeField] private Vector3 _cuffRingRight = new Vector3(-2300.5f, 681f, 673.1f);
+
+    [Tooltip("Trục xuyên qua lỗ vòng còng (local của model còng). Được đặt dọc theo cẳng tay.")]
+    [SerializeField] private Vector3 _cuffRingAxis = Vector3.up;
+
+    [Tooltip("Dời vòng còng từ khớp cổ tay lùi về phía khuỷu tay bấy nhiêu mét (vòng còng ôm " +
+             "cổ tay chứ không ôm bàn tay).")]
+    [SerializeField] private float _cuffRingBackOffset = 0.03f;
+
+    [Tooltip("Vị trí cặp còng so với CuffPoint (local, m). Chỉ dùng khi TẮT Fit Cuffs To Wrists. Mặc định lấy đúng số đã căn tay trên " +
              "con tin: còng nằm vắt ngang hai cổ tay chắp sau lưng. Rig NPC khác rig con tin thì " +
              "căn lại bằng 'Test: Gắn model còng ngay'.")]
     [SerializeField] private Vector3 _cuffsLocalPosition = new Vector3(0.1543f, 0.0081f, -0.0948f);
@@ -135,6 +154,17 @@ public class NPCCuffable : MonoBehaviour
     private Object _aiCuffer;
     private float _aiProgress;
 
+    // Tư thế chắp tay sau lưng cho đồng đội còng (local, m): gần đúng cổ tay của anim Cuffed.
+    private const float BehindHandsHeight = 0.72f;
+    private const float BehindHandsBack = 0.3f;
+
+    private bool _handsBehind;      // đang đưa (và giữ) hai tay sau lưng
+    private float _behindWeight;    // 0-1
+    private float _holdStillUntil;
+
+    /// <summary>Đồng đội đang vòng ra sau để còng: đứng yên, không xoay theo người chơi. Gọi mỗi frame.</summary>
+    public void HoldStillForAICuff() => _holdStillUntil = Time.time + 0.5f;
+
     /// <summary>Điểm giữa 2 cổ tay (đồng đội đưa tay tới đây khi còng).</summary>
     public Transform CuffPoint => _cuffPoint;
 
@@ -159,6 +189,7 @@ public class NPCCuffable : MonoBehaviour
         if (!IsCuffable || (_aiCuffer != null && _aiCuffer != cuffer)) return false;
         if (_aiCuffer != cuffer) _aiProgress = 0f;
         _aiCuffer = cuffer;
+        _handsBehind = true;
         CancelCuffing();
         return true;
     }
@@ -179,6 +210,7 @@ public class NPCCuffable : MonoBehaviour
     {
         if (_aiCuffer != cuffer) return;
         _aiCuffer = null;
+        _handsBehind = false;
         _aiProgress = 0f;
     }
 
@@ -219,8 +251,11 @@ public class NPCCuffable : MonoBehaviour
         float step = _blendTime <= 0f ? 1f : Time.deltaTime / _blendTime;
         _weight = Mathf.MoveTowards(_weight, want ? 1f : 0f, step);
 
+        _behindWeight = Mathf.MoveTowards(_behindWeight, _handsBehind && !_npc.IsDead ? 1f : 0f, step);
+
         bool away = TurnAwayActive;
         bool face = want || away || (_alwaysFacePlayer && _npc.IsSurrendered && !_npc.IsDead && _aiCuffer == null);
+        if (_handsBehind || Time.time < _holdStillUntil) face = false; // đồng đội đang ở sau lưng
         if (face && player != null) FacePlayer(player.position, away);
         else _facing = false;
         UpdateIK(player);
@@ -285,16 +320,21 @@ public class NPCCuffable : MonoBehaviour
     private void UpdateIK(Transform player)
     {
         if (_ik == null) return;
-        _ik.Weight = _weight;
+        _ik.Weight = Mathf.Max(_weight, _behindWeight);
         Transform t = transform;
-        Vector3 center = t.position + t.up * _handsHeight + t.forward * _handsForward;
+        // Đang chìa tay ra trước mà đồng đội còng thì chuyển dần ra sau; chưa chìa thì đưa thẳng ra sau.
+        float back = _behindWeight <= 0f ? 0f : _weight <= 0f ? 1f : _behindWeight;
+        Vector3 center = Vector3.Lerp(t.position + t.up * _handsHeight + t.forward * _handsForward,
+            t.position + t.up * BehindHandsHeight - t.forward * BehindHandsBack, back);
+        Quaternion pitch = Quaternion.AngleAxis(90f * back, t.right); // sau lưng: ngón tay chỉ xuống
         _ik.LeftHandPosition = center - t.right * _wristGap;
         _ik.RightHandPosition = center + t.right * _wristGap;
         // Lòng bàn tay úp vào nhau, ngón tay chỉ ra trước.
-        _ik.LeftHandRotation = Quaternion.LookRotation(t.forward, t.right);
-        _ik.RightHandRotation = Quaternion.LookRotation(t.forward, -t.right);
+        _ik.LeftHandRotation = pitch * Quaternion.LookRotation(t.forward, t.right);
+        _ik.RightHandRotation = pitch * Quaternion.LookRotation(t.forward, -t.right);
         // Quay lưng rồi thì thôi ngoái nhìn người chơi: đầu vặn ngược 180° trông như gãy cổ.
-        _ik.LookAt = player != null && !TurnAwayActive ? player.position : center + t.forward;
+        _ik.LookAt = back > 0f ? t.position + t.up * 1.2f + t.forward * 2f
+            : player != null && !TurnAwayActive ? player.position : center + t.forward;
     }
 
     private bool _facing;
@@ -480,8 +520,17 @@ public class NPCCuffable : MonoBehaviour
 
         // Gắn còng ngay, hay chờ hết anim rồi mới gắn: chờ thì cặp còng chỉ hiện khi hai cổ tay đã
         // nằm đúng tư thế bị còng, nên offset đã căn trong Inspector mới khớp với cổ tay thật.
+        // Không camera nào nhìn thấy thì Animator không ghi xương (CullUpdateTransforms), còng sẽ gắn theo tư thế cũ
+        // (đồng đội còng lúc người chơi nhìn chỗ khác): cho chạy đủ tới khi gắn xong.
+        AnimatorCullingMode culling = default;
+        if (_animator != null)
+        {
+            culling = _animator.cullingMode;
+            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
         if (!_attachCuffsAfterAnim) AttachCuffs(cuffs);
-        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null));
+        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null, culling));
     }
 
     private IEnumerator FlinchAfter(float delay)
@@ -500,7 +549,7 @@ public class NPCCuffable : MonoBehaviour
     /// Có hạn chót (<see cref="_cuffAnimTimeout"/>): NPC chết giữa chừng, Animator bị đổi, hay
     /// state đặt tên khác thì vẫn phải bắn tín hiệu, nếu không cặp còng kẹt lại trên tay vĩnh viễn.
     /// </summary>
-    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach)
+    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach, AnimatorCullingMode cullingAfter)
     {
         float deadline = Time.time + Mathf.Max(0.1f, _cuffAnimTimeout);
 
@@ -513,6 +562,7 @@ public class NPCCuffable : MonoBehaviour
             while (Time.time < enterDeadline &&
                    (_animator.IsInTransition(0) || !IsInState("Cuffed")))
                 yield return null;
+            _handsBehind = false; // anim Cuffed đã giữ tay sau lưng
 
             // Nhịp giật mình hẹn ở CompleteCuff; chờ qua nó rồi mới xét anim.
             if (_cuffFlinchDelay > 0f) yield return new WaitForSeconds(_cuffFlinchDelay);
@@ -525,7 +575,9 @@ public class NPCCuffable : MonoBehaviour
 
         // Gắn trước rồi mới bắn tín hiệu: cặp còng trên tay người chơi biến đi ở cùng frame mà
         // còng trên cổ tay NPC hiện ra, không có frame nào trống cả hai.
+        _handsBehind = false;
         if (cuffsToAttach != null) AttachCuffs(cuffsToAttach);
+        if (_animator != null && !_npc.IsDead) _animator.cullingMode = cullingAfter; // chết: NPCRagdoll tự lo
 
         CuffAnimFinished?.Invoke(this);
     }
@@ -561,6 +613,8 @@ public class NPCCuffable : MonoBehaviour
         if (_cuffsLocalScale != Vector3.zero)
             t.localScale = _cuffsLocalScale;
 
+        if (_fitCuffsToWrists) FitCuffsToWrists(t);
+
         if (_freezeCuffs) FreezeCuffs(instance);
 
         // Căn xong thì đổi cha sang xương cổ tay, giữ nguyên transform thế giới vừa căn
@@ -580,6 +634,45 @@ public class NPCCuffable : MonoBehaviour
             Debug.Log($"{name}: đã gắn còng '{cuffs.name}' vào '{parent.name}' " +
                       $"(local {t.localPosition}, euler {t.localEulerAngles}, scale {t.localScale}).",
                       instance);
+    }
+
+    /// <summary>
+    /// Đặt cặp còng theo đúng hai cổ tay của pose hiện tại: vòng trái nằm trên xương cổ tay trái,
+    /// vòng phải trên cổ tay phải, lỗ vòng dọc theo cẳng tay. Offset tay cố định (căn trên rig con
+    /// tin) đặt lên rig Enemy thì lệch hẳn khỏi cổ tay, vì tỉ lệ tay và tư thế Cuffed khác nhau.
+    /// </summary>
+    private void FitCuffsToWrists(Transform cuffs)
+    {
+        if (_leftHand == null || _rightHand == null || _animator == null) return;
+
+        Vector3 lw = _leftHand.position, rw = _rightHand.position;
+        Transform lf = _animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+        Transform rf = _animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+
+        // Hướng cẳng tay (khuỷu -> cổ tay), lấy trung bình hai tay.
+        Vector3 lDir = lf != null ? (lw - lf.position).normalized : Vector3.zero;
+        Vector3 rDir = rf != null ? (rw - rf.position).normalized : Vector3.zero;
+        lw -= lDir * _cuffRingBackOffset;
+        rw -= rDir * _cuffRingBackOffset;
+
+        Vector3 worldRight = rw - lw;
+        if (worldRight.sqrMagnitude < 1e-6f) worldRight = transform.right;
+        worldRight.Normalize();
+        Vector3 worldAxis = Vector3.ProjectOnPlane(lDir + rDir, worldRight);
+        if (worldAxis.sqrMagnitude < 1e-6f) worldAxis = Vector3.ProjectOnPlane(-transform.up, worldRight);
+        worldAxis.Normalize();
+
+        Vector3 modelRight = (_cuffRingRight - _cuffRingLeft).normalized;
+        Vector3 modelAxis = Vector3.ProjectOnPlane(_cuffRingAxis, modelRight).normalized;
+
+        Quaternion world = Quaternion.LookRotation(Vector3.Cross(worldRight, worldAxis), worldAxis);
+        Quaternion model = Quaternion.LookRotation(Vector3.Cross(modelRight, modelAxis), modelAxis);
+        Quaternion worldRot = world * Quaternion.Inverse(model);
+
+        cuffs.rotation = worldRot;
+        // Tâm giữa hai vòng còng trùng tâm giữa hai cổ tay.
+        Vector3 midLocal = (_cuffRingLeft + _cuffRingRight) * 0.5f;
+        cuffs.position = (lw + rw) * 0.5f - cuffs.TransformVector(midLocal);
     }
 
     /// <summary>
