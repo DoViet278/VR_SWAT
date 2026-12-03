@@ -74,6 +74,21 @@ public class Room06_Breach2 : TutorialRoomBase
 
     bool Breached => lockedDoor.State == DoorState.Breached;
 
+    protected override void OnReset()
+    {
+        outlineSteps = false;
+        if (lockedDoor)
+        {
+            Outline(lockedDoor, false);
+            lockedDoor.ResetDoor();
+        }
+        if (chargeGhost)
+        {
+            Outline(chargeGhost, false);
+            chargeGhost.SetActive(false);
+        }
+    }
+
     bool ChargeOnDoor()
     {
         var all = BreachCharge.All;

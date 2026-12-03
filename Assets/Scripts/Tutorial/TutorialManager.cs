@@ -26,6 +26,7 @@ namespace VRSwat.Tutorial
 
         int index = -1;
         bool loading;
+        Coroutine waitEntryRoutine;
 
         void Awake()
         {
@@ -66,7 +67,7 @@ namespace VRSwat.Tutorial
         {
             room.Completed -= OnRoomCompleted;
             Debug.Log($"[TutorialManager] Xong phòng {index + 1}: {room.name}", room);
-            if (index + 1 < rooms.Length) StartCoroutine(WaitForEntry(index + 1));
+            if (index + 1 < rooms.Length) waitEntryRoutine = StartCoroutine(WaitForEntry(index + 1));
         }
 
         IEnumerator WaitForEntry(int next)
@@ -74,12 +75,67 @@ namespace VRSwat.Tutorial
             var area = rooms[next].entryArea;
             Debug.Log($"[TutorialManager] Chờ người chơi bước vào Entry Area của phòng {next + 1}", area ? (Object)area : rooms[next]);
             while (area && !area.Contains(PlayerHead.position)) yield return null;
+            waitEntryRoutine = null;
             EnterRoom(next);
         }
-
-        // ===== Gọi từ menu cổ tay =====
-        public void ReplayVoice() => Narrator.Instance.Replay();
+        
         public void RestartTutorial() => Load(SceneManager.GetActiveScene().name);   // về phòng 1
+        public void ReplayCurrentRoom() => ReplayRoom(index);
+
+        public void ReplayBoard(TutorialBoard board)
+        {
+            if (rooms != null && board != null)
+            {
+                for (int i = 0; i < rooms.Length; i++)
+                {
+                    if (rooms[i] && rooms[i].board == board)
+                    {
+                        ReplayRoom(i);
+                        return;
+                    }
+                }
+            }
+            ReplayRoom(index);
+        }
+
+        public void ReplayRoom(TutorialRoomBase room)
+        {
+            if (rooms == null || room == null) return;
+            int i = System.Array.IndexOf(rooms, room);
+            if (i >= 0) ReplayRoom(i);
+        }
+
+        void ReplayRoom(int targetIndex)
+        {
+            if (rooms == null || targetIndex < 0 || targetIndex >= rooms.Length || !rooms[targetIndex]) return;
+
+            if (waitEntryRoutine != null)
+            {
+                StopCoroutine(waitEntryRoutine);
+                waitEntryRoutine = null;
+            }
+
+            if (index >= 0 && index < rooms.Length)
+            {
+                int from = Mathf.Min(index, targetIndex);
+                int to = Mathf.Max(index, targetIndex);
+                for (int i = to; i >= from; i--)
+                {
+                    if (!rooms[i]) continue;
+                    rooms[i].Completed -= OnRoomCompleted;
+                    rooms[i].ResetRoom();
+                }
+            }
+            else
+            {
+                rooms[targetIndex].Completed -= OnRoomCompleted;
+                rooms[targetIndex].ResetRoom();
+            }
+
+            if (Narrator.Instance) Narrator.Instance.Stop();
+            Teleport(rooms[targetIndex].spawnPoint);
+            EnterRoom(targetIndex);
+        }
 
         void Load(string scene)
         {
@@ -88,10 +144,10 @@ namespace VRSwat.Tutorial
             SceneManager.LoadSceneAsync(scene);
         }
 
-        // Chỉ dùng khi test với startRoom > 0
+        // Chỉ dùng khi test với startRoom > 0 hoặc replay phòng
         void Teleport(Transform target)
         {
-            if (!target) return;
+            if (!target || !xrOrigin) return;
             var cc = xrOrigin.GetComponent<CharacterController>();
             if (cc) cc.enabled = false;
             xrOrigin.MatchOriginUpCameraForward(Vector3.up, target.forward);
@@ -106,16 +162,16 @@ namespace VRSwat.Tutorial
                     rooms[i].content.SetActive(Mathf.Abs(i - index) <= keepActiveRadius);
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-        void Update()
-        {
-#if ENABLE_INPUT_SYSTEM
-            var kb = Keyboard.current;
-            if (kb == null) return;
-            if (kb.nKey.wasPressedThisFrame && CurrentRoom) CurrentRoom.SkipCurrentWait(); // N = bỏ qua đoạn đang chờ
-            if (kb.rKey.wasPressedThisFrame) RestartTutorial();                             // R = restart
-#endif
-        }
-#endif
-    }
+        #if UNITY_EDITOR || DEVELOPMENT_BUILD
+                void Update()
+                {
+        #if ENABLE_INPUT_SYSTEM
+                    var kb = Keyboard.current;
+                    if (kb == null) return;
+                    if (kb.nKey.wasPressedThisFrame && CurrentRoom) CurrentRoom.SkipCurrentWait(); // N = bỏ qua đoạn đang chờ
+                    if (kb.rKey.wasPressedThisFrame) RestartTutorial();                             // R = restart
+        #endif
+                }
+        #endif
+            }
 }

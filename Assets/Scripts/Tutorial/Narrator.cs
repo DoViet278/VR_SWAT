@@ -34,15 +34,13 @@ namespace VRSwat.Tutorial
             else
                 foreach (var l in lines.lines)
                     if (!string.IsNullOrEmpty(l.key)) map[l.key] = l;
-            // Thiếu AudioSource thì trước đây Play() lỗi NullReference và kịch bản phòng chết ngay ở câu nói đầu tiên
             if (voiceSource == null) Debug.LogWarning("[Narrator] Chưa gán Voice Source: chỉ hiện chữ, không phát giọng", this);
         }
 
         // Quy tắc: chữ trên bảng luôn khớp với giọng đang đọc. Chữ của một câu chỉ hiện khi giọng câu đó bắt đầu.
         // Câu hướng dẫn chính: đổi chữ + phát giọng cùng lúc, cắt câu đang đọc.
         // Đang đọc lời giới thiệu thì câu hướng dẫn đầu tiên xếp hàng (bảng vẫn giữ chữ giới thiệu, người chơi vẫn đi lại được).
-        // Nếu trong lúc đó lại có câu mới (người chơi đã làm xong bước đang chờ, ví dụ tới khu vực cửa)
-        // thì ghi đè: bỏ câu chờ, cắt giới thiệu, đổi chữ + giọng câu mới ngay.
+        
         public void Say(string key, TutorialBoard board)
         {
             lastKey = key;
@@ -104,6 +102,19 @@ namespace VRSwat.Tutorial
         public void Replay()
         {
             if (lastKey != null) Say(lastKey, lastBoard);
+        }
+
+        public void Stop()
+        {
+            hasPending = false;
+            holdUntil = 0f;
+            speakingUntil = 0f;
+            pendingKey = null;
+            pendingLine = null;
+            pendingBoard = null;
+            lastKey = null;
+            lastBoard = null;
+            if (voiceSource) voiceSource.Stop();
         }
 
         public void PlayStepDone()

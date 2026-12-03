@@ -26,4 +26,9 @@ public class Room08_Teammates : TutorialRoomBase
         Say(TutorialLine.R8_OPEN_CLEAR);
         yield return WaitSignal(Sig.SquadRoomClear, source: stackDoor.gameObject);
     }
+
+    protected override void OnReset()
+    {
+        if (stackDoor) stackDoor.ResetDoor();
+    }
 }

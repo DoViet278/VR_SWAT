@@ -57,4 +57,15 @@ public class Room05_Breach1 : TutorialRoomBase
     }
 
     bool Locked => lockedDoor.State == DoorState.Locked;
+
+    protected override void OnReset()
+    {
+        outlineSteps = false;
+        if (lockedDoor)
+        {
+            Outline(lockedDoor, false);
+            Outline(lockObject ? lockObject : lockedDoor.LockPoint.gameObject, false);
+            lockedDoor.ResetDoor();
+        }
+    }
 }

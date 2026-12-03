@@ -37,7 +37,6 @@ namespace VRSwat.Tutorial
 
         public bool IsUp { get; private set; }      // đang dựng, bắn được
         public bool IsBusy { get; private set; }    // đang lên / đứng / đang xuống
-        public float UpTime { get => upTime; set => upTime = Mathf.Max(0.1f, value); }
 
         private Coroutine routine;
         private bool scoredThisPop;
