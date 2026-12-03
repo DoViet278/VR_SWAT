@@ -42,6 +42,10 @@ public enum SquadCommand
     /// vào phòng; không xông vào.
     /// </summary>
     OpenAndFlash,
+    /// <summary>
+    /// Open, Flash and Clear: như OpenAndClear nhưng luôn ném flash trước khi vào (không phụ thuộc FlashFirst).
+    /// </summary>
+    OpenFlashAndClear,
 }
 
 /// <summary>Đội hình khi đi theo người chơi (lệnh Follow Me / Move Forward / Cover Me).</summary>
@@ -79,9 +83,9 @@ public struct MirrorReport
 /// Điều phối 2 đồng đội: lo KHI NÀO làm gì. Chia lệnh thành việc đơn lẻ, giao bằng Teammate.GiveOrder và chờ
 /// Teammate.ReportDone. Graph của từng đồng đội lo LÀM THẾ NÀO.
 ///
-/// Kịch bản menu VR (BuildMenu): FOLLOW ME / MOVE FORWARD / COVER ME luôn có; gần cửa đóng có OPEN DOOR và OPEN DOOR AND
-/// THROW FLASH (người gần cửa nhất mở, người còn lại ném flash khi cửa đã mở) (OPEN DOOR: người gần cửa
-/// nhất mở); cửa đã mở có THROW FLASH (người KHÔNG mở cửa ném) + CLEAR ROOM; gần con tin / nghi phạm đã đầu hàng có
+/// Kịch bản menu VR (BuildMenu): FOLLOW ME / MOVE FORWARD / COVER ME luôn có; gần cửa đóng có OPEN DOOR (người gần cửa
+/// nhất mở), OPEN DOOR AND THROW FLASH (người gần cửa nhất mở, người còn lại ném flash khi cửa đã mở), OPEN AND CLEAR
+/// (mở rồi vào quét phòng, không flash) và OPEN, FLASH AND CLEAR (mở, ném flash, vào quét phòng); cửa đã mở có THROW FLASH (người KHÔNG mở cửa ném) + CLEAR ROOM; gần con tin / nghi phạm đã đầu hàng có
 /// CUFF THEM (người gần nhất còng, xong về báo "Cuffs on!"). Clear xong cả đội về gần người chơi, báo "Room clear!"
 /// (phòng không còn ai) hoặc "Person detected!" (còn nghi phạm / con tin).
 ///
@@ -481,10 +485,14 @@ public class SquadController : MonoBehaviour
                 reason = "cửa khóa, phá khóa trước";
                 return false;
             case SquadCommand.ThrowFlash when !CanThrowFlash(Flasher):
+            case SquadCommand.OpenFlashAndClear when !CanThrowFlash(Flasher):
                 reason = "không có lựu đạn choáng";
                 return false;
             case SquadCommand.Mirror when IsOpen(door):
                 reason = "cửa đang mở, nhìn thẳng vào được";
+                return false;
+            case SquadCommand.OpenFlashAndClear when IsOpen(door):
+                reason = "cửa đã mở, dùng Clear Room";
                 return false;
             case SquadCommand.OpenAndFlash when IsOpen(door):
                 reason = "cửa đã mở, dùng Throw Flash";
@@ -528,8 +536,8 @@ public class SquadController : MonoBehaviour
         _runningSerial = serial;
         CurrentCommand = cmd;
         CurrentDoor = door;
-        bool flash = flashFirst ?? _flashFirst;
-        bool clears = cmd == SquadCommand.OpenAndClear || cmd == SquadCommand.BreachAndClear;
+        bool flash = cmd == SquadCommand.OpenFlashAndClear || (flashFirst ?? _flashFirst);
+        bool clears = cmd is SquadCommand.OpenAndClear or SquadCommand.OpenFlashAndClear or SquadCommand.BreachAndClear;
         Debug.Log($"[Squad] Lệnh {cmd}{(CurrentDoor != null ? $" cửa {door.name}" : "")}{(point.HasValue && NeedsPoint(cmd) ? $" tới {point.Value}" : "")}" +
                   $"{(flash && clears ? " + flashbang" : "")}{(Lead != null ? $", {Lead.CallSign} thực hiện" : "")}.", this);
         if (cmd != SquadCommand.ReportStatus) (Lead ?? Opener).SayAck();
@@ -1422,7 +1430,7 @@ public class SquadController : MonoBehaviour
     /// Các dòng của menu lệnh theo ngữ cảnh (menu VR dựng chữ / màu từ danh sách này):
     /// - Luôn có: FOLLOW ME (FallIn), MOVE FORWARD, COVER ME.
     /// - Gần một cửa (aimedDoor nếu đang nhắm và trong DoorRange, không thì cửa gần người chơi nhất, đúng phía stack):
-    ///   cửa chưa mở -> OPEN DOOR + OPEN AND FLASH; cửa đã mở / đã phá -> THROW FLASH + CLEAR ROOM (OpenAndClear).
+    ///   cửa chưa mở -> OPEN DOOR + OPEN AND FLASH + OPEN AND CLEAR + OPEN, FLASH AND CLEAR; cửa đã mở / đã phá -> THROW FLASH + CLEAR ROOM (OpenAndClear).
     /// - Người chơi cách con tin / nghi phạm đã đầu hàng (chưa còng) dưới CuffMenuRange -> CUFF THEM (Restrain).
     /// Lệnh không ra được ngay (vd. hết flash) thì Usable = false.
     /// </summary>
@@ -1441,8 +1449,13 @@ public class SquadController : MonoBehaviour
                 Teammate prevLead = _lead;
                 _lead = DefaultLead(SquadCommand.OpenAndFlash, door, playerPos); // người sẽ mở cửa (không ném)
                 bool canOpenFlash = CanIssue(SquadCommand.OpenAndFlash, door, playerPos);
+                _lead = null; // hai lệnh xông vào dùng phân công mặc định (A mở, B ném flash)
+                bool canClear = CanIssue(SquadCommand.OpenAndClear, door, playerPos);
+                bool canFlashClear = CanIssue(SquadCommand.OpenFlashAndClear, door, playerPos);
                 _lead = prevLead;
                 items.Add(new SquadMenuItem { Command = SquadCommand.OpenAndFlash, Door = door, Usable = canOpenFlash });
+                items.Add(new SquadMenuItem { Command = SquadCommand.OpenAndClear, Door = door, Usable = canClear });
+                items.Add(new SquadMenuItem { Command = SquadCommand.OpenFlashAndClear, Door = door, Usable = canFlashClear });
             }
             else
             {

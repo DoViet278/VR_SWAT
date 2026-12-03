@@ -1807,10 +1807,22 @@ MonoBehaviour:
   _wristGap: 0.06
   _turnSpeed: 90
   _alwaysFacePlayer: 1
+  _turnAwayWhenCuffing: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 0}
   _cuffClip: {fileID: 0}
+  _sayWhenCuffed: 1
+  _cuffFlinchDelay: 0.6
+  _cuffsLocalPosition: {x: 0.1543, y: 0.0081, z: -0.0948}
+  _cuffsLocalEuler: {x: 52.909, y: 0, z: 0}
+  _cuffsLocalScale: {x: 0.0001, y: 0.0001, z: 0.0001}
+  _freezeCuffs: 1
+  _parentCuffsToWrist: 1
+  _cuffsWrist: 0
+  _attachCuffsAfterAnim: 1
+  _cuffAnimTimeout: 6
+  _logCuffAttach: 1
   _keyboardR: 1
   _testCuffedAnim: 0
   _testRestrainDelay: 2
@@ -2972,7 +2984,7 @@ AudioSource:
   MinDistance: 1
   MaxDistance: 500
   Pan2D: 0
-  rolloffMode: 0
+  rolloffMode: 1
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0

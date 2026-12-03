@@ -404,6 +404,12 @@ public class Teammate : MonoBehaviour
         _agent = GetComponent<BehaviorGraphAgent>();
         if (_voice == null) _voice = GetComponent<AudioSource>();
         if (_npcVoice == null) _npcVoice = GetComponent<NPCVoice>();
+        // Tiếng cũ (legacy): cùng khoảng nghe với NPCVoice, càng gần càng to, ngoài Max Distance im hẳn.
+        if (_voice != null)
+        {
+            if (_npcVoice != null) NPCVoice.ApplyFalloff(_voice, _npcVoice.MinDistance, _npcVoice.MaxDistance);
+            else NPCVoice.ApplyFalloff(_voice, _voice.minDistance, _voice.maxDistance);
+        }
         _lookPoint = new GameObject($"{name}_LookPoint").transform;
         if (_npc != null) _npc.SetMaxHealth(_maxHealth);
         ApplyDamageScale();
