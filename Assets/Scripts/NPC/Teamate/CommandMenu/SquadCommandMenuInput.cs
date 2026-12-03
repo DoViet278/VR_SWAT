@@ -23,7 +23,7 @@ namespace VRSwat.Squad
     /// Danh sách dòng theo ngữ cảnh (<see cref="SquadController.BuildMenu"/>):
     ///
     ///   mặc định            : THOÁT · FOLLOW ME · MOVE FORWARD · COVER ME
-    ///   gần cửa đang đóng   : ... · OPEN DOOR · OPEN AND FLASH
+    ///   gần cửa đang đóng   : ... · OPEN DOOR · OPEN AND FLASH · OPEN AND CLEAR · OPEN, FLASH AND CLEAR
     ///   gần cửa đã mở / phá : ... · THROW FLASH · CLEAR ROOM
     ///   gần con tin / nghi phạm đã đầu hàng (chưa còng) : ... · CUFF THEM
     ///
@@ -35,6 +35,8 @@ namespace VRSwat.Squad
     ///   OPEN AND FLASH → SquadCommand.OpenAndFlash: người gần cửa nhất mở (không ném), cửa mở xong người
     ///                  còn lại ném lựu đạn choáng vào phòng, không xông vào.
     ///   THROW FLASH  → SquadCommand.ThrowFlash: đồng đội KHÔNG mở cửa ném lựu đạn choáng vào phòng.
+    ///   OPEN AND CLEAR → SquadCommand.OpenAndClear (không flash): mở cửa (khóa thì phá khóa) rồi vào quét phòng.
+    ///   OPEN, FLASH AND CLEAR → SquadCommand.OpenFlashAndClear: mở cửa, ném lựu đạn choáng, rồi vào quét phòng.
     ///   CLEAR ROOM   → SquadCommand.OpenAndClear: lần lượt vào phòng quét hết các góc, bắn địch cầm vũ khí không
     ///                  đầu hàng, xong về gần người chơi báo "Room clear!" / "Person detected!".
     ///   CUFF THEM    → SquadCommand.Restrain: đồng đội gần đối tượng nhất tới còng, xong về báo "Cuffs on!".
@@ -86,8 +88,12 @@ namespace VRSwat.Squad
             public readonly Vector3? Point;
             public readonly bool Valid;
 
-            public CommandRow(SquadCommand command, DoorController door, Vector3? point = null)
+            /// <summary>Ép có / không ném flash trước khi vào, null = theo SquadController.FlashFirst.</summary>
+            public readonly bool? FlashFirst;
+
+            public CommandRow(SquadCommand command, DoorController door, Vector3? point = null, bool? flashFirst = null)
             {
+                FlashFirst = flashFirst;
                 Command = command;
                 Door = door;
                 Point = point;
@@ -165,6 +171,8 @@ namespace VRSwat.Squad
         [SerializeField] private string coverMeLabel = "COVER ME";
         [SerializeField] private string openDoorLabel = "OPEN DOOR";
         [SerializeField] private string openAndFlashLabel = "OPEN AND FLASH";
+        [SerializeField] private string openAndClearLabel = "OPEN AND CLEAR";
+        [SerializeField] private string openFlashAndClearLabel = "OPEN, FLASH AND CLEAR";
         [SerializeField] private string throwFlashLabel = "THROW FLASH";
         [SerializeField] private string clearRoomLabel = "CLEAR ROOM";
         [SerializeField] private string cuffLabel = "CUFF THEM";
@@ -397,7 +405,7 @@ namespace VRSwat.Squad
 
             // Xét lại một lần nữa bên trong Issue: panel mở được vài giây, cửa hoặc đội có thể
             // đã đổi trạng thái.
-            squad.Issue(row.Command, row.Door, null, null, null, row.Point);
+            squad.Issue(row.Command, row.Door, row.FlashFirst, null, null, row.Point);
         }
 
         private void CloseMenu(bool confirmed)
@@ -441,7 +449,10 @@ namespace VRSwat.Squad
             foreach (SquadMenuItem item in menuItems)
             {
                 if (item.Door != null) openDoor = item.Door;
-                Add(LabelOf(item.Command), TintOf(item.Command), item.Usable, new CommandRow(item.Command, item.Door, item.Point));
+                // Cùng lệnh OpenAndClear: cửa chưa mở là "OPEN AND CLEAR" (không flash), cửa đã mở là "CLEAR ROOM".
+                bool openAndClear = item.Command == SquadCommand.OpenAndClear && !SquadController.IsOpen(item.Door);
+                Add(openAndClear ? openAndClearLabel : LabelOf(item.Command), TintOf(item.Command), item.Usable,
+                    new CommandRow(item.Command, item.Door, item.Point, openAndClear ? false : null));
             }
         }
 
@@ -454,13 +465,15 @@ namespace VRSwat.Squad
             SquadCommand.OpenAndFlash => openAndFlashLabel,
             SquadCommand.ThrowFlash => throwFlashLabel,
             SquadCommand.OpenAndClear => clearRoomLabel,
+            SquadCommand.OpenFlashAndClear => openFlashAndClearLabel,
             SquadCommand.Restrain => cuffLabel,
             _ => cmd.ToString().ToUpperInvariant(),
         };
 
         private Color TintOf(SquadCommand cmd) => cmd switch
         {
-            SquadCommand.OpenDoor or SquadCommand.OpenAndFlash or SquadCommand.ThrowFlash or SquadCommand.OpenAndClear => doorTint,
+            SquadCommand.OpenDoor or SquadCommand.OpenAndFlash or SquadCommand.ThrowFlash or SquadCommand.OpenAndClear
+                or SquadCommand.OpenFlashAndClear => doorTint,
             SquadCommand.Restrain => cuffTint,
             _ => squadTint,
         };

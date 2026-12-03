@@ -1635,7 +1635,7 @@ AudioSource:
   MinDistance: 1
   MaxDistance: 500
   Pan2D: 0
-  rolloffMode: 0
+  rolloffMode: 1
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -2278,6 +2278,7 @@ MonoBehaviour:
   _shoutsToComplyMax: 3
   _autoComplyTime: 0
   _kneelColliderHeight: 1.1
+  _cuffFlinchDelay: 0.6
   _fleeFromGunfire: 1
   _fleeHearRadius: 15
   _fleeDistance: 8
@@ -2321,9 +2322,19 @@ MonoBehaviour:
   _wristGap: 0.06
   _turnSpeed: 90
   _alwaysFacePlayer: 1
+  _turnAwayWhenCuffing: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 0}
+  _cuffsLocalPosition: {x: 0.1543, y: 0.0081, z: -0.0948}
+  _cuffsLocalEuler: {x: 52.909, y: 0, z: 0}
+  _cuffsLocalScale: {x: 0.0001, y: 0.0001, z: 0.0001}
+  _freezeCuffs: 1
+  _parentCuffsToWrist: 1
+  _cuffsWrist: 0
+  _attachCuffsAfterAnim: 1
+  _cuffAnimTimeout: 6
+  _logCuffAttach: 1
   _cuffClip: {fileID: 8300000, guid: 5c5eb5672ec85d24886a0d16c6692acd, type: 3}
   _keyboardR: 1
   _testCuffedAnim: 0
@@ -2343,9 +2354,9 @@ MonoBehaviour:
   _voiceSet: {fileID: 11400000, guid: e132858c17283154b8c17bc7b01a860a, type: 2}
   _source: {fileID: 941992733597301630}
   _mixerGroup: {fileID: 0}
-  _configureSource: 1
+  _configureSource: 0
   _minDistance: 1.5
-  _maxDistance: 25
+  _maxDistance: 3
   _spatialize: 1
   OnLine:
     m_PersistentCalls:

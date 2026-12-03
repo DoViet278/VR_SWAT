@@ -19,9 +19,12 @@ public class NPCVoice : MonoBehaviour
     [SerializeField] private AudioMixerGroup _mixerGroup;
 
     [Header("Âm 3D")]
-    [Tooltip("Ghi đè thiết lập AudioSource bằng các giá trị dưới (tắt nếu muốn chỉnh tay trên AudioSource).")]
+    [Tooltip("Ghi đè các thiết lập phụ của AudioSource (priority, doppler, spread, spatializer, mixer). " +
+             "Âm 3D + khoảng nghe (Min / Max Distance) LUÔN được áp, kể cả khi tắt.")]
     [SerializeField] private bool _configureSource = true;
+    [Tooltip("Trong khoảng này nghe to nhất (m).")]
     [SerializeField] private float _minDistance = 1.5f;
+    [Tooltip("Xa hơn khoảng này thì không nghe thấy (m). Càng lại gần càng to.")]
     [SerializeField] private float _maxDistance = 25f;
     [Tooltip("Dùng spatializer của project (Meta XR / Steam Audio...) nếu đã chọn trong Project Settings > Audio.")]
     [SerializeField] private bool _spatialize = true;
@@ -55,10 +58,13 @@ public class NPCVoice : MonoBehaviour
     /// <summary>Loại câu đang nói (null nếu im lặng).</summary>
     public NPCVoiceLine? CurrentLine => IsSpeaking && _current != null ? _current.Line : null;
 
+    public float MinDistance => _minDistance;
+    public float MaxDistance => _maxDistance;
+
     private void Awake()
     {
         if (_source == null) _source = CreateSource();
-        if (_configureSource) Configure(_source);
+        Configure(_source);
     }
 
     /// <summary>
@@ -152,12 +158,11 @@ public class NPCVoice : MonoBehaviour
 
     private void Configure(AudioSource s)
     {
+        if (s == null) return;
         s.playOnAwake = false;
         s.loop = false;
-        s.spatialBlend = 1f;
-        s.rolloffMode = AudioRolloffMode.Logarithmic;
-        s.minDistance = _minDistance;
-        s.maxDistance = _maxDistance;
+        ApplyFalloff(s, _minDistance, _maxDistance);
+        if (!_configureSource) return;
         s.dopplerLevel = 0f;
         s.spread = 0f;
         s.priority = 64; // giọng nói quan trọng hơn tiếng môi trường
@@ -165,9 +170,56 @@ public class NPCVoice : MonoBehaviour
         if (_mixerGroup != null) s.outputAudioMixerGroup = _mixerGroup;
     }
 
+    /// <summary>
+    /// Âm 3D theo khoảng cách: to nhất trong minDistance, nhỏ dần khi ra xa (kiểu 1/d như ngoài đời) và về 0 đúng tại
+    /// maxDistance; xa hơn thì im hẳn. (Rolloff Logarithmic của Unity KHÔNG tắt tiếng ngoài Max Distance mà giữ
+    /// nguyên mức minDistance / maxDistance, nên không dùng.)
+    /// </summary>
+    public static void ApplyFalloff(AudioSource s, float minDistance, float maxDistance)
+    {
+        if (s == null) return;
+        minDistance = Mathf.Max(0.1f, minDistance);
+        maxDistance = Mathf.Max(minDistance + 0.1f, maxDistance);
+        s.spatialBlend = 1f; // 3D: 2D thì nghe như nhau ở mọi nơi
+        s.minDistance = minDistance;
+        s.maxDistance = maxDistance;
+        s.rolloffMode = AudioRolloffMode.Custom;
+        s.SetCustomCurve(AudioSourceCurveType.CustomRolloff, FalloffCurve(minDistance / maxDistance));
+    }
+
+    /// <summary>Đường âm lượng theo khoảng cách chuẩn hóa x = d / maxDistance (0..1): 1 khi x ≤ x0, 0 tại x = 1.</summary>
+    private static AnimationCurve FalloffCurve(float x0)
+    {
+        const int steps = 16;
+        var keys = new Keyframe[steps + 2];
+        keys[0] = new Keyframe(0f, 1f);
+        for (int i = 0; i <= steps; i++)
+        {
+            // Dồn mẫu về phía gần (đường dốc nhất ở đó).
+            float t = (float)i / steps;
+            float x = Mathf.Lerp(x0, 1f, t * t);
+            float v = (x0 / x - x0) / (1f - x0); // 1/d dịch xuống để chạm 0 tại maxDistance
+            keys[i + 1] = new Keyframe(x, Mathf.Clamp01(v));
+        }
+        // Tiếp tuyến tuyến tính giữa các mẫu: không vọt quá 1 hay xuống dưới 0.
+        for (int i = 0; i < keys.Length; i++)
+        {
+            if (i > 0) keys[i].inTangent = Slope(keys[i - 1], keys[i]);
+            if (i < keys.Length - 1) keys[i].outTangent = Slope(keys[i], keys[i + 1]);
+        }
+        return new AnimationCurve(keys);
+    }
+
+    private static float Slope(Keyframe a, Keyframe b)
+    {
+        float dx = b.time - a.time;
+        return dx > 1e-5f ? (b.value - a.value) / dx : 0f;
+    }
+
     private void OnValidate()
     {
         _minDistance = Mathf.Max(0.1f, _minDistance);
         _maxDistance = Mathf.Max(_minDistance + 0.1f, _maxDistance);
+        if (Application.isPlaying && _source != null) Configure(_source); // chỉnh trong Play Mode áp ngay
     }
 }
