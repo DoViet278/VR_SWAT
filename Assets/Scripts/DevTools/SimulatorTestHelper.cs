@@ -10,12 +10,16 @@ using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Simulation;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using Unity.XR.CoreUtils;
 using VRSwat.Doors;
 using VRSwat.Grenades;
+using VRSwat.Restraints;
+using VRSwat.Squad;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Công cụ test trên XR Device Simulator: phím tắt đưa đồ vào tay, ném lựu đạn, nạp đạn, còng.
+/// Công cụ test trên XR Device Simulator: phím tắt đưa đồ vào tay, ném lựu đạn, nạp đạn, còng,
+/// hô hàng, menu lệnh đồng đội.
 ///
 /// CHỈ có trong Editor (hoặc khi thêm define VRSWAT_SIM_TEST): cả file nằm trong
 /// <c>#if UNITY_EDITOR || VRSWAT_SIM_TEST</c>, nên bản build thật không có dòng nào của nó.
@@ -42,7 +46,8 @@ public class SimulatorTestHelper : MonoBehaviour
         Flashbang,
         Lockpick,
         BreachCharge,
-        Detonator
+        Detonator,
+        Handcuffs
     }
 
     public enum Hand
@@ -82,6 +87,7 @@ public class SimulatorTestHelper : MonoBehaviour
         new ItemBinding(ItemKind.Lockpick, Key.F6),
         new ItemBinding(ItemKind.BreachCharge, Key.F7),
         new ItemBinding(ItemKind.Detonator, Key.Insert),
+        new ItemBinding(ItemKind.Handcuffs, Key.Delete),
     };
 
     [Tooltip("Bật: lấy vật có sẵn trong scene gần người chơi nhất trước (vd. 3 khẩu súng phòng 2), không có mới spawn. " +
@@ -109,6 +115,24 @@ public class SimulatorTestHelper : MonoBehaviour
     [Tooltip("Mở khóa / khóa lại cửa gần nhất (bỏ qua lockpick, chỉ để test).")]
     [SerializeField] private Key doorLockKey = Key.PageDown;
 
+    [Header("Còng / hô hàng")]
+    [Tooltip("Hô hàng (PlayerShout). Scene chưa có PlayerShout thì helper tự gắn vào XR Origin.")]
+    [SerializeField] private Key shoutKey = Key.Comma;
+    [Tooltip("Còng ngay người đang nhìn (đã đầu hàng), không cần đưa tay tới cổ tay.")]
+    [SerializeField] private Key cuffTargetKey = Key.Period;
+    [Tooltip("Ép người đang nhìn đầu hàng (bỏ qua morale, chỉ để test).")]
+    [SerializeField] private Key forceSurrenderKey = Key.Slash;
+    [Tooltip("Tầm chọn người để còng / ép đầu hàng (m).")]
+    [SerializeField] private float npcTargetRange = 6f;
+    [Tooltip("Người lệch tối đa bao nhiêu độ so với hướng nhìn thì được chọn.")]
+    [SerializeField] private float npcTargetAngle = 30f;
+    [Tooltip("Nới tầm của cặp còng lúc đang cầm (m), để không phải đưa sát cổ tay bằng simulator. 0 = giữ nguyên.")]
+    [SerializeField] private float handcuffAssistRange = 2.5f;
+
+    [Header("Menu lệnh đồng đội")]
+    [Tooltip("Bấm để mở menu, mũi tên lên / xuống chọn dòng, bấm lại (hoặc Enter) để ra lệnh.")]
+    [SerializeField] private Key squadMenuKey = Key.Semicolon;
+
     [Header("Cửa")]
     [Tooltip("Chỉ tác động cửa có ổ khóa cách đầu người chơi tối đa bao nhiêu mét.")]
     [SerializeField] private float doorRange = 3f;
@@ -117,7 +141,7 @@ public class SimulatorTestHelper : MonoBehaviour
 
     [Header("Chuột trái (dùng đồ đang cầm)")]
     [Tooltip("Chuột trái: cầm Lockpick thì giữ để phá khóa, cầm bom thì bấm để dán lên cửa gần nhất, " +
-             "cầm kíp nổ thì bấm để nổ. Súng không bị ảnh hưởng (cò súng vẫn do simulator lo).")]
+             "cầm kíp nổ thì bấm để nổ, cầm còng thì bấm để còng. Súng không bị ảnh hưởng (cò súng vẫn do simulator lo).")]
     [SerializeField] private bool leftMouseUsesItem = true;
     [Tooltip("Nới tầm với của Lockpick lúc đang cầm (m), để không phải đưa đầu kit sát ổ khóa bằng simulator. 0 = giữ nguyên.")]
     [SerializeField] private float lockpickAssistRange = 3f;
@@ -149,12 +173,15 @@ public class SimulatorTestHelper : MonoBehaviour
         typeof(ChargingHandle).GetField("lockedOpen", BindingFlags.Instance | BindingFlags.NonPublic);
     private static readonly FieldInfo LockpickRangeField =
         typeof(LockpickKit).GetField("range", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo HandcuffRangeField =
+        typeof(HandcuffTool).GetField("maxDistance", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private XRGrabInteractable activatedItem;
     private XRBaseInputInteractor activatedBy;
 
     private readonly XRBaseInputInteractor[] handInteractors = new XRBaseInputInteractor[2];
     private Hand chosenHand = Hand.Right;
+    private SquadCommandMenuInput squadMenu;
     private float throwChargeStart = -1f;
     private string message;
     private float messageUntil;
@@ -239,6 +266,7 @@ public class SimulatorTestHelper : MonoBehaviour
         ItemKind.Lockpick => "Assets/Prefabs/Lockpick.prefab",
         ItemKind.BreachCharge => "Assets/Prefabs/explosive.prefab",
         ItemKind.Detonator => "Assets/Prefabs/Detonator.prefab",
+        ItemKind.Handcuffs => "Assets/Prefabs/Handcuff.prefab",
         _ => null
     };
 #endif
@@ -308,8 +336,20 @@ public class SimulatorTestHelper : MonoBehaviour
         if (Pressed(kb, doorLockKey))
             ToggleNearestDoorLock();
 
+        if (Pressed(kb, shoutKey))
+            Shout();
+
+        if (Pressed(kb, forceSurrenderKey))
+            ForceSurrenderTarget();
+
+        if (Pressed(kb, cuffTargetKey))
+            CuffLookedAt();
+
+        UpdateSquadMenu(kb);
+
         UpdateLeftMouse();
         AssistLockpickRange();
+        AssistHandcuffRange();
 
         if (infiniteAmmo)
             KeepAmmoFull();
@@ -552,6 +592,13 @@ public class SimulatorTestHelper : MonoBehaviour
             case ItemKind.Detonator:
                 foreach (Detonator d in FindObjectsByType<Detonator>(FindObjectsSortMode.None))
                     yield return d;
+                break;
+
+            case ItemKind.Handcuffs:
+                // Còng đã khoá trên cổ tay NPC thì HandcuffTool bị tắt.
+                foreach (HandcuffTool h in FindObjectsByType<HandcuffTool>(FindObjectsSortMode.None))
+                    if (h.enabled)
+                        yield return h;
                 break;
         }
     }
@@ -998,7 +1045,8 @@ public class SimulatorTestHelper : MonoBehaviour
             return;
         }
 
-        if (held.GetComponent<LockpickKit>() == null && held.GetComponent<Detonator>() == null)
+        if (held.GetComponent<LockpickKit>() == null && held.GetComponent<Detonator>() == null
+            && held.GetComponent<HandcuffTool>() == null)
             return;
 
         // Simulator đang điều khiển tay này thì chuột trái đã là cò thật rồi, không bóp thêm lần nữa.
@@ -1124,6 +1172,149 @@ public class SimulatorTestHelper : MonoBehaviour
         return kb != null && kb[cuffKey].isPressed && hand == (int)chosenHand;
     }
 
+    private void AssistHandcuffRange()
+    {
+        if (handcuffAssistRange <= 0f || HandcuffRangeField == null)
+            return;
+
+        for (int h = 0; h < 2; h++)
+        {
+            XRGrabInteractable grab = GetHeld((Hand)h);
+            HandcuffTool tool = grab != null ? grab.GetComponent<HandcuffTool>() : null;
+            if (tool == null)
+                continue;
+
+            if (HandcuffRangeField.GetValue(tool) is float range && range < handcuffAssistRange)
+                HandcuffRangeField.SetValue(tool, handcuffAssistRange);
+        }
+    }
+
+    /// <summary>
+    /// Nghi phạm / con tin còn sống, chưa bị còng, gần hướng nhìn nhất (trong npcTargetRange và
+    /// npcTargetAngle). Trả NPC hoặc Hostage, không có thì null.
+    /// </summary>
+    private Component FindLookedAtPerson()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return null;
+
+        Component best = null;
+        float bestAngle = npcTargetAngle;
+
+        void Consider(Component person)
+        {
+            Vector3 to = person.transform.position + Vector3.up - cam.transform.position;
+            if (to.magnitude > npcTargetRange)
+                return;
+
+            float angle = Vector3.Angle(cam.transform.forward, to);
+            if (angle <= bestAngle)
+            {
+                best = person;
+                bestAngle = angle;
+            }
+        }
+
+        foreach (NPC npc in NPC.Active)
+            if (npc != null && !npc.IsPolice && !npc.IsDead && !npc.IsRestrained)
+                Consider(npc);
+
+        foreach (Hostage hostage in Hostage.Active)
+            if (hostage != null && !hostage.IsDead && !hostage.IsRestrained)
+                Consider(hostage);
+
+        return best;
+    }
+
+    private void ForceSurrenderTarget()
+    {
+        Component person = FindLookedAtPerson();
+        bool done = person is NPC npc ? npc.Surrender()
+            : person is Hostage hostage && hostage.Surrender();
+
+        if (person == null)
+            Say("Không nhìn vào nghi phạm / con tin nào trong " + npcTargetRange + " m");
+        else
+            Say(done ? person.name + " đầu hàng" : person.name + " không đầu hàng được (có thể đã đầu hàng rồi)");
+    }
+
+    /// <summary>Còng qua CuffNow (đúng chỗ hạ cánh của còng tay trần và cặp còng), người chơi không phải đưa tay tới.</summary>
+    private void CuffLookedAt()
+    {
+        Component person = FindLookedAtPerson();
+        if (person == null)
+        {
+            Say("Không nhìn vào nghi phạm / con tin nào trong " + npcTargetRange + " m");
+            return;
+        }
+
+        bool done = false;
+        if (person.TryGetComponent(out NPCCuffable enemy))
+            done = enemy.CuffNow();
+        else if (person.TryGetComponent(out HostageCuffable hostage))
+            done = hostage.CuffNow();
+
+        Say(done ? "Còng " + person.name
+            : person.name + " chưa còng được: phải đầu hàng trước (" + shoutKey + " hô, " + forceSurrenderKey + " ép)");
+    }
+
+    // ---------- Hô hàng ----------
+
+    private void Shout()
+    {
+        PlayerShout shout = FindAnyObjectByType<PlayerShout>();
+        if (shout == null)
+        {
+            XROrigin origin = FindAnyObjectByType<XROrigin>();
+            GameObject host = origin != null ? origin.gameObject : Camera.main != null ? Camera.main.gameObject : null;
+            if (host == null)
+            {
+                Say("Không có XR Origin / Main Camera để gắn PlayerShout");
+                return;
+            }
+
+            shout = host.AddComponent<PlayerShout>();
+            Debug.LogWarning("[SimTest] Scene chưa có PlayerShout, đã gắn tạm vào " + host.name +
+                             ". Muốn hô được khi đeo kính thì phải Add Component và gán Shout Action.", host);
+        }
+
+        int complied = shout.Shout();
+        Say(complied < 0 ? "Đang hồi, chưa hô tiếp được" : "Hô hàng: " + complied + " người đầu hàng");
+    }
+
+    // ---------- Menu lệnh đồng đội ----------
+
+    private void UpdateSquadMenu(Keyboard kb)
+    {
+        if (squadMenu != null && squadMenu.IsSimOpen)
+        {
+            if (Pressed(kb, squadMenuKey) || kb.enterKey.wasPressedThisFrame)
+            {
+                squadMenu.SimConfirm();
+                Say("Đã chọn dòng menu");
+            }
+
+            return;
+        }
+
+        if (!Pressed(kb, squadMenuKey))
+            return;
+
+        if (squadMenu == null)
+            squadMenu = FindAnyObjectByType<SquadCommandMenuInput>();
+
+        if (squadMenu == null)
+        {
+            Say("Scene chưa có SquadCommandMenuInput (Tools > VR SWAT > Teammate > Create Squad Command Menu)");
+            return;
+        }
+
+        Say(squadMenu.SimOpen()
+            ? "Menu đội: mũi tên lên / xuống, " + squadMenuKey + " hoặc Enter để chọn"
+            : "Không mở được menu (xem Console)");
+    }
+
     // ---------- HUD ----------
 
     private Vector3 HeadPosition()
@@ -1180,6 +1371,16 @@ public class SimulatorTestHelper : MonoBehaviour
             sb.Append("Lực ném: [").Append(new string('|', bars)).Append(new string('.', 20 - bars)).Append("]\n");
         }
 
+        Component person = FindLookedAtPerson();
+        if (person != null)
+        {
+            bool surrendered = person is NPC n ? n.IsSurrendered : ((Hostage)person).IsSurrendered;
+            sb.Append("Đang nhìn: ").Append(person.name).Append(surrendered ? " (đã đầu hàng)" : " (chưa đầu hàng)");
+            if (person.TryGetComponent(out NPCMorale morale))
+                sb.Append("   morale ").Append(morale.Morale.ToString("0.00"));
+            sb.Append('\n');
+        }
+
         sb.Append("Nguồn đồ: ").Append(preferSceneItems ? "scene trước" : "spawn mới").Append(" (").Append(sourceModeKey).Append(")")
           .Append("   Đạn vô hạn: ").Append(infiniteAmmo ? "BẬT" : "tắt").Append(" (").Append(infiniteAmmoKey).Append(")\n");
 
@@ -1190,8 +1391,11 @@ public class SimulatorTestHelper : MonoBehaviour
           .Append(grabLookKey).Append(" cầm vật đang nhìn  ").Append(dropKey).Append(" thả\n")
           .Append(throwKey).Append(" ném (giữ = xa hơn)  ").Append(pullPinKey).Append(" rút chốt\n")
           .Append(reloadKey).Append(" nạp đạn  ").Append(cycleKey).Append(" lên nòng / pump\n")
-          .Append("Chuột trái: giữ = phá khóa, bấm = dán bom / kích nổ\n")
+          .Append("Chuột trái: giữ = phá khóa, bấm = dán bom / kích nổ / còng\n")
           .Append(doorKey).Append(" mở / đóng cửa  ").Append(doorLockKey).Append(" mở khóa / khóa cửa\n")
+          .Append(shoutKey).Append(" hô hàng  ").Append(forceSurrenderKey).Append(" ép đầu hàng  ")
+          .Append(cuffTargetKey).Append(" còng người đang nhìn\n")
+          .Append(squadMenuKey).Append(" menu đồng đội (mũi tên chọn, bấm lại để ra lệnh)\n")
           .Append(cuffKey).Append(" (giữ) nút còng  ").Append(hudKey).Append(" ẩn HUD</color>");
 
         if (message != null && Time.unscaledTime < messageUntil)

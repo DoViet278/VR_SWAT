@@ -19,6 +19,20 @@ public class Room01_Start : TutorialRoomBase
 
         // Highlight(null);
         Say(CONST.TutorialLine.R1_OPEN_DOOR);
+        doorStep = true;
         yield return WaitDoor(firstDoor, DoorGoal.OpenedPastAngle, 45f);
+        doorStep = false;
+        Outline(firstDoor, false);
+    }
+
+    bool doorStep;
+    bool doorTouched;
+
+    // Cửa có outline tới khi người chơi nắm tay nắm / mở cửa
+    protected override void OnWaitTick()
+    {
+        if (!doorStep || !firstDoor) return;
+        if (firstDoor.IsGrabbed || Mathf.Abs(firstDoor.Angle) > 2f) doorTouched = true;
+        Outline(firstDoor, !doorTouched);
     }
 }

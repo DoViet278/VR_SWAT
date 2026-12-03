@@ -14,7 +14,6 @@ namespace VRSwat.Tutorial
 
         [SerializeField] TutorialRoomBase[] rooms;    // kéo đúng thứ tự 10 phòng
         [SerializeField] XROrigin xrOrigin;
-        [SerializeField] string mainSceneName = "Mission_01";
 
         [Header("Test")]
         [Tooltip("Bắt đầu thẳng ở phòng này (0 = phòng đầu). Các phòng trước coi như đã xong.")]
@@ -68,7 +67,6 @@ namespace VRSwat.Tutorial
             room.Completed -= OnRoomCompleted;
             Debug.Log($"[TutorialManager] Xong phòng {index + 1}: {room.name}", room);
             if (index + 1 < rooms.Length) StartCoroutine(WaitForEntry(index + 1));
-            else LoadMainScene();   // phòng cuối xong = vào màn chính
         }
 
         IEnumerator WaitForEntry(int next)
@@ -82,8 +80,6 @@ namespace VRSwat.Tutorial
         // ===== Gọi từ menu cổ tay =====
         public void ReplayVoice() => Narrator.Instance.Replay();
         public void RestartTutorial() => Load(SceneManager.GetActiveScene().name);   // về phòng 1
-        public void SkipTutorial() => LoadMainScene();
-        public void LoadMainScene() => Load(mainSceneName);
 
         void Load(string scene)
         {

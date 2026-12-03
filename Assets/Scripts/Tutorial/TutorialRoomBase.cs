@@ -71,9 +71,22 @@ namespace VRSwat.Tutorial
             IsComplete = true;
             listeners.Clear();
             Highlight(null);
+            foreach (var g in outlined) TutorialOutline.Set(g, false);
+            outlined.Clear();
             if (exitDoor) exitDoor.Unlock();   // DoorLockLight tự đổi đèn xanh + phát tiếng mở khóa
             if (announce) Say(CONST.TutorialLine.COMMON_ROOM_DONE);
+            if (announce && OutlineExitDoor && exitDoor) StartCoroutine(OutlineDoorUntilTouched(exitDoor));
             Completed?.Invoke(this);
+        }
+
+        // Phòng con bật true để cửa ra có outline sau khi phòng xong, tắt khi người chơi nắm/mở cửa
+        protected virtual bool OutlineExitDoor => false;
+
+        IEnumerator OutlineDoorUntilTouched(DoorController door)
+        {
+            TutorialOutline.Set(door.gameObject, true);
+            yield return new WaitUntil(() => !door || door.IsGrabbed || Mathf.Abs(door.Angle) > 2f);
+            if (door) TutorialOutline.Set(door.gameObject, false);
         }
 
         // ===== Lời nói =====
@@ -101,6 +114,22 @@ namespace VRSwat.Tutorial
             if (go) go.SetActive(true);
         }
 
+        // Outline (layer "Outline"), tự tắt khi phòng xong
+        readonly List<GameObject> outlined = new List<GameObject>();
+
+        protected void Outline(GameObject go, bool on)
+        {
+            if (!go) return;
+            TutorialOutline.Set(go, on);
+            if (on) { if (!outlined.Contains(go)) outlined.Add(go); }
+            else outlined.Remove(go);
+        }
+
+        protected void Outline(Component c, bool on) { if (c) Outline(c.gameObject, on); }
+
+        // Gọi mỗi frame trong WaitFor: phòng con override để cập nhật outline theo trạng thái người chơi
+        protected virtual void OnWaitTick() { }
+
         // ===== Chờ =====
         // Chờ tới khi done() đúng. count + goal để hiện "label: 3/8" trên bảng.
         protected IEnumerator WaitFor(Func<bool> done, Func<int> count = null, int goal = 0, string label = "Tiến độ")
@@ -111,6 +140,7 @@ namespace VRSwat.Tutorial
             while (!done())
             {
                 if (skipWait) { skipWait = false; break; }
+                OnWaitTick();
                 if (count != null)
                 {
                     int c = Mathf.Min(count(), goal);

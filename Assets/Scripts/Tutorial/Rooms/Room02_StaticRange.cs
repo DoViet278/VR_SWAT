@@ -45,6 +45,7 @@ public class Room02_StaticRange : TutorialRoomBase
             g.target.Arm(g.kind);   // bia chỉ nhận đạn từ đúng loại súng của nó (khẩu nào cùng loại cũng được)
         }
 
+        outlineGuns = true;
         while (!AllDone())
         {
             Gun held = HeldUnfinished();
@@ -62,6 +63,20 @@ public class Room02_StaticRange : TutorialRoomBase
 
         foreach (var g in guns)
             if (g.target != null) g.target.Disarm();   // đèn giữ xanh, bia không nhận thêm
+        outlineGuns = false;
+        foreach (var g in guns) Outline(g.gun, false);
+    }
+
+    bool outlineGuns;
+
+    protected override bool OutlineExitDoor => true;
+
+    // Súng có outline khi chưa ai cầm và bia của nó chưa xong; cầm lên thì tắt, thả ra giữa chừng thì bật lại
+    protected override void OnWaitTick()
+    {
+        if (!outlineGuns) return;
+        foreach (var g in guns)
+            if (g.gun) Outline(g.gun, g.target != null && !g.target.IsCompleted && !IsHeldByHand(g.gun));
     }
 
     bool AllDone() => FirstUnfinished() == null;
