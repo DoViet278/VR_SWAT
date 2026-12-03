@@ -8,6 +8,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2900319513160292124, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 2900319513160292124, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.142
+      objectReference: {fileID: 0}
     - target: {fileID: 6428635688939813104, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
       propertyPath: m_LocalPosition.x
       value: -14.200474
@@ -51,6 +59,14 @@ PrefabInstance:
     - target: {fileID: 6428635688939813109, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
       propertyPath: m_Name
       value: Door Standard
+      objectReference: {fileID: 0}
+    - target: {fileID: 7693945239848145356, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.295
+      objectReference: {fileID: 0}
+    - target: {fileID: 7693945239848145356, guid: db566b4db7d030a49b7311eaa1138516, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.175
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

@@ -30,6 +30,7 @@ namespace VRSwat.Tutorial
         public bool IsRunning { get; private set; }
         public int Hits { get; private set; }          // số bia địch đã bắn trúng
         public TutorialArea ShootingArea => shootingArea;
+        public PopUpTarget[] Targets => targets;
 
         private Coroutine loop;
         private PopUpTarget last;

@@ -14,8 +14,30 @@ public class Room06_Breach2 : TutorialRoomBase
     [SerializeField] GameObject lockGlow;         // viền sáng ổ dán C4 trên cửa (có thể trống)
     [SerializeField] GameObject detonatorGlow;    // viền sáng chỗ để kíp nổ (có thể trống)
 
+    [Tooltip("Model explosive 'bóng' đặt đúng vị trí dán trên cửa (chỉ để outline, không collider). Tắt sẵn trong scene.")]
+    [SerializeField] GameObject chargeGhost;
+
+    bool outlineSteps;
+
+    // Cửa có outline tới khi cầm explosive; cầm lên thì tắt cửa, hiện outline bóng explosive tại ổ dán; đặt lên thì tắt
+    protected override void OnWaitTick()
+    {
+        if (!outlineSteps || !lockedDoor) return;
+        bool placed = ChargeOnDoor() || Breached;
+        bool held = !placed && AnyChargeHeldOrPlaced();
+        bool doorOn = !placed && !held;
+        if (chargeGhost)
+        {
+            if (held && !chargeGhost.activeSelf) chargeGhost.SetActive(true);
+            else if (!held && chargeGhost.activeSelf) chargeGhost.SetActive(false);
+            Outline(chargeGhost, held);
+        }
+        Outline(lockedDoor, doorOn);
+    }
+
     protected override IEnumerator Script()
     {
+        outlineSteps = true;
         // Bước 1: dán C4 lên cửa.
         Highlight(chargeGlow ? chargeGlow : lockGlow);
         Say(TutorialLine.R6_PLACE_C4);
@@ -30,6 +52,9 @@ public class Room06_Breach2 : TutorialRoomBase
             }
             return ChargeOnDoor() || Breached;
         });
+        outlineSteps = false;
+        Outline(lockedDoor, false);
+        if (chargeGhost) { Outline(chargeGhost, false); chargeGhost.SetActive(false); }
 
         // Bước 2: cầm kíp, bóp cò. Gỡ bom ra lại thì quay về nhắc dán.
         while (!Breached)

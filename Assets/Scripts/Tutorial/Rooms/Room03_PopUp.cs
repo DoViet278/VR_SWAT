@@ -21,9 +21,13 @@ public class Room03_PopUp : TutorialRoomBase
             yield break;
         }
 
+        // Bia có outline từ lúc vào phòng tới khi bắt đầu bắn
+        foreach (var t in spawner.Targets) if (t) Outline(t.gameObject, true);
+
         // Chờ người chơi đứng vào vùng bắn (lấy luôn vùng của spawner)
         if (spawner.ShootingArea) yield return WaitZone(spawner.ShootingArea);
 
+        foreach (var t in spawner.Targets) if (t) Outline(t.gameObject, false);
         spawner.ResetScore();
         spawner.Begin();
         Say(TutorialLine.R3_SHOOT);

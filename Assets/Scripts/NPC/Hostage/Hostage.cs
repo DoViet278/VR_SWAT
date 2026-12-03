@@ -3,6 +3,7 @@ using Unity.Behavior;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
+using VRSwat.Tutorial;
 
 /// <summary>
 /// Con tin (Hostage): giữ trạng thái + đồng bộ với Behavior Graph "Hostage" (Assets/Behaviour Graphs/Hostage).
@@ -454,6 +455,7 @@ public class Hostage : MonoBehaviour, IDamageable
         ShrinkBody();
         Say(NPCVoiceLine.Comply);
         OnSurrendered?.Invoke();
+        TutorialSignals.Raise(Sig.NpcSurrendered, this);
         return true;
     }
 
@@ -472,6 +474,7 @@ public class Hostage : MonoBehaviour, IDamageable
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
         OnRestrained?.Invoke();
+        TutorialSignals.Raise(Sig.NpcRestrained, this);
         return true;
     }
 

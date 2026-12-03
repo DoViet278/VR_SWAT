@@ -32,11 +32,9 @@ namespace VRSwat.Doors
         [Header("AI points (đặt cho phía đội thường tiến vào)")]
         public Transform stackLeft, stackRight;
         public Transform clearLeft, clearRight;
-        public Transform breachFrom, breachAim;
         
         public DoorState State { get; private set; }
         public float Angle { get; private set; }          
-        public bool IsPassable => State != DoorState.Locked;
         public bool IsGrabbed => grabber != null;
         public bool IsMoving => autoTarget.HasValue;
         public UnityEngine.Object Occupant { get; private set; }
@@ -210,11 +208,7 @@ namespace VRSwat.Doors
 
         /// <summary>Cánh cửa nằm phía nào của bản lề theo trục X local của cửa (+1 / -1).</summary>
         public float LeafAxisSign => swingSign;
-
-        /// <summary>
-        /// Phía (local Z của cửa) mà cánh cửa đang quay sang: -1 = về -Z, +1 = về +Z, 0 = đang đóng.
-        /// Đã tính chiều cánh cửa so với bản lề, nên đúng với cả cửa bản lề trái lẫn phải.
-        /// </summary>
+        
         public int LeafSide => Mathf.Abs(Angle) < 0.01f ? 0 : (Angle * swingSign > 0f ? -1 : 1);
 
         // ===== nội bộ =====
@@ -271,7 +265,7 @@ namespace VRSwat.Doors
         void OnDrawGizmos()
         {
             Gizmos.color = Color.cyan;
-            foreach (var t in new[] { stackLeft, stackRight, clearLeft, clearRight, breachFrom, lockPoint })
+            foreach (var t in new[] { stackLeft, stackRight, clearLeft, clearRight, lockPoint })
                 if (t) Gizmos.DrawWireSphere(t.position, 0.2f);
         }
     }

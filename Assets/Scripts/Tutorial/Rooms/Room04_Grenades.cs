@@ -12,10 +12,40 @@ public class Room04_Grenades : TutorialRoomBase
     [SerializeField] GrenadeTargetZone flashZone;   // vòng cho lựu đạn choáng (flashbang)
     [SerializeField] GrenadeTargetZone fragZone;    // vòng cho lựu đạn nổ (frag)
 
+    VRGrenade[] grenades = new VRGrenade[0];
+    float nextRefresh;
+    bool running;
+
+    // Vòng có outline khi người chơi đang cầm đúng loại lựu đạn; thả/đổi loại thì tắt, trúng rồi thì tắt hẳn
+    protected override void OnWaitTick()
+    {
+        if (!running) return;
+        if (Time.time >= nextRefresh)
+        {
+            nextRefresh = Time.time + 1f;
+            grenades = FindObjectsByType<VRGrenade>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        }
+        bool holdFlash = false, holdFrag = false;
+        foreach (var g in grenades)
+        {
+            if (!g || !g.IsHeld) continue;
+            if (g.IsFlashbang) holdFlash = true; else holdFrag = true;
+        }
+        SetZoneOutline(flashZone, holdFlash);
+        SetZoneOutline(fragZone, holdFrag);
+    }
+
+    void SetZoneOutline(GrenadeTargetZone zone, bool held)
+    {
+        if (!zone || !zone.pendingVisual) return;
+        Outline(zone.pendingVisual, held && !zone.IsDone);
+    }
+
     protected override IEnumerator Script()
     {
         flashZone.ResetZone();
         fragZone.ResetZone();
+        running = true;
 
         OnSignal(Sig.FlashbangBang, s => TryHit(flashZone, s.position, fragZone, TutorialLine.R4_FRAG));
         OnSignal(Sig.FragBang,      s => TryHit(fragZone,  s.position, flashZone, TutorialLine.R4_FLASH));
@@ -24,6 +54,9 @@ public class Room04_Grenades : TutorialRoomBase
         yield return WaitFor(() => flashZone.IsDone && fragZone.IsDone,
                              () => (flashZone.IsDone ? 1 : 0) + (fragZone.IsDone ? 1 : 0),
                              2, "Trúng vòng");
+        running = false;
+        SetZoneOutline(flashZone, false);
+        SetZoneOutline(fragZone, false);
     }
 
     void TryHit(GrenadeTargetZone zone, Vector3 blastPos, GrenadeTargetZone other, string otherLine)

@@ -48,6 +48,7 @@ public class VRGrenade : MonoBehaviour
     private bool thrownByHand;
 
     public bool PinPulled => pinPulled;
+    public bool IsFlashbang => flashbang != null;
     public bool IsHeld => grabInteractable != null && grabInteractable.isSelected;
 
     private void Awake()
