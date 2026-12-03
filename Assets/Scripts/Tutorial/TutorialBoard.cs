@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace VRSwat.Tutorial
 {
@@ -10,9 +11,21 @@ namespace VRSwat.Tutorial
         [SerializeField] TMP_Text instructionText;
         [SerializeField] TMP_Text progressText;
         [SerializeField] TMP_Text noteText;
+        [SerializeField] Button replayButton;
         [SerializeField] float noteSeconds = 4f;
 
         float noteUntil;
+
+        void Awake()
+        {
+            // Đăng ký ở Awake thay vì OnEnable vì Update() tắt enabled khi hết ghi chú.
+            if (replayButton) replayButton.onClick.AddListener(ReplayRoom);
+        }
+
+        void OnDestroy()
+        {
+            if (replayButton) replayButton.onClick.RemoveListener(ReplayRoom);
+        }
 
         public void SetTitle(string s) => Set(titleText, s);
         public void SetInstruction(string s) => Set(instructionText, s);
@@ -21,12 +34,21 @@ namespace VRSwat.Tutorial
         public void SetNote(string s)
         {
             Set(noteText, s);
+            if (string.IsNullOrEmpty(s))
+            {
+                enabled = false;
+                return;
+            }
             noteUntil = Time.time + noteSeconds;
             enabled = true;
         }
 
-        // Nối vào OnClick của nút "Nghe lại" trên bảng
-        public void ReplayVoice() => Narrator.Instance.Replay();
+        // Gắn vào replayButton (hoặc OnClick trong Inspector) để chơi lại phòng hiện tại
+        public void ReplayRoom()
+        {
+            if (TutorialManager.Instance)
+                TutorialManager.Instance.ReplayBoard(this);
+        }
 
         void Update()
         {

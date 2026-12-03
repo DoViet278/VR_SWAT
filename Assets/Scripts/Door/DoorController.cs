@@ -206,6 +206,19 @@ namespace VRSwat.Doors
         public void Lock()   { if (State == DoorState.Closed) SetState(DoorState.Locked); }
         public void Unlock() { if (State == DoorState.Locked) SetState(DoorState.Closed); }
 
+        /// <summary>Đưa cửa về trạng thái ban đầu (đóng góc 0°, khóa lại nếu startLocked).</summary>
+        public void ResetDoor()
+        {
+            grabber = null;
+            autoTarget = null;
+            velocity = 0f;
+            Occupant = null;
+            rattleCooldown = 0f;
+            Angle = 0f;
+            ApplyAngle();
+            SetState(startLocked ? DoorState.Locked : DoorState.Closed);
+        }
+
         /// <summary>Cánh cửa nằm phía nào của bản lề theo trục X local của cửa (+1 / -1).</summary>
         public float LeafAxisSign => swingSign;
         

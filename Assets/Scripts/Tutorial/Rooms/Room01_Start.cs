@@ -28,6 +28,17 @@ public class Room01_Start : TutorialRoomBase
     bool doorStep;
     bool doorTouched;
 
+    protected override void OnReset()
+    {
+        doorStep = false;
+        doorTouched = false;
+        if (firstDoor)
+        {
+            Outline(firstDoor, false);
+            firstDoor.ResetDoor();
+        }
+    }
+
     // Cửa có outline tới khi người chơi nắm tay nắm / mở cửa
     protected override void OnWaitTick()
     {

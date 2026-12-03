@@ -57,6 +57,31 @@ namespace VRSwat.Tutorial
             Finish(false);
         }
 
+        public void ResetRoom()
+        {
+            StopAllCoroutines();
+            running = false;
+            IsComplete = false;
+            skipWait = false;
+            lastKey = null;
+            listeners.Clear();
+            Highlight(null);
+            ClearOutlines();
+            if (exitDoor)
+            {
+                TutorialOutline.Set(exitDoor.gameObject, false);
+                exitDoor.ResetDoor();
+            }
+            if (board)
+            {
+                board.SetProgress(null);
+                board.SetNote(null);
+            }
+            OnReset();
+        }
+
+        protected virtual void OnReset() { }
+
         public void SkipCurrentWait() => skipWait = true;   // phím N
 
         IEnumerator Run()
@@ -71,12 +96,17 @@ namespace VRSwat.Tutorial
             IsComplete = true;
             listeners.Clear();
             Highlight(null);
-            foreach (var g in outlined) TutorialOutline.Set(g, false);
-            outlined.Clear();
+            ClearOutlines();
             if (exitDoor) exitDoor.Unlock();   // DoorLockLight tự đổi đèn xanh + phát tiếng mở khóa
             if (announce) Say(CONST.TutorialLine.COMMON_ROOM_DONE);
             if (announce && OutlineExitDoor && exitDoor) StartCoroutine(OutlineDoorUntilTouched(exitDoor));
             Completed?.Invoke(this);
+        }
+
+        void ClearOutlines()
+        {
+            foreach (var g in outlined) TutorialOutline.Set(g, false);
+            outlined.Clear();
         }
 
         // Phòng con bật true để cửa ra có outline sau khi phòng xong, tắt khi người chơi nắm/mở cửa

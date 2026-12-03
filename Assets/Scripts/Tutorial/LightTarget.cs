@@ -22,8 +22,7 @@ public class LightTarget : MonoBehaviour
     public UnityEvent<int> onCorrectHit;     // số phát đúng hiện tại
     public UnityEvent onWrongWeapon;         // trúng nhưng sai súng
     public UnityEvent onCompleted;
-
-    public WeaponType RequiredWeapon => requiredWeapon;
+    
     public int Hits { get; private set; }
     public int HitsRequired => LightCount > 0 ? LightCount : hitsRequired;
     public bool IsCompleted { get; private set; }
@@ -74,17 +73,11 @@ public class LightTarget : MonoBehaviour
             Debug.Log($"[LightTarget] {name}: BỎ QUA vì bia đã xong", this);
             return;
         }
-
-        // if (gun.Type != requiredWeapon)
-        // {
-        //     onWrongWeapon?.Invoke();
-        //     return;
-        // }
-
+        
         // Room02 đã chỉ định loại súng: bắn bằng loại khác thì không tính
         if (allowedType.HasValue && gun.Type != allowedType.Value)
         {
-            Debug.LogWarning($"[LightTarget] {name}: BỎ QUA vì sai loại súng. Bắn bằng '{gun.name}' loại {gun.Type} (path {GetPath(gun.transform)}), " +
+            Debug.LogWarning($"[LightTarget] {name}: BỎ QUA vì sai loại súng. Bắn bằng '{gun.name}' loại {gun.Type}, " +
                              $"bia chỉ nhận loại {allowedType.Value}. Nếu khẩu này đúng là {allowedType.Value} thì kiểm tra Weapon Type trên component Gun", this);
             onWrongWeapon?.Invoke();
             return;
@@ -144,12 +137,5 @@ public class LightTarget : MonoBehaviour
         else if (on)
             Debug.LogWarning($"[LightTarget] {name}: lightOnMaterial chưa gán", this);
         if (on) Debug.Log($"[LightTarget] {name}: đèn '{hitLights[index].name}' -> '{(m ? m.name : "null")}'", this);
-    }
-
-    static string GetPath(Transform t)
-    {
-        string p = t.name;
-        while (t.parent != null) { t = t.parent; p = t.name + "/" + p; }
-        return p;
     }
 }
