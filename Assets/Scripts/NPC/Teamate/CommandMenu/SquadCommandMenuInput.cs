@@ -244,11 +244,52 @@ namespace VRSwat.Squad
 
         private void Update()
         {
+#if UNITY_EDITOR || VRSWAT_SIM_TEST
+            if (open && openedBySim)
+            {
+                PickByKeyboard(out lastHighlight);
+                return;     // không xét giữ / nhả nút: chờ SimConfirm
+            }
+#endif
+
             if (open)
                 TickOpen();
             else
                 TickClosed();
         }
+
+#if UNITY_EDITOR || VRSWAT_SIM_TEST
+        // ===== test trên simulator (SimulatorTestHelper) =====
+
+        private bool openedBySim;
+
+        /// <summary>Panel đang mở bằng <see cref="SimOpen"/>.</summary>
+        public bool IsSimOpen => open && openedBySim;
+
+        /// <summary>
+        /// Mở panel mà không cần giữ nút: panel đứng đó, mũi tên lên / xuống đổi dòng, tới khi gọi
+        /// <see cref="SimConfirm"/>. Không có tay nên cửa được nhắm bằng mắt. Trả false nếu panel không mở được.
+        /// </summary>
+        public bool SimOpen()
+        {
+            if (open || !isActiveAndEnabled)
+                return false;
+
+            OpenMenu(null, false, true);
+            openedBySim = open;
+            return open;
+        }
+
+        /// <summary>Ra lệnh ở dòng đang sáng (dòng THOÁT = hủy) rồi đóng panel.</summary>
+        public void SimConfirm()
+        {
+            if (!IsSimOpen)
+                return;
+
+            openedBySim = false;
+            Commit();
+        }
+#endif
 
         // ===== chưa mở panel =====
 
@@ -412,6 +453,9 @@ namespace VRSwat.Squad
 
             open = false;
             IsOpen = false;
+#if UNITY_EDITOR || VRSWAT_SIM_TEST
+            openedBySim = false;
+#endif
             openHand = null;
             openDoor = null;
             lastHighlight = -1;
