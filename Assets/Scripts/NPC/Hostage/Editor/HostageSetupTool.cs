@@ -86,6 +86,13 @@ public static class HostageSetupTool
             AnimationClipSettings s = AnimationUtility.GetAnimationClipSettings(dst);
             s.loopTime = c.loop;
             s.loopBlend = c.loop;
+            // Runtime tắt applyRootMotion: không bake Root Y thì phần hạ người (quỳ, ngồi ôm đầu) bị bỏ, hông giữ độ
+            // cao lúc đứng -> con tin bay lơ lửng. Clip tư thế (không phải đi / chạy / quay) bake Root Y theo Original.
+            if (c.folder != "Movement")
+            {
+                s.loopBlendPositionY = true;
+                s.keepOriginalPositionY = true;
+            }
             AnimationUtility.SetAnimationClipSettings(dst, s);
 
             if (create) AssetDatabase.CreateAsset(dst, path);

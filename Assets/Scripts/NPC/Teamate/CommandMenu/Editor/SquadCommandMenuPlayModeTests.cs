@@ -33,7 +33,94 @@ public static class SquadCommandMenuPlayModeTests
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly string[] DefaultRows = { "FOLLOW ME", "MOVE FORWARD", "COVER ME" };
 
-    static SquadCommandMenuPlayModeTests() => T.Register("Squad.CommandMenu", MenuTest, 560f);
+    static SquadCommandMenuPlayModeTests()
+    {
+        T.Register("Squad.CommandMenu", MenuTest, 560f);
+        T.Register("Squad.OpenAndClearMenu", OpenAndClearTest, 400f);
+    }
+
+    [MenuItem("Tools/VR SWAT/Tests/Squad Open And Clear Menu")]
+    private static void RunOpenAndClear() => T.Run("Squad.OpenAndClearMenu");
+
+    /// <summary>
+    /// Hai dòng xông vào của menu gần cửa chưa mở: OPEN AND CLEAR (không ném flash, kể cả khi FlashFirst đang bật),
+    /// OPEN, FLASH AND CLEAR (ném sau khi cửa mở, trước khi vào), và dùng được với cửa khóa. Không cần nghi phạm.
+    /// </summary>
+    private static IEnumerator<float> OpenAndClearTest()
+    {
+        SquadCommandMenuInput menu = Object.FindAnyObjectByType<SquadCommandMenuInput>();
+        SquadController squad = SquadController.Instance;
+        if (!T.Check(menu != null && squad != null, "scene có SquadCommandMenuInput + SquadController")) yield break;
+        Teammate alpha = Teammate.Active.FirstOrDefault(t => t.Slot == 0);
+        Teammate bravo = Teammate.Active.FirstOrDefault(t => t != alpha);
+        Transform cam = Teammate.PlayerHead;
+        if (!T.Check(alpha != null && bravo != null && cam != null, "scene có 2 đồng đội + đầu người chơi")) yield break;
+        DoorController door = DoorController.All.FirstOrDefault(d => d != null && d.name == DoorName) ?? squad.FindDoorNear(alpha.transform.position, 15f);
+        if (!T.Check(door != null, $"có cửa {DoorName}")) yield break;
+        squad.Invulnerable = true;
+
+        Vector3 mid = (door.stackLeft.position + door.stackRight.position) * 0.5f;
+        Vector3 room = (door.clearLeft.position + door.clearRight.position) * 0.5f;
+        Vector3 outward = Flatten(mid - room).normalized;
+        Vector3 standAt = mid + outward * 2.5f;
+        bool flashFirstBefore = squad.FlashFirst;
+
+        foreach ((string row, SquadCommand command, bool flash, bool locked) in new[]
+                 {
+                     ("OPEN AND CLEAR", SquadCommand.OpenAndClear, false, false),
+                     ("OPEN, FLASH AND CLEAR", SquadCommand.OpenFlashAndClear, true, false),
+                     ("OPEN AND CLEAR", SquadCommand.OpenAndClear, false, true),
+                 })
+        {
+            string name = locked ? row + " (cửa khóa)" : row;
+            // Đặt đội cạnh người chơi, phía ngoài cửa (trong scene họ xuất phát rất xa, giữa đường có cửa khóa).
+            PlacePlayer(cam, standAt, -outward);
+            squad.Cancel();
+            bool placed = true;
+            foreach ((Teammate m, float lateral) in new[] { (alpha, -0.7f), (bravo, 0.7f) })
+            {
+                Vector3 spot = mid + outward * 2f + Vector3.Cross(Vector3.up, outward) * lateral;
+                placed &= NavMesh.SamplePosition(spot, out NavMeshHit hit, 1.5f, NavMesh.AllAreas)
+                          && m.GetComponent<NavMeshAgent>().Warp(hit.position);
+                m.GiveOrder(TeammateOrder.HoldAim, m.transform.position, mid + Vector3.up * 1.3f);
+            }
+            if (!T.Check(placed, $"{name}: đặt được đội cạnh cửa")) continue;
+            if (SquadController.IsOpen(door))
+            {
+                door.Request(DoorAction.Close, alpha, door.stackLeft.position);
+                for (float t = 0f; t < 4f && SquadController.IsOpen(door); t += 0.25f) yield return 0.25f;
+                door.Release(alpha);
+            }
+            if (locked) door.Lock();
+            else if (door.State == DoorState.Locked) door.Unlock();
+            squad.FlashFirst = !flash; // dòng menu phải tự quyết có flash hay không
+            PlacePlayer(cam, standAt, -outward);
+            yield return 2f;
+
+            List<string> labels = Rows(menu, out List<bool> usable);
+            T.Log($"   Dòng ({door.State}): {Describe(labels, usable)}");
+            int index = labels.IndexOf(row);
+            if (!T.Check(!SquadController.IsOpen(door) && index > 0 && usable[index], $"{name}: có trên menu cửa chưa mở, dùng được")) continue;
+            T.Check(Select(menu, row) && squad.CurrentCommand == command && squad.CurrentDoor == door,
+                $"{name}: ra lệnh {squad.CurrentCommand} ({squad.LastRejectReason})");
+            bool threw = false, threwBeforeOpen = false, entered = false, threwAfterEntry = false;
+            for (float t = 0f; t < 100f && squad.IsBusy; t += 0.05f)
+            {
+                yield return 0.05f;
+                bool throwing = Throwing(alpha) || Throwing(bravo);
+                threw |= throwing;
+                threwBeforeOpen |= throwing && !SquadController.IsOpen(door);
+                threwAfterEntry |= throwing && entered;
+                entered |= alpha.Order == TeammateOrder.ClearRoom || bravo.Order == TeammateOrder.ClearRoom;
+            }
+            T.Check(!squad.IsBusy && SquadController.IsOpen(door) && entered && squad.LastClearedDoor == door,
+                $"{name}: mở cửa, vào phòng, clear xong (cửa {door.State}, vào {entered}, bận {squad.IsBusy})");
+            T.Check(threw == flash && !threwBeforeOpen && !threwAfterEntry,
+                $"{name}: {(flash ? "ném flash sau khi cửa mở, trước khi vào" : "không ném flash")} (ném {threw}, trước khi mở {threwBeforeOpen}, sau khi vào {threwAfterEntry})");
+            yield return 3f;
+        }
+        squad.FlashFirst = flashFirstBefore;
+    }
 
     [MenuItem("Tools/VR SWAT/Tests/Squad Command Menu")]
     private static void RunMenu() => T.Run("Squad.CommandMenu");
@@ -121,9 +208,10 @@ public static class SquadCommandMenuPlayModeTests
         yield return 3f;
         labels = Rows(menu, out usable);
         T.Log($"   Dòng (gần cửa đóng): {Describe(labels, usable)}");
-        T.Check(labels.Contains("OPEN DOOR") && labels.Contains("OPEN AND FLASH") && !labels.Contains("THROW FLASH")
+        T.Check(labels.Contains("OPEN DOOR") && labels.Contains("OPEN AND FLASH") && labels.Contains("OPEN AND CLEAR")
+                && labels.Contains("OPEN, FLASH AND CLEAR") && !labels.Contains("THROW FLASH")
                 && !labels.Contains("CLEAR ROOM") && DefaultRows.All(labels.Contains),
-            "Menu gần cửa đóng: có OPEN DOOR + OPEN AND FLASH, chưa có THROW FLASH / CLEAR ROOM");
+            "Menu gần cửa đóng: có OPEN DOOR / AND FLASH / AND CLEAR / FLASH AND CLEAR, chưa có THROW FLASH / CLEAR ROOM");
 
         // ---------- 2a. OPEN AND FLASH: người gần cửa nhất mở (không ném), người kia ném khi cửa đã mở ----------
         Teammate nearest = Flat(alpha.transform.position - mid) <= Flat(bravo.transform.position - mid) ? alpha : bravo;
