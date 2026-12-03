@@ -9,10 +9,13 @@ using UnityEngine;
 /// </summary>
 public static class Compliance
 {
-    /// <summary>Hô hàng tại origin. exclude: bỏ qua người này (đã xử lý riêng). Trả số người chịu đầu hàng.</summary>
-    public static int Order(Vector3 origin, float radius, float throughWallsRadius, GameObject exclude = null)
+    /// <summary>
+    /// Hô hàng tại origin. exclude: bỏ qua người này (đã xử lý riêng). issuer: người hô (Player / Teammate), nghi phạm
+    /// không chịu hàng thì nhắm người này. Trả số người chịu đầu hàng.
+    /// </summary>
+    public static int Order(Vector3 origin, float radius, float throughWallsRadius, GameObject exclude = null, GameObject issuer = null)
     {
-        int complied = NPCMorale.IssueComplianceOrder(origin, radius, throughWallsRadius, exclude);
+        int complied = NPCMorale.IssueComplianceOrder(origin, radius, throughWallsRadius, exclude, issuer);
         foreach (Hostage h in Hostage.Active.ToArray())
         {
             if (h == null || h.IsDead || h.IsSurrendered || h.gameObject == exclude) continue;

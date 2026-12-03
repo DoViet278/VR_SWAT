@@ -381,6 +381,8 @@ public static class TeammateSetupTool
         GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
         try
         {
+            root.tag = NPCTags.Teammate; // nghi phạm nhận biết đồng đội bằng tag
+
             // Đồng đội không đầu hàng, không bị còng.
             foreach (var c in root.GetComponents<NPCCuffable>()) UnityEngine.Object.DestroyImmediate(c);
             foreach (var c in root.GetComponents<NPCMorale>()) UnityEngine.Object.DestroyImmediate(c);
@@ -437,12 +439,81 @@ public static class TeammateSetupTool
             agent.avoidancePriority = 40; // nhường đường cho nhau ít hơn địch (50)
 
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            EditorApplication.delayCall += AddBackHandcuff; // sau khi unload bản đang sửa
             Debug.Log($"[Teammate] Đã setup {PrefabPath}");
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    // ---------------- Còng dự phòng sau lưng ----------------
+
+    private const string HandcuffWornPath = "Assets/Prefabs/HandcuffWorn.prefab";
+    public const string BackHandcuffName = "BackHandcuff";
+
+    /// <summary>
+    /// Gắn model còng (HandcuffWorn: chỉ có mesh, không vật lý / không cầm được) áp vào thắt lưng sau của đồng đội,
+    /// làm con của xương Hips nên đi theo mọi anim. Chạy lại thì đặt lại, không nhân đôi.
+    /// </summary>
+    [MenuItem("Tools/VR SWAT/Teammate/4b. Add Back Handcuff")]
+    public static void AddBackHandcuff()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+        try
+        {
+            Animator animator = root.GetComponentInChildren<Animator>();
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform old = hips.Find(BackHandcuffName);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+
+            float height = hips.position.y + 0.07f; // ngang thắt lưng
+            float backZ = BackSurface(root, height);
+
+            var holder = new GameObject(BackHandcuffName) { layer = root.layer }.transform;
+            var cuffs = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(HandcuffWornPath));
+            // Mesh lệch khỏi gốc prefab: dời để tâm mesh nằm đúng holder.
+            cuffs.transform.position = Vector3.zero;
+            cuffs.transform.rotation = Quaternion.identity;
+            Renderer[] renderers = cuffs.GetComponentsInChildren<Renderer>();
+            Bounds b = renderers[0].bounds;
+            foreach (Renderer r in renderers) b.Encapsulate(r.bounds);
+            cuffs.transform.SetParent(holder, false);
+            cuffs.transform.localPosition = -b.center;
+
+            // Còng nằm ngang (mặt phẳng XZ, dày theo Y): dựng đứng áp vào lưng, nhìn ra phía sau.
+            Vector3 local = new(0f, height - root.transform.position.y, backZ - b.size.y * 0.5f);
+            holder.SetPositionAndRotation(root.transform.TransformPoint(local),
+                root.transform.rotation * Quaternion.Euler(90f, 0f, 0f));
+            holder.SetParent(hips, true);
+
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            Debug.Log($"[Teammate] Đã gắn còng sau lưng (cao {height:0.00} m, mặt lưng z = {backZ:0.00}).");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    /// <summary>z (local của gốc) của mặt lưng ở độ cao height, đo trên mesh thân quanh cột sống.</summary>
+    private static float BackSurface(GameObject root, float height)
+    {
+        float back = float.PositiveInfinity;
+        var mesh = new Mesh();
+        foreach (SkinnedMeshRenderer body in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            body.BakeMesh(mesh, true);
+            Matrix4x4 toWorld = Matrix4x4.TRS(body.transform.position, body.transform.rotation, Vector3.one);
+            foreach (Vector3 vertex in mesh.vertices)
+            {
+                Vector3 p = root.transform.InverseTransformPoint(toWorld.MultiplyPoint3x4(vertex));
+                if (Mathf.Abs(p.x) < 0.14f && Mathf.Abs(p.y - (height - root.transform.position.y)) < 0.07f) back = Mathf.Min(back, p.z);
+            }
+        }
+        UnityEngine.Object.DestroyImmediate(mesh);
+        return float.IsPositiveInfinity(back) ? -0.15f : back;
     }
 
     // ---------------- Kiểm tra ----------------

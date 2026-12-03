@@ -202,10 +202,10 @@ public class NPCMorale : MonoBehaviour
     public void OnHitPlayer() => Boost(_hitPlayer, "bắn trúng người chơi");
 
     /// <summary>
-    /// Người chơi hô hàng ("Police! Drop your weapon!"). Trả true nếu NPC đầu hàng.
-    /// Không đầu hàng thì NPC phát hiện người chơi và tiếp tục giao chiến.
+    /// Người chơi / đồng đội hô hàng ("Police! Drop your weapon!"). Trả true nếu NPC đầu hàng.
+    /// Không đầu hàng thì NPC phát hiện người hô (issuer, tag Player / Teammate) và tiếp tục giao chiến.
     /// </summary>
-    public bool ReceiveComplianceOrder(Vector3 issuerPosition)
+    public bool ReceiveComplianceOrder(Vector3 issuerPosition, GameObject issuer = null)
     {
         if (_npc.IsDead || _npc.IsSurrendered) return false;
 
@@ -229,15 +229,16 @@ public class NPCMorale : MonoBehaviour
         }
 
         _npc.Say(NPCVoiceLine.Taunt); // "Get out of here!"
-        _npc.NotifyThreat();
+        _npc.NotifyThreat(issuer);
         if (_logChanges) Debug.Log($"[Morale] {name}: phớt lờ lệnh hô ({_morale:0.00}).", this);
         return false;
     }
 
     // ---------- Sự kiện chung (gọi từ súng, lựu đạn, NPC khác) ----------
 
-    /// <summary>Người chơi hô hàng: mọi NPC nghe được (trong radius, thấy hoặc rất gần) xét đầu hàng. Trả số NPC đầu hàng.</summary>
-    public static int IssueComplianceOrder(Vector3 origin, float radius, float hearThroughWallsRadius, GameObject exclude = null)
+    /// <summary>Người chơi / đồng đội hô hàng: mọi NPC nghe được (trong radius, thấy hoặc rất gần) xét đầu hàng. Trả số NPC đầu hàng.</summary>
+    public static int IssueComplianceOrder(Vector3 origin, float radius, float hearThroughWallsRadius, GameObject exclude = null,
+        GameObject issuer = null)
     {
         int complied = 0;
         foreach (NPC npc in NPC.Active.ToArray())
@@ -248,7 +249,7 @@ public class NPCMorale : MonoBehaviour
             float sqr = (ear - origin).sqrMagnitude;
             if (sqr > radius * radius) continue;
             if (sqr > hearThroughWallsRadius * hearThroughWallsRadius && !ClearPath(origin, ear, npc.transform)) continue;
-            if (morale.ReceiveComplianceOrder(origin)) complied++;
+            if (morale.ReceiveComplianceOrder(origin, issuer)) complied++;
         }
         return complied;
     }

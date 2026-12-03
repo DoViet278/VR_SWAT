@@ -255,6 +255,20 @@ public class NPC : MonoBehaviour, IDamageable
     /// <summary>Bị đe dọa (bị hô, đạn sượt qua, nổ gần): biết Target đang ở đâu và vào giao chiến.</summary>
     public void NotifyThreat() => Alert();
 
+    /// <summary>
+    /// Như NotifyThreat nhưng biết ai đe dọa (vd. người vừa hô hàng): đang không nhìn thấy mục tiêu nào thì quay sang
+    /// đúng cảnh sát đó (Player / Teammate), không mặc định nhắm người chơi.
+    /// </summary>
+    public void NotifyThreat(GameObject source)
+    {
+        if (!CanSeeTarget && NPCTags.IsOfficer(source) && IsValidTarget(source))
+        {
+            if (_target != source) SwitchTarget(source);
+            _targetChosenTime = Time.time;
+        }
+        Alert();
+    }
+
     /// <summary>NPCStun báo vừa bị choáng: kêu lên ("Ahh, my eyes!"), vẫn nhớ hướng mối đe dọa.</summary>
     public void NotifyStunned()
     {
@@ -443,8 +457,11 @@ public class NPC : MonoBehaviour, IDamageable
     private bool IsValidTarget(GameObject go)
     {
         if (go == null || !go.activeInHierarchy) return false;
-        if (!go.TryGetComponent(out NPC npc)) return _team == Team.Suspect && !SwatPlayerHealth.IsPlayerDead(go); // người chơi: chỉ địch nhắm, còn sống
-        return !npc.IsDead && !npc.IsSurrendered && npc._team != _team;
+        // Nghi phạm nhận biết cảnh sát bằng tag: người chơi (NPCTags.Player) và đồng đội (NPCTags.Teammate).
+        if (!go.TryGetComponent(out NPC npc))
+            return _team == Team.Suspect && go.CompareTag(NPCTags.Player) && !SwatPlayerHealth.IsPlayerDead(go); // còn sống
+        if (npc.IsDead || npc.IsSurrendered) return false;
+        return _team == Team.Suspect ? go.CompareTag(NPCTags.Teammate) : npc._team != _team;
     }
 
     private void ChooseTarget()
@@ -463,7 +480,7 @@ public class NPC : MonoBehaviour, IDamageable
         }
         foreach (NPC npc in Active)
         {
-            if (npc == this || npc._team == _team || npc.IsDead || npc.IsSurrendered) continue;
+            if (npc == this || !IsValidTarget(npc.gameObject)) continue;
             Consider(npc.gameObject, 0f, ref best, ref bestScore);
         }
 
