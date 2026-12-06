@@ -260,7 +260,7 @@ public class EnvironmentSetup : EditorWindow
         return handle.transform;
     }
 
-    private static void LinkHandle(Transform handleTransform, MovablePart part, Transform grabAnchor)
+    private static void LinkHandle(Transform handleTransform, HingedDoor part, Transform grabAnchor)
     {
         DoorHandle handle = handleTransform.GetComponent<DoorHandle>();
 

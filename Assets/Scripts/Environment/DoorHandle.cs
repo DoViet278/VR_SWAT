@@ -4,7 +4,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 /// <summary>
-/// Tay nắm / quả đấm cửa. Gắn vào object con của một <see cref="MovablePart"/> (HingedDoor). Nắm vào thì:
+/// Tay nắm / quả đấm cửa. Gắn vào object con của một <see cref="HingedDoor"/>. Nắm vào thì:
 /// 1. quả đấm quay (animation), tới ngưỡng thì nhả chốt - đang khoá thì chỉ lắc ổ khoá;
 /// 2. cửa đi theo tay bằng lực vật lý, nên cửa vẫn nặng, vẫn bị vật chắn sau cửa cản lại,
 ///    và vẫn đập vào người chơi nếu kéo mạnh.
@@ -13,7 +13,7 @@ public class DoorHandle : XRBaseInteractable
 {
     [Header("Bộ phận được điều khiển")]
     [Tooltip("Cửa / ngăn kéo mà tay nắm này mở. Để trống sẽ tự tìm ở các object cha.")]
-    [SerializeField] private MovablePart part;
+    [SerializeField] private HingedDoor part;
 
     [Header("Collider")]
     [Tooltip("Đặt collider của tay nắm thành trigger. Tay nắm là con của Rigidbody cửa, nếu collider của nó tham gia va chạm thật thì cửa sẽ bị rung khi collider bị script dời đi.")]
@@ -48,7 +48,7 @@ public class DoorHandle : XRBaseInteractable
     private bool triedUnlatchThisGrab;
     private Vector3 grabOffset;
 
-    public MovablePart Part => part;
+    public HingedDoor Part => part;
 
     private Transform GrabAnchor => grabAnchor != null ? grabAnchor : transform;
 
@@ -59,7 +59,7 @@ public class DoorHandle : XRBaseInteractable
         base.Awake();
 
         if (part == null)
-            part = GetComponentInParent<MovablePart>();
+            part = GetComponentInParent<HingedDoor>();
 
         if (knob != null)
             knobRestRotation = knob.localRotation;
