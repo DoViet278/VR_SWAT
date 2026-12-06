@@ -145,12 +145,6 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
         if (IsDead) Die();
     }
 
-    /// <summary>Hồi máu (bộ sơ cứu, kịch bản...).</summary>
-    public void Heal(float amount)
-    {
-        if (IsDead || amount <= 0f) return;
-        _health = Mathf.Min(_maxHealth, _health + amount);
-    }
 
     private void Die()
     {

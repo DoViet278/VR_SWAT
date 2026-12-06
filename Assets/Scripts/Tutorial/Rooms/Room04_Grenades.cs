@@ -41,15 +41,6 @@ public class Room04_Grenades : TutorialRoomBase
         Outline(zone.pendingVisual, held && !zone.IsDone);
     }
 
-    protected override void OnReset()
-    {
-        running = false;
-        SetZoneOutline(flashZone, false);
-        SetZoneOutline(fragZone, false);
-        if (flashZone) flashZone.ResetZone();
-        if (fragZone) fragZone.ResetZone();
-    }
-
     protected override IEnumerator Script()
     {
         flashZone.ResetZone();

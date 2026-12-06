@@ -71,20 +71,6 @@ public class Room02_StaticRange : TutorialRoomBase
 
     protected override bool OutlineExitDoor => true;
 
-    protected override void OnReset()
-    {
-        outlineGuns = false;
-        foreach (var g in guns)
-        {
-            if (g.gun) Outline(g.gun, false);
-            if (g.target != null)
-            {
-                g.target.ResetTarget();
-                g.target.Disarm();
-            }
-        }
-    }
-
     // Súng có outline khi chưa ai cầm và bia của nó chưa xong; cầm lên thì tắt, thả ra giữa chừng thì bật lại
     protected override void OnWaitTick()
     {

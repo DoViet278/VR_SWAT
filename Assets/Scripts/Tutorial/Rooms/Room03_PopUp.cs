@@ -35,16 +35,4 @@ public class Room03_PopUp : TutorialRoomBase
         spawner.Stop(true);
     }
 
-    protected override void OnReset()
-    {
-        if (spawner == null) return;
-        spawner.Stop(false);
-        spawner.ResetScore();
-        foreach (var t in spawner.Targets)
-        {
-            if (!t) continue;
-            Outline(t.gameObject, false);
-            t.SnapDown();
-        }
-    }
 }

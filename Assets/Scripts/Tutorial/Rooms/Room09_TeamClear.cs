@@ -33,11 +33,6 @@ public class Room09_TeamClear : TutorialRoomBase
         Debug.Log($"[Room9] Đã bật Far Casting cho {interactors.Length} NearFarInteractor", this);
     }
 
-    protected override void OnReset()
-    {
-        if (doorA) doorA.ResetDoor();
-    }
-
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     // DEBUG tạm: mỗi 2 giây in lý do phòng chưa kích hoạt. Xóa khi tìm xong lỗi.
     float nextDebugLog;

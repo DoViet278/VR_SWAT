@@ -57,31 +57,6 @@ namespace VRSwat.Tutorial
             Finish(false);
         }
 
-        public void ResetRoom()
-        {
-            StopAllCoroutines();
-            running = false;
-            IsComplete = false;
-            skipWait = false;
-            lastKey = null;
-            listeners.Clear();
-            Highlight(null);
-            ClearOutlines();
-            if (exitDoor)
-            {
-                TutorialOutline.Set(exitDoor.gameObject, false);
-                exitDoor.ResetDoor();
-            }
-            if (board)
-            {
-                board.SetProgress(null);
-                board.SetNote(null);
-            }
-            OnReset();
-        }
-
-        protected virtual void OnReset() { }
-
         public void SkipCurrentWait() => skipWait = true;   // phím N
 
         IEnumerator Run()
