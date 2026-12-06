@@ -542,8 +542,8 @@ public class SquadController : MonoBehaviour
                   $"{(flash && clears ? " + flashbang" : "")}{(Lead != null ? $", {Lead.CallSign} thực hiện" : "")}.", this);
         if (cmd != SquadCommand.ReportStatus) (Lead ?? Opener).SayAck();
 
-        if (cmd == SquadCommand.FallIn) TutorialSignals.Raise(Sig.CmdFallIn, this);
-        else if (door != null) TutorialSignals.Raise(Sig.CmdDoor, door.gameObject);
+        if (cmd == SquadCommand.FallIn) ObserverManager.InvokeEvent(CONST.CMD_FALL_IN);
+        else if (door != null) ObserverManager.InvokeEvent(CONST.CMD_DOOR, door.gameObject);
 
         IEnumerator body = cmd switch
         {
@@ -694,7 +694,7 @@ public class SquadController : MonoBehaviour
         }
 
         HoldAll(look, door);
-        TutorialSignals.Raise(Sig.SquadStacked, door.gameObject);
+        ObserverManager.InvokeEvent(CONST.SQUAD_STACKED, door.gameObject);
         OnStacked?.Invoke(door);
         if (Opener != null) Opener.SayStacked();
     }
@@ -823,7 +823,7 @@ public class SquadController : MonoBehaviour
         // Cửa khóa (đã thử tay nắm) hoặc người chơi đang giữ cửa.
         bool locked = door.State == DoorState.Locked;
         if (locked) Debug.Log($"[Squad] {(Opener != null ? Opener.CallSign : "?")} thử cửa {door.name}: khóa.", this);
-        TutorialSignals.Raise(Sig.SquadDoorLocked, door.gameObject);
+        ObserverManager.InvokeEvent(CONST.SQUAD_DOOR_LOCKED, door.gameObject);
         OnDoorLocked?.Invoke(door);
         if (locked && reportToPlayer)
         {
@@ -989,7 +989,7 @@ public class SquadController : MonoBehaviour
         LastClearedDoor = door;
         LastRoomPeople = suspects + civilians;
         Debug.Log($"[Squad] Clear {door.name} xong: {suspects} nghi phạm, {civilians} con tin.", this);
-        TutorialSignals.Raise(Sig.SquadRoomClear, door.gameObject);
+        ObserverManager.InvokeEvent(CONST.SQUAD_ROOM_CLEAR, door.gameObject);
         OnRoomClear?.Invoke(door);
 
         // Về gần người chơi báo cáo: "Room clear!" (không có ai) / "Person detected!" (có nghi phạm / con tin).

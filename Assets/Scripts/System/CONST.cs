@@ -63,5 +63,32 @@ public static class CONST
     // LightTarget phát khi đủ số phát: (LightTarget target)
     public const string TARGET_COMPLETED = "target_completed";
 
+    // Gun phát khi người chơi cầm súng lên tay (không tính socket): (Gun gun)
+    public const string WEAPON_GRABBED = "weapon_grabbed";
+    // Gun phát khi người chơi thả hẳn súng khỏi tay: (Gun gun)
+    public const string WEAPON_RELEASED = "weapon_released";
+    // NPCProperties / Hostage phát khi đầu hàng: (GameObject npc)
+    public const string NPC_SURRENDERED = "npc_surrendered";
+    // NPCProperties / Hostage phát khi bị còng tay: (GameObject npc)
+    public const string NPC_RESTRAINED = "npc_restrained";
+    // PlayerShout phát khi người chơi hô: (Vector3 mouthPos)
+    public const string PLAYER_SHOUT = "player_shout";
+    // SquadCommandMenuInput phát khi mở menu lệnh (giữ Y): ()
+    public const string MENU_OPENED = "menu_opened";
+    // SquadController phát khi nhận lệnh Fall in: ()
+    public const string CMD_FALL_IN = "cmd_fall_in";
+    // SquadController phát khi nhận lệnh có cửa: (GameObject door)
+    public const string CMD_DOOR = "cmd_door";
+    // SquadController phát khi đội áp sát cửa: (GameObject door)
+    public const string SQUAD_STACKED = "squad_stacked";
+    // SquadController phát khi cửa bị khóa chặn đội: (GameObject door)
+    public const string SQUAD_DOOR_LOCKED = "squad_door_locked";
+    // SquadController phát khi đội dọn xong phòng: (GameObject door)
+    public const string SQUAD_ROOM_CLEAR = "squad_room_clear";
+    // VRGrenade phát khi lựu đạn choáng nổ: (Vector3 position)
+    public const string FLASHBANG_EXPLODED = "flashbang_exploded";
+    // VRGrenade phát khi lựu đạn nổ (frag) nổ: (Vector3 position)
+    public const string FRAG_EXPLODED = "frag_exploded";
+
     #endregion
 }

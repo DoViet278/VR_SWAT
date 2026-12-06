@@ -351,7 +351,7 @@ namespace VRSwat.Squad
             HandItemSpawner.SendHaptic(hand, tickHaptic, tickHapticDuration);
 
             // Tutorial phòng 8 chờ tín hiệu này để bảo người chơi chọn Fall in.
-            TutorialSignals.Raise(Sig.MenuOpened, this);
+            ObserverManager.InvokeEvent(CONST.MENU_OPENED);
         }
 
         // ===== đang mở panel =====

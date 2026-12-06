@@ -28,7 +28,7 @@ using Object = UnityEngine.Object;
 /// Khi trong scene không có XR Device Simulator đang chạy (đeo kính thật) thì helper đứng yên.
 ///
 /// Mọi thao tác cầm / thả đi qua XRI thật (StartManualInteraction / SelectExit trên interactor của
-/// tay), nên các sự kiện game vẫn chạy y như khi chơi bằng kính: Sig.GrabWeapon, cò (activated),
+/// tay), nên các sự kiện game vẫn chạy y như khi chơi bằng kính: CONST.WEAPON_GRABBED, cò (activated),
 /// socket túi đồ, HandleReleased của lựu đạn...
 ///
 /// Không dùng phím Shift: Shift trái là "điều khiển tay trái" của simulator.

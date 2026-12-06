@@ -1,7 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using VRSwat.Tutorial;
 using static CONST;
 
@@ -17,6 +15,7 @@ public class Room02_StaticRange : TutorialRoomBase
         public WeaponType kind;
         public GameObject gun;
         public LightTarget target; 
+        [System.NonSerialized] public global::Gun component;   // cache, tránh GetComponent mỗi frame
     }
     [SerializeField] Gun[] guns;
 
@@ -28,6 +27,7 @@ public class Room02_StaticRange : TutorialRoomBase
                 Debug.LogError($"[Room02] {g.kind}: chưa gán LightTarget", this);
             if (g.gun == null)
                 Debug.LogError($"[Room02] {g.kind}: chưa gán súng", this);
+            if (g.gun) g.component = g.gun.GetComponentInChildren<global::Gun>(true);
             if (g.target != null && !IsComplete)
             {
                 g.target.ResetTarget();
@@ -46,6 +46,10 @@ public class Room02_StaticRange : TutorialRoomBase
         }
 
         outlineGuns = true;
+        // Outline chỉ cập nhật khi súng được cầm/thả, không quét mỗi frame
+        OnSignal<global::Gun>(WEAPON_GRABBED, _ => RefreshGunOutlines());
+        OnSignal<global::Gun>(WEAPON_RELEASED, _ => RefreshGunOutlines());
+        RefreshGunOutlines();
         while (!AllDone())
         {
             Gun held = HeldUnfinished();
@@ -57,7 +61,7 @@ public class Room02_StaticRange : TutorialRoomBase
             }
 
             Say(TutorialLine.R2_SHOOT3);
-            yield return WaitFor(() => held.target.IsCompleted || !IsHeldByHand(held.gun),
+            yield return WaitFor(() => held.target.IsCompleted || !IsHeldByHand(held),
                                  TotalHits, TotalRequired(), "Đèn");
         }
 
@@ -72,11 +76,26 @@ public class Room02_StaticRange : TutorialRoomBase
     protected override bool OutlineExitDoor => true;
 
     // Súng có outline khi chưa ai cầm và bia của nó chưa xong; cầm lên thì tắt, thả ra giữa chừng thì bật lại
-    protected override void OnWaitTick()
+    void RefreshGunOutlines()
     {
         if (!outlineGuns) return;
         foreach (var g in guns)
-            if (g.gun) Outline(g.gun, g.target != null && !g.target.IsCompleted && !IsHeldByHand(g.gun));
+            if (g.gun) Outline(g.gun, g.target != null && !g.target.IsCompleted && !IsHeldByHand(g));
+    }
+
+    // Bia vừa xong thì súng đó hết outline
+    protected override void OnWaitTick()
+    {
+        if (outlineGuns && lastDone != DoneCount()) { lastDone = DoneCount(); RefreshGunOutlines(); }
+    }
+
+    int lastDone = -1;
+
+    int DoneCount()
+    {
+        int n = 0;
+        foreach (var g in guns) if (g.target != null && g.target.IsCompleted) n++;
+        return n;
     }
 
     bool AllDone() => FirstUnfinished() == null;
@@ -92,7 +111,7 @@ public class Room02_StaticRange : TutorialRoomBase
     Gun HeldUnfinished()
     {
         foreach (var g in guns)
-            if (g.target != null && !g.target.IsCompleted && IsHeldByHand(g.gun)) return g;
+            if (g.target != null && !g.target.IsCompleted && IsHeldByHand(g)) return g;
         return null;
     }
 
@@ -112,14 +131,6 @@ public class Room02_StaticRange : TutorialRoomBase
         return n;
     }
 
-    // Đang nằm trong tay người chơi (không tính socket/giá súng)
-    static bool IsHeldByHand(GameObject go)
-    {
-        if (!go) return false;
-        var grab = go.GetComponentInChildren<XRBaseInteractable>();
-        if (!grab || !grab.isSelected) return false;
-        foreach (var it in grab.interactorsSelecting)
-            if (!(it is XRSocketInteractor)) return true;
-        return false;
-    }
+    // Đang nằm trong tay người chơi (Gun tự theo dõi qua selectEntered/Exited, không tính socket)
+    static bool IsHeldByHand(Gun g) => g.component && g.component.IsHeldByHand;
 }

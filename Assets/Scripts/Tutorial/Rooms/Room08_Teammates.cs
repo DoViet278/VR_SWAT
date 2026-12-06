@@ -15,16 +15,16 @@ public class Room08_Teammates : TutorialRoomBase
     {
         teammatesIntro.Invoke();
         Say(TutorialLine.R8_OPEN_MENU);
-        yield return WaitSignal(Sig.MenuOpened);
+        yield return WaitSignal(MENU_OPENED);
 
         Say(TutorialLine.R8_FALLIN);
-        yield return WaitSignal(Sig.CmdFallIn);
+        yield return WaitSignal(CMD_FALL_IN);
 
         Say(TutorialLine.R8_STACKUP);
-        yield return WaitSignal(Sig.SquadStacked, source: stackDoor.gameObject);
+        yield return WaitSignal<GameObject>(SQUAD_STACKED, door => IsFrom(door, stackDoor.gameObject));
 
         Say(TutorialLine.R8_OPEN_CLEAR);
-        yield return WaitSignal(Sig.SquadRoomClear, source: stackDoor.gameObject);
+        yield return WaitSignal<GameObject>(SQUAD_ROOM_CLEAR, door => IsFrom(door, stackDoor.gameObject));
     }
 
 }

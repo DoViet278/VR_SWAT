@@ -137,8 +137,8 @@ public class VRGrenade : MonoBehaviour
 
         // Báo cho tutorial phòng 4 (Room04_Grenades) biết quả nào nổ ở đâu.
         // Có component Flashbang = lựu đạn choáng, không có = lựu đạn nổ.
-        VRSwat.Tutorial.TutorialSignals.Raise(
-            flashbang != null ? VRSwat.Tutorial.Sig.FlashbangBang : VRSwat.Tutorial.Sig.FragBang, this, center);
+        ObserverManager.InvokeEvent(
+            flashbang != null ? CONST.FLASHBANG_EXPLODED : CONST.FRAG_EXPLODED, center);
 
         Destroy(gameObject);
     }

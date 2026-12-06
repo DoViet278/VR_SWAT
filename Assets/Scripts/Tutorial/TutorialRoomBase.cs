@@ -25,7 +25,8 @@ namespace VRSwat.Tutorial
         public event Action<TutorialRoomBase> Completed;
         public bool IsComplete { get; private set; }
 
-        readonly List<Action<TutorialSignal>> listeners = new List<Action<TutorialSignal>>();
+        // Mỗi phần tử hủy đăng ký đúng một handler đã Register vào ObserverManager
+        readonly List<Action> releasers = new List<Action>();
         string lastKey;
         GameObject highlighted;
         bool skipWait;
@@ -34,12 +35,29 @@ namespace VRSwat.Tutorial
         // Kịch bản của phòng, viết trong từng script con
         protected abstract IEnumerator Script();
 
-        void OnEnable() => TutorialSignals.Raised += Dispatch;
-        void OnDisable() => TutorialSignals.Raised -= Dispatch;
+        // ObserverManager là static: handler còn sót sẽ sống tiếp khi phòng bị tắt hoặc đổi scene
+        void OnDisable() => ReleaseListeners();
 
-        void Dispatch(TutorialSignal s)
+        // Đăng ký handler vào ObserverManager, trả về hàm hủy đúng delegate đã đăng ký
+        Action Listen(string id, Delegate handler)
         {
-            for (int i = listeners.Count - 1; i >= 0; i--) listeners[i](s);
+            ObserverManager.Register(id, handler);
+            bool released = false;
+            Action release = null;
+            release = () =>
+            {
+                if (released) return;
+                released = true;
+                ObserverManager.Unregister(id, handler);
+                releasers.Remove(release);
+            };
+            releasers.Add(release);
+            return release;
+        }
+
+        void ReleaseListeners()
+        {
+            foreach (var release in releasers.ToArray()) release();
         }
 
         // ===== Manager gọi =====
@@ -69,7 +87,7 @@ namespace VRSwat.Tutorial
         {
             running = false;
             IsComplete = true;
-            listeners.Clear();
+            ReleaseListeners();
             Highlight(null);
             ClearOutlines();
             if (exitDoor) exitDoor.Unlock();   // DoorLockLight tự đổi đèn xanh + phát tiếng mở khóa
@@ -169,20 +187,25 @@ namespace VRSwat.Tutorial
             yield return new WaitForSeconds(0.5f);
         }
 
-        protected IEnumerator WaitSignal(string id, int count = 1, GameObject source = null,
-                                         TutorialArea inside = null, string label = "Tiến độ")
+        // Chờ signal không tham số (xem chữ ký của từng id trong CONST)
+        protected IEnumerator WaitSignal(string id, int count = 1, string label = "Tiến độ")
         {
             int got = 0;
-            Action<TutorialSignal> h = s =>
-            {
-                if (s.id != id) return;
-                if (source && !IsFrom(s.source, source)) return;
-                if (inside && !inside.Contains(s.position)) return;
-                got++;
-            };
-            listeners.Add(h);
+            Action h = () => got++;
+            var release = Listen(id, h);
             yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
-            listeners.Remove(h);
+            release();
+        }
+
+        // Chờ signal có 1 tham số kiểu T; match lọc (null = nhận hết), ví dụ d => IsFrom(d, door.gameObject)
+        protected IEnumerator WaitSignal<T>(string id, Func<T, bool> match = null, int count = 1,
+                                            string label = "Tiến độ")
+        {
+            int got = 0;
+            Action<T> h = v => { if (match == null || match(v)) got++; };
+            var release = Listen(id, h);
+            yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
+            release();
         }
 
         protected IEnumerator WaitTargets(TargetGroup group, int required = 0)
@@ -212,32 +235,13 @@ namespace VRSwat.Tutorial
             yield return WaitFor(() => area.Contains(head.position));
             Debug.Log("Player go to the zone: " + area.name);
         }
+        
 
-        // ===== Phản hồi phụ, không chặn kịch bản (tự hủy khi xong phòng) =====
-        protected void OnSignal(string id, Action action)
-        {
-            listeners.Add(s => { if (s.id == id) action(); });
-        }
+        // Giống OnSignal nhưng nhận tham số của signal (vị trí nổ, NPC...); gọi kiểu OnSignal<Vector3>(...)
+        protected void OnSignal<T>(string id, Action<T> action) => Listen(id, action);
+        
 
-        // Giống OnSignal nhưng nhận cả tín hiệu (để đọc vị trí nổ, source...)
-        protected void OnSignal(string id, Action<TutorialSignal> action)
-        {
-            listeners.Add(s => { if (s.id == id) action(s); });
-        }
-
-        protected void OnceOnSignal(string id, Action action)
-        {
-            Action<TutorialSignal> h = null;
-            h = s =>
-            {
-                if (s.id != id) return;
-                listeners.Remove(h);
-                action();
-            };
-            listeners.Add(h);
-        }
-
-        static bool IsFrom(UnityEngine.Object o, GameObject expected)
+        protected static bool IsFrom(UnityEngine.Object o, GameObject expected)
         {
             GameObject go = o is Component c ? c.gameObject : o as GameObject;
             return go && (go == expected || go.transform.IsChildOf(expected.transform));

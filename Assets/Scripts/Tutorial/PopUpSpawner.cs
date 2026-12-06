@@ -6,7 +6,7 @@ namespace VRSwat.Tutorial
 {
     // Điều khiển cụm PopUpTarget: bật ngẫu nhiên từng bia (hoặc vài bia cùng lúc).
     // Chỉ bật bia mới khi người chơi đang đứng trong shootingArea. Ra khỏi vùng thì ngừng bật.
-    // Tự đếm điểm luôn (không cần TargetGroup): trúng bia địch +1, trúng bia con tin phát Sig.CivilianHit.
+    // Tự đếm điểm luôn (không cần TargetGroup): trúng bia địch +1.
     public class PopUpSpawner : MonoBehaviour
     {
         [Tooltip("Để trống = tự lấy mọi PopUpTarget con")]

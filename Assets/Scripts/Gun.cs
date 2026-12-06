@@ -220,15 +220,31 @@ public class Gun : MonoBehaviour
         triggerHeld = false;
     }
 
-    // Báo cho tutorial (Room02...) biết người chơi đã cầm khẩu này lên
-    private void OnSelectEntered(SelectEnterEventArgs args)
+    /// <summary>Đang nằm trong tay người chơi (không tính socket/giá súng).</summary>
+    public bool IsHeldByHand { get; private set; }
+
+    // Tính lại trạng thái "đang cầm trên tay", chỉ phát tín hiệu khi trạng thái đổi (cầm lên / thả hẳn).
+    // excluded: interactor vừa rời đi, phòng trường hợp XRI chưa gỡ nó khỏi danh sách trước khi báo sự kiện.
+    private void RefreshHeld(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor excluded = null)
     {
-        VRSwat.Tutorial.TutorialSignals.Raise(VRSwat.Tutorial.Sig.GrabWeapon, this);
+        bool held = false;
+        foreach (var it in grabInteractable.interactorsSelecting)
+        {
+            if (it == excluded || it is UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor) continue;
+            held = true;
+            break;
+        }
+        if (held == IsHeldByHand) return;
+        IsHeldByHand = held;
+        ObserverManager.InvokeEvent(held ? CONST.WEAPON_GRABBED : CONST.WEAPON_RELEASED, this);
     }
+
+    private void OnSelectEntered(SelectEnterEventArgs args) => RefreshHeld();
 
     private void OnSelectExited(SelectExitEventArgs args)
     {
         triggerHeld = false;
+        RefreshHeld(args.interactorObject);
     }
 
     /// <summary>Bắn 1 viên. Trả về false khi không còn đạn (đã phát dry fire).</summary>

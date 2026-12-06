@@ -16,7 +16,7 @@ public class Room09_TeamClear : TutorialRoomBase
     {
         Debug.Log("[Room9] Script() bắt đầu chạy", this);
         Say(TutorialLine.R9_BANG_CLEAR);
-        yield return WaitSignal(Sig.SquadRoomClear, source: doorA.gameObject);
+        yield return WaitSignal<GameObject>(SQUAD_ROOM_CLEAR, door => IsFrom(door, doorA.gameObject));
         Debug.Log("[Room9] Xong bước chờ SquadRoomClear", this);
         // Coroutine riêng để không giữ chân Script(): phòng vẫn hoàn thành và mở cửa ngay
         StartCoroutine(EnableFarCastingInNextRoom());
