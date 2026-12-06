@@ -4,8 +4,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 /// <summary>
-/// Tay nắm / quả đấm cửa. Gắn vào object con của một <see cref="MovablePart"/> (HingedDoor hoặc
-/// SlidingPart). Nắm vào thì:
+/// Tay nắm / quả đấm cửa. Gắn vào object con của một <see cref="MovablePart"/> (HingedDoor). Nắm vào thì:
 /// 1. quả đấm quay (animation), tới ngưỡng thì nhả chốt - đang khoá thì chỉ lắc ổ khoá;
 /// 2. cửa đi theo tay bằng lực vật lý, nên cửa vẫn nặng, vẫn bị vật chắn sau cửa cản lại,
 ///    và vẫn đập vào người chơi nếu kéo mạnh.

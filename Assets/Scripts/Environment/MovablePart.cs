@@ -2,8 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// Base cho mọi bộ phận chuyển động được bằng vật lý trong môi trường: cửa bản lề (HingedDoor),
-/// cửa lùa / ngăn kéo (SlidingPart). Lo phần dùng chung: chốt, khoá, sự kiện, âm thanh, và lệnh
+/// Base cho mọi bộ phận chuyển động được bằng vật lý trong môi trường: cửa bản lề (HingedDoor). Lo phần dùng chung: chốt, khoá, sự kiện, âm thanh, và lệnh
 /// mở/đóng bằng script cho AI hoặc nhiệm vụ.
 ///
 /// Phân biệt CHỐT (latch) và KHOÁ (lock):
