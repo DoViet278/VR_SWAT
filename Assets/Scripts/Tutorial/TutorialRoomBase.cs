@@ -12,7 +12,7 @@ namespace VRSwat.Tutorial
     public abstract class TutorialRoomBase : MonoBehaviour
     {
         [Header("Chung cho mọi phòng")]
-        public string title = "Phòng 1: Di chuyển";   // tiêu đề trên bảng, không đọc
+        public string title = "Room 1: Movement";   // tiêu đề trên bảng, không đọc
         public Transform spawnPoint;                   // nằm trong entryArea, hướng về bảng
         public TutorialArea entryArea;                 // bước vào đây thì phòng bắt đầu
         public TutorialBoard board;
@@ -155,7 +155,7 @@ namespace VRSwat.Tutorial
 
         // ===== Chờ =====
         // Chờ tới khi done() đúng. count + goal để hiện "label: 3/8" trên bảng.
-        protected IEnumerator WaitFor(Func<bool> done, Func<int> count = null, int goal = 0, string label = "Tiến độ")
+        protected IEnumerator WaitFor(Func<bool> done, Func<int> count = null, int goal = 0, string label = "Progress")
         {
             float idle = 0f;
             int shown = -1;
@@ -171,7 +171,7 @@ namespace VRSwat.Tutorial
                     {
                         shown = c;
                         idle = 0f;
-                        if (board) board.SetProgress($"{label}: {c}/{goal}");
+                        if (board) board.SetProgress(label, c, goal);
                     }
                 }
                 idle += Time.deltaTime;
@@ -188,7 +188,7 @@ namespace VRSwat.Tutorial
         }
 
         // Chờ signal không tham số (xem chữ ký của từng id trong CONST)
-        protected IEnumerator WaitSignal(string id, int count = 1, string label = "Tiến độ")
+        protected IEnumerator WaitSignal(string id, int count = 1, string label = "Progress")
         {
             int got = 0;
             Action h = () => got++;
@@ -199,7 +199,7 @@ namespace VRSwat.Tutorial
 
         // Chờ signal có 1 tham số kiểu T; match lọc (null = nhận hết), ví dụ d => IsFrom(d, door.gameObject)
         protected IEnumerator WaitSignal<T>(string id, Func<T, bool> match = null, int count = 1,
-                                            string label = "Tiến độ")
+                                            string label = "Progress")
         {
             int got = 0;
             Action<T> h = v => { if (match == null || match(v)) got++; };
@@ -207,12 +207,7 @@ namespace VRSwat.Tutorial
             yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
             release();
         }
-
-        protected IEnumerator WaitTargets(TargetGroup group, int required = 0)
-        {
-            int goal = required > 0 ? required : group.EnemyCount;
-            yield return WaitFor(() => group.Hits >= goal, () => group.Hits, goal, "Bia");
-        }
+        
 
         protected IEnumerator WaitDoor(DoorController door, DoorGoal goal, float minAngle = 45f)
         {

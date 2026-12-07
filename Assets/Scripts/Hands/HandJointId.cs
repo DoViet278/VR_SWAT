@@ -80,16 +80,16 @@ public static class HandJoints
 
     private static readonly string[] Labels =
     {
-        "Ngón cái - đốt 1", "Ngón cái - đốt 2", "Ngón cái - đốt 3",
-        "Ngón trỏ - đốt 1", "Ngón trỏ - đốt 2", "Ngón trỏ - đốt 3",
-        "Ngón giữa - đốt 1", "Ngón giữa - đốt 2", "Ngón giữa - đốt 3",
-        "Ngón áp út - đốt 1", "Ngón áp út - đốt 2", "Ngón áp út - đốt 3",
-        "Ngón út - đốt bàn", "Ngón út - đốt 1", "Ngón út - đốt 2", "Ngón út - đốt 3",
+        "Thumb - joint 1", "Thumb - joint 2", "Thumb - joint 3",
+        "Index - joint 1", "Index - joint 2", "Index - joint 3",
+        "Middle - joint 1", "Middle - joint 2", "Middle - joint 3",
+        "Ring - joint 1", "Ring - joint 2", "Ring - joint 3",
+        "Pinky - metacarpal", "Pinky - joint 1", "Pinky - joint 2", "Pinky - joint 3",
     };
 
     private static readonly string[] FingerLabels =
     {
-        "Ngón cái", "Ngón trỏ", "Ngón giữa", "Ngón áp út", "Ngón út",
+        "Thumb", "Index", "Middle", "Ring", "Pinky",
     };
 
     private static readonly HandJointId[][] FingerJoints =
@@ -170,7 +170,7 @@ public static class HandJoints
 
     public static string Label(HandSide side)
     {
-        return side == HandSide.Left ? "Tay trái" : "Tay phải";
+        return side == HandSide.Left ? "Left hand" : "Right hand";
     }
 
     public static HandSide Opposite(HandSide side)

@@ -56,13 +56,13 @@ public class Room02_StaticRange : TutorialRoomBase
             if (held == null)
             {
                 Say(TutorialLine.R2_SHOOT3);
-                yield return WaitFor(() => HeldUnfinished() != null || AllDone(), TotalHits, TotalRequired(), "Đèn");
+                yield return WaitFor(() => HeldUnfinished() != null || AllDone(), TotalHits, TotalRequired(), "Lights");
                 continue;
             }
 
             Say(TutorialLine.R2_SHOOT3);
             yield return WaitFor(() => held.target.IsCompleted || !IsHeldByHand(held),
-                                 TotalHits, TotalRequired(), "Đèn");
+                                 TotalHits, TotalRequired(), "Lights");
         }
 
         foreach (var g in guns)

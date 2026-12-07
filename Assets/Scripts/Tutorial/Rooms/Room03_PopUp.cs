@@ -31,7 +31,7 @@ public class Room03_PopUp : TutorialRoomBase
         spawner.ResetScore();
         spawner.Begin();
         Say(TutorialLine.R3_SHOOT);
-        yield return WaitFor(() => spawner.Hits >= required, () => spawner.Hits, required, "Bia");   // bảng hiện "Bia: x/8"
+        yield return WaitFor(() => spawner.Hits >= required, () => spawner.Hits, required, "Targets");   // bảng hiện "Bia: x/8"
         spawner.Stop(true);
     }
 

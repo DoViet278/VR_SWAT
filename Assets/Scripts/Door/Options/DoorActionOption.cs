@@ -60,7 +60,7 @@ namespace VRSwat.Doors
     {
         [Header("Hiển thị")]
         [Tooltip("Chữ hiện trên panel. Viết hoa cho giống SWAT 4.")]
-        [SerializeField] private string label = "HÀNH ĐỘNG";
+        [SerializeField] private string label = "ACTION";
 
         [Tooltip("Icon ô vuông bên trái dòng. Không bắt buộc.")]
         [SerializeField] private Sprite icon;

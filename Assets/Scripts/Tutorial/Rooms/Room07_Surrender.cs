@@ -17,6 +17,6 @@ public class Room07_Surrender : TutorialRoomBase
         yield return WaitSignal<GameObject>(CONST.NPC_SURRENDERED, npc => !suspect || IsFrom(npc, suspect));
 
         Say(CONST.TutorialLine.R7_CUFF);
-        yield return WaitFor(() => cuffed.Count == 1, () => cuffed.Count, 2, "Đã còng");   // đối tượng + con tin
+        yield return WaitFor(() => cuffed.Count == 1, () => cuffed.Count, 2, "Cuffed");   // đối tượng + con tin
     }
 }

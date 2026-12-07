@@ -140,7 +140,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xC3 L\xCAN \u0110\u1EA0N"
+  m_text: CHAMBERED
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -356,7 +356,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u0102NG D\u1EF0 TR\u1EEE"
+  m_text: SPARE MAGS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1751,10 +1751,10 @@ MonoBehaviour:
   maxTicks: 40
   maxMagPips: 6
   noMagazineText: --
-  chamberedText: "\u0110\xC3 L\xCAN \u0110\u1EA0N"
-  chamberEmptyText: "BU\u1ED2NG R\u1ED6NG"
-  spentCaseText: "C\xD2N V\u1ECE \u0110\u1EA0N"
-  noGunText: "CH\u01AFA C\u1EA6M S\xDANG"
+  chamberedText: CHAMBERED
+  chamberEmptyText: CHAMBER EMPTY
+  spentCaseText: SPENT CASING
+  noGunText: NO WEAPON
   onlyWhenHoldingGun: 1
   releaseGrace: 0.3
   requireWristFlip: 1

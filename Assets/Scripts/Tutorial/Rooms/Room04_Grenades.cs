@@ -53,7 +53,7 @@ public class Room04_Grenades : TutorialRoomBase
         Say(TutorialLine.R4_FLASH);
         yield return WaitFor(() => flashZone.IsDone && fragZone.IsDone,
                              () => (flashZone.IsDone ? 1 : 0) + (fragZone.IsDone ? 1 : 0),
-                             2, "Trúng vòng");
+                             2, "Ring hits");
         running = false;
         SetZoneOutline(flashZone, false);
         SetZoneOutline(fragZone, false);

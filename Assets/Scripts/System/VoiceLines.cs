@@ -50,7 +50,7 @@ namespace VRSwat
 
         // Chuột phải > Tìm clip theo tên file. Gán mọi AudioClip có tên = key hoặc key + số (key_1, key2...).
         // Không lấy key_m09: đó là câu khác có key riêng. Dòng đã có clip thì giữ nguyên.
-        [ContextMenu("Tìm clip theo tên file")]
+        [ContextMenu("Find Clips By File Name")]
         void FindClips()
         {
             if (lines == null) return;

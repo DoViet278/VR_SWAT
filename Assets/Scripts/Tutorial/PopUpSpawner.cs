@@ -20,10 +20,6 @@ namespace VRSwat.Tutorial
         [Tooltip("Khoảng nghỉ ngẫu nhiên giữa 2 lần bật (giây)")]
         [SerializeField, Min(0f)] private float minInterval = 1f;
         [SerializeField, Min(0f)] private float maxInterval = 2.5f;
-        [Tooltip("Tối đa bao nhiêu bia đứng cùng lúc")]
-        [SerializeField, Min(1)] private int maxUpAtOnce = 5;
-        [Tooltip("> 0 thì ghi đè Up Time của từng bia (mặc định mỗi bia 5s)")]
-        [SerializeField, Min(0f)] private float upTimeOverride = 0f;
         [Tooltip("Tránh bật lại đúng bia vừa bật")]
         [SerializeField] private bool avoidRepeat = true;
 

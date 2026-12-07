@@ -264,13 +264,13 @@ namespace VRSwat.Player
 
         // ---------- Debug trong Editor ----------
 
-        [ContextMenu("Test: trừ 25 máu")]
+        [ContextMenu("Test: Take 25 Damage")]
         private void DebugDamage25() => TakeDamage(25f);
 
-        [ContextMenu("Test: hồi 25 máu")]
+        [ContextMenu("Test: Heal 25")]
         private void DebugHeal25() => Heal(25f);
 
-        [ContextMenu("Test: về full máu")]
+        [ContextMenu("Test: Full Health")]
         private void DebugResetHealth() => ResetHealth();
 
         private void OnValidate()

@@ -48,22 +48,22 @@ public class EnvironmentSetup : EditorWindow
             MessageType.Info);
 
         hingeSide = (HingeSide)EditorGUILayout.EnumPopup(
-            new GUIContent("Cạnh bản lề", "Tính theo local space của object cửa."), hingeSide);
+            new GUIContent("Hinge side", "In the door object's local space."), hingeSide);
         openAngle = EditorGUILayout.FloatField(
-            new GUIContent("Góc mở (độ)", "Dấu quyết định chiều mở. Đảo dấu nếu cửa mở sai hướng."), openAngle);
-        swingBothWays = EditorGUILayout.Toggle("Mở được hai chiều", swingBothWays);
+            new GUIContent("Open angle (deg)", "The sign sets the swing direction. Flip it if the door opens the wrong way."), openAngle);
+        swingBothWays = EditorGUILayout.Toggle("Swing both ways", swingBothWays);
 
         EditorGUILayout.Space();
-        mass = EditorGUILayout.FloatField(new GUIContent("Khối lượng (kg)", "Cửa gỗ ~25, cửa sắt ~60."), mass);
+        mass = EditorGUILayout.FloatField(new GUIContent("Mass (kg)", "Wooden door ~25, steel door ~60."), mass);
 
         EditorGUILayout.Space();
-        addHandle = EditorGUILayout.Toggle("Thêm tay nắm", addHandle);
+        addHandle = EditorGUILayout.Toggle("Add handle", addHandle);
 
         using (new EditorGUI.DisabledScope(!addHandle))
         {
             EditorGUI.indentLevel++;
-            handleInset = EditorGUILayout.FloatField("Cách cạnh xa (m)", handleInset);
-            handleColliderSize = EditorGUILayout.FloatField("Cỡ vùng nắm (m)", handleColliderSize);
+            handleInset = EditorGUILayout.FloatField("Inset from far edge (m)", handleInset);
+            handleColliderSize = EditorGUILayout.FloatField("Grab zone size (m)", handleColliderSize);
             EditorGUI.indentLevel--;
         }
 
@@ -73,12 +73,12 @@ public class EnvironmentSetup : EditorWindow
 
         using (new EditorGUI.DisabledScope(targets.Length == 0))
         {
-            if (GUILayout.Button(targets.Length <= 1 ? "Dựng" : $"Dựng {targets.Length} object", GUILayout.Height(30f)))
+            if (GUILayout.Button(targets.Length <= 1 ? "Build" : $"Build {targets.Length} objects", GUILayout.Height(30f)))
                 BuildAll(targets);
         }
 
         if (targets.Length == 0)
-            EditorGUILayout.HelpBox("Chưa chọn object nào.", MessageType.Warning);
+            EditorGUILayout.HelpBox("No object selected.", MessageType.Warning);
 
         EditorGUILayout.Space();
         EditorGUILayout.HelpBox(

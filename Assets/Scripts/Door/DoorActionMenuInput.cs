@@ -127,7 +127,7 @@ namespace VRSwat.Doors
         [SerializeField] private List<DoorActionOption> defaultOptions = new List<DoorActionOption>();
 
         [Tooltip("Chữ của dòng thoát, luôn nằm trên cùng giống SWAT 4.")]
-        [SerializeField] private string exitLabel = "THOÁT MENU";
+        [SerializeField] private string exitLabel = "EXIT MENU";
 
         [Tooltip("Màu ô vuông của dòng thoát.")]
         [SerializeField] private Color exitTint = new Color(0.62f, 0.66f, 0.62f);
@@ -490,10 +490,10 @@ namespace VRSwat.Doors
         {
             switch (door.State)
             {
-                case DoorState.Locked: return "CỬA KHÓA";
-                case DoorState.Open: return "CỬA ĐANG MỞ";
-                case DoorState.Breached: return "CỬA ĐÃ PHÁ";
-                default: return "CỬA ĐÓNG";
+                case DoorState.Locked: return "DOOR LOCKED";
+                case DoorState.Open: return "DOOR OPEN";
+                case DoorState.Breached: return "DOOR BREACHED";
+                default: return "DOOR CLOSED";
             }
         }
 
