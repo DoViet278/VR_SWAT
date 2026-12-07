@@ -21,6 +21,10 @@ namespace VRSwat.Tutorial
         [SerializeField] GameObject progressPanel;
         [Tooltip("Thanh đầy dần theo tiến độ: anchorMax.x chạy từ 0 tới 1.")]
         [SerializeField] RectTransform progressFill;
+        [Tooltip("Khung chứa vạch chia ô (con đầu tiên làm mẫu). Số ô = goal: 5 bia thì 5 ô.")]
+        [SerializeField] RectTransform progressTicks;
+        [Tooltip("goal lớn hơn số này thì bỏ vạch, chỉ còn thanh liền (tránh vạch dày đặc).")]
+        [SerializeField, Min(1)] int maxCells = 20;
         [Tooltip("Ẩn/hiện cả dải ghi chú thay vì chỉ ẩn chữ.")]
         [SerializeField] GameObject notePanel;
 
@@ -34,6 +38,11 @@ namespace VRSwat.Tutorial
         {
             countHex = ColorUtility.ToHtmlStringRGB(progressCountColor);
             goalHex = ColorUtility.ToHtmlStringRGB(progressGoalColor);
+
+            // Chữ trong prefab chỉ là mẫu để xem lúc thiết kế ("Bắn bia 3/8", ghi chú...).
+            // Vào game thì giấu đi, chờ phòng tập tự gọi SetProgress/SetNote.
+            SetProgress(null);
+            SetNote(null);
         }
 
         public void SetTitle(string s) => Set(titleText, s);
@@ -53,6 +62,33 @@ namespace VRSwat.Tutorial
                 $"{label}  <color=#{countHex}>{current}</color><color=#{goalHex}>/{goal}</color>",
                 progressPanel);
             SetFill(goal > 0 ? (float)current / goal : 0f);
+            SetCells(goal);
+        }
+
+        // Chia thanh thành 'goal' ô bằng goal-1 vạch. Chỉ dựng lại khi goal đổi.
+        int cells = -1;
+        void SetCells(int goal)
+        {
+            if (!progressTicks || goal == cells) return;
+            cells = goal;
+            int need = goal > 1 && goal <= maxCells ? goal - 1 : 0;
+
+            if (progressTicks.childCount == 0) return;   // không có vạch mẫu thì thôi
+            var template = progressTicks.GetChild(0);
+            while (progressTicks.childCount < need)
+                Instantiate(template.gameObject, progressTicks, false);
+
+            for (int i = 0; i < progressTicks.childCount; i++)
+            {
+                var t = (RectTransform)progressTicks.GetChild(i);
+                bool on = i < need;
+                if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on);
+                if (!on) continue;
+                float x = (float)(i + 1) / goal;
+                t.anchorMin = new Vector2(x, 0f);
+                t.anchorMax = new Vector2(x, 1f);
+                t.anchoredPosition = Vector2.zero;
+            }
         }
 
         public void SetNote(string s)

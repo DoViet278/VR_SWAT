@@ -32,6 +32,11 @@ namespace VRSwat.Tutorial
         bool skipWait;
         bool running;
 
+        // ===== Mũi tên dẫn đường (TutorialPathGuide), phòng con override khi cần =====
+        public virtual TutorialArea GuideStartArea => null;   // mới vào phòng thì chỉ tới vùng này
+        public virtual bool GuideDoorOnEnter => false;        // mới vào phòng thì chỉ tới exitDoor
+        public virtual bool GuideHideNearDoor => false;       // mũi tên đầu phòng tắt khi tới gần cửa
+
         // Kịch bản của phòng, viết trong từng script con
         protected abstract IEnumerator Script();
 

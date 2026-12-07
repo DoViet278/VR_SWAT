@@ -232,7 +232,7 @@ public static class TrainingBoardSetup
         labelText.characterSpacing = 8f;
         Stretch(labelText.rectTransform, 0f);
 
-        TMP_Text progress = AddText(prog, "Progress", "Bắn bia  <color=#E0A93A>3</color><color=#9AA07A>/8</color>",
+        TMP_Text progress = AddText(prog, "Progress", "Bắn bia  <color=#E0A93A>3</color><color=#9AA07A>/5</color>",
             44f, TextAlignmentOptions.MidlineLeft, BoneColor);
         progress.fontStyle = FontStyles.Bold;
         progress.enableAutoSizing = true;
@@ -256,17 +256,25 @@ public static class TrainingBoardSetup
         Image fill = AddImage(trackRect, "Fill", AmberColor);
         var fillRect = fill.rectTransform;
         fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = new Vector2(0.375f, 1f);
+        fillRect.anchorMax = new Vector2(0.6f, 1f);
         fillRect.offsetMin = Vector2.zero;
         fillRect.offsetMax = Vector2.zero;
 
-        for (int i = 1; i < 10; i++)
+        // Vạch chia: số ô = goal, TutorialBoard tự sinh thêm/ẩn bớt vạch lúc chạy.
+        // Dựng sẵn 4 vạch (5 ô) để xem trước; vạch đầu tiên làm mẫu để nhân bản.
+        var ticksGo = new GameObject("Ticks", typeof(RectTransform));
+        ticksGo.layer = trackRect.gameObject.layer;
+        ticksGo.transform.SetParent(trackRect, false);
+        var ticksRect = (RectTransform)ticksGo.transform;
+        Stretch(ticksRect, 0f);
+        const int previewCells = 5;
+        for (int i = 1; i < previewCells; i++)
         {
-            Image tick = AddImage(trackRect, "Tick" + i, BgColor);
+            Image tick = AddImage(ticksRect, "Tick", BgColor);
             var t = tick.rectTransform;
-            t.anchorMin = new Vector2(i / 10f, 0f);
-            t.anchorMax = new Vector2(i / 10f, 1f);
-            t.sizeDelta = new Vector2(3f, 0f);
+            t.anchorMin = new Vector2((float)i / previewCells, 0f);
+            t.anchorMax = new Vector2((float)i / previewCells, 1f);
+            t.sizeDelta = new Vector2(4f, 0f);
             t.anchoredPosition = Vector2.zero;
         }
 
@@ -280,6 +288,7 @@ public static class TrainingBoardSetup
         so.FindProperty("noteText").objectReferenceValue = note;
         so.FindProperty("progressPanel").objectReferenceValue = prog.gameObject;
         so.FindProperty("progressFill").objectReferenceValue = fillRect;
+        so.FindProperty("progressTicks").objectReferenceValue = ticksRect;
         so.FindProperty("notePanel").objectReferenceValue = notePanel.gameObject;
         so.FindProperty("progressCountColor").colorValue = AmberColor;
         so.FindProperty("progressGoalColor").colorValue = KhakiDim;
