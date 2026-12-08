@@ -14,7 +14,7 @@ namespace VRSwat.Doors
     /// Dán C4 xong thì <see cref="DetonatorSpawner"/> tự đưa kíp vào tay, nên chuỗi
     /// chọn C4 → dán → bấm nổ chạy hết mà option này không phải biết gì về kíp.
     /// </summary>
-    [CreateAssetMenu(fileName = "DoorSpawnItemOption", menuName = "VR SWAT/Door Action/Đưa đồ vào tay")]
+    [CreateAssetMenu(fileName = "DoorSpawnItemOption", menuName = "VR SWAT/Door Action/Spawn Item In Hand")]
     public class DoorSpawnItemOption : DoorActionOption
     {
         [Header("Đồ")]

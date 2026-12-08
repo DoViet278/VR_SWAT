@@ -657,7 +657,7 @@ public class NPC : MonoBehaviour, IDamageable
         Say(NPCVoiceLine.Comply); // "Don't shoot! I give up!"
         OnSurrendered?.Invoke();
         AnySurrendered?.Invoke(this);
-        TutorialSignals.Raise(Sig.NpcSurrendered, this);
+        ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
         NPCMorale.ReportAllyDown(this, false);
         return true;
     }
@@ -670,7 +670,7 @@ public class NPC : MonoBehaviour, IDamageable
         if (_animator != null) _animator.SetTrigger(RestrainHash);
         OnRestrained?.Invoke();
         AnyRestrained?.Invoke(this);
-        TutorialSignals.Raise(Sig.NpcRestrained, this);
+        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
         return true;
     }
 

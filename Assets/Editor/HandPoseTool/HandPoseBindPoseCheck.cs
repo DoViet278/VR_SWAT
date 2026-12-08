@@ -23,7 +23,7 @@ public static class HandPoseBindPoseCheck
     /// <summary>Lệch tới mức này (độ) thì coi như hai bên vẫn chung bind pose.</summary>
     public const float ToleranceDegrees = 1f;
 
-    [MenuItem("Tools/VR SWAT/Kiểm tra bind pose hai tay")]
+    [MenuItem("Tools/VR SWAT/Check Hand Bind Poses")]
     private static void RunFromMenu()
     {
         bool ok = Check(out string report, out float maxAngle);

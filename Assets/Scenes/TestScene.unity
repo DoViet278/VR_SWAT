@@ -1068,7 +1068,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 635d0e3eeee611e4db2dfacea085e690, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room02_StaticRange
-  title: "Ph\xF2ng 2: B\u1EAFn s\xFAng"
+  title: 'Room 2: Shooting'
   spawnPoint: {fileID: 122573813}
   entryArea: {fileID: 122573812}
   board: {fileID: 0}
@@ -1613,7 +1613,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "C\u1EECA \u0110\xD3NG"
+  m_text: DOOR CLOSED
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -4121,7 +4121,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u0102NG D\u1EF0 TR\u1EEE"
+  m_text: SPARE MAGS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -5264,7 +5264,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u1EC6NH \u0110\u1ED8I"
+  m_text: SQUAD ORDERS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -13441,7 +13441,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9335d69fb8eb2740970a47d9d3dc615, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room03_PopUp
-  title: "Ph\xF2ng 1: Di chuy\u1EC3n"
+  title: 'Room 1: Movement'
   spawnPoint: {fileID: 1158721944}
   entryArea: {fileID: 1158721943}
   board: {fileID: 93887553}
@@ -17807,7 +17807,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0110\xC3 L\xCAN \u0110\u1EA0N"
+  m_text: CHAMBERED
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -17925,7 +17925,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u1EC6NH"
+  m_text: ORDER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -18332,10 +18332,10 @@ MonoBehaviour:
   maxTicks: 40
   maxMagPips: 6
   noMagazineText: --
-  chamberedText: "\u0110\xC3 L\xCAN \u0110\u1EA0N"
-  chamberEmptyText: "BU\u1ED2NG R\u1ED6NG"
-  spentCaseText: "C\xD2N V\u1ECE \u0110\u1EA0N"
-  noGunText: "CH\u01AFA C\u1EA6M S\xDANG"
+  chamberedText: CHAMBERED
+  chamberEmptyText: CHAMBER EMPTY
+  spentCaseText: SPENT CASING
+  noGunText: NO WEAPON
   onlyWhenHoldingGun: 1
   releaseGrace: 0.3
   requireWristFlip: 1
@@ -19334,7 +19334,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "H\xC0NH \u0110\u1ED8NG"
+  m_text: ACTION
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

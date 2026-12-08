@@ -5,7 +5,7 @@ using VRSwat.Tutorial;
 using static CONST;
 
 // Phòng 5: dùng LockpickKit mở khóa cửa.
-// Chỉ chờ trạng thái cửa / kit (polling), không chờ TutorialSignals nên không thể kẹt vì thiếu người phát.
+// Chỉ chờ trạng thái cửa / kit (polling), không chờ signal từ ObserverManager nên không thể kẹt vì thiếu người phát.
 public class Room05_Breach1 : TutorialRoomBase
 {
     [SerializeField] DoorController lockedDoor;   // Start Locked, cũng là lối ra (exitDoor để trống hoặc trùng)
@@ -58,14 +58,4 @@ public class Room05_Breach1 : TutorialRoomBase
 
     bool Locked => lockedDoor.State == DoorState.Locked;
 
-    protected override void OnReset()
-    {
-        outlineSteps = false;
-        if (lockedDoor)
-        {
-            Outline(lockedDoor, false);
-            Outline(lockObject ? lockObject : lockedDoor.LockPoint.gameObject, false);
-            lockedDoor.ResetDoor();
-        }
-    }
 }

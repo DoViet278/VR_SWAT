@@ -10,13 +10,13 @@ public class Room07_Surrender : TutorialRoomBase
     protected override IEnumerator Script()
     {
         // Đếm còng ngay từ đầu phòng: còng con tin trước khi đối tượng đầu hàng vẫn được tính
-        var cuffed = new HashSet<Object>();
-        OnSignal(Sig.NpcRestrained, s => cuffed.Add(s.source));
+        var cuffed = new HashSet<GameObject>();
+        OnSignal<GameObject>(CONST.NPC_RESTRAINED, npc => cuffed.Add(npc));
 
         Say(CONST.TutorialLine.R7_SHOUT);
-        yield return WaitSignal(Sig.NpcSurrendered, source: suspect);
+        yield return WaitSignal<GameObject>(CONST.NPC_SURRENDERED, npc => !suspect || IsFrom(npc, suspect));
 
         Say(CONST.TutorialLine.R7_CUFF);
-        yield return WaitFor(() => cuffed.Count == 1, () => cuffed.Count, 2, "Đã còng");   // đối tượng + con tin
+        yield return WaitFor(() => cuffed.Count == 1, () => cuffed.Count, 2, "Cuffed");   // đối tượng + con tin
     }
 }

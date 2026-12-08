@@ -455,7 +455,7 @@ public class Hostage : MonoBehaviour, IDamageable
         ShrinkBody();
         Say(NPCVoiceLine.Comply);
         OnSurrendered?.Invoke();
-        TutorialSignals.Raise(Sig.NpcSurrendered, this);
+        ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
         return true;
     }
 
@@ -474,7 +474,7 @@ public class Hostage : MonoBehaviour, IDamageable
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
         OnRestrained?.Invoke();
-        TutorialSignals.Raise(Sig.NpcRestrained, this);
+        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
         return true;
     }
 

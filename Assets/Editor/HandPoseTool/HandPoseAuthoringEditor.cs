@@ -46,14 +46,14 @@ public class HandPoseAuthoringEditor : Editor
             MessageType.None);
 
         DrawRigOffsetSection();
-        DrawStep("1-2. Tay nào", DrawHandSection);
+        DrawStep("1-2. Which hand", DrawHandSection);
         DrawStep("3. Pose asset", () => DrawPoseSection(authoring));
-        DrawStep("4-5. Bàn tay xem trước và điểm bám", () => DrawPreviewSection(authoring));
-        DrawStep("6. Dáng ngón", () => DrawCurlSection(authoring));
-        DrawStep("7-8. Lưu dáng", () => DrawSaveSection(authoring));
-        DrawStep("9. Gắn vào vật", () => DrawProviderSection(authoring));
-        DrawStep("10. Dọn dẹp", () => DrawCleanupSection(authoring));
-        DrawStep("Tay còn lại", () => DrawMirrorSection(authoring));
+        DrawStep("4-5. Preview hand and attach point", () => DrawPreviewSection(authoring));
+        DrawStep("6. Finger curl", () => DrawCurlSection(authoring));
+        DrawStep("7-8. Save pose", () => DrawSaveSection(authoring));
+        DrawStep("9. Assign to object", () => DrawProviderSection(authoring));
+        DrawStep("10. Clean up", () => DrawCleanupSection(authoring));
+        DrawStep("Other hand", () => DrawMirrorSection(authoring));
 
         serializedObject.ApplyModifiedProperties();
     }
@@ -83,7 +83,7 @@ public class HandPoseAuthoringEditor : Editor
                 MessageType.Warning);
         }
 
-        if (GUILayout.Button(ready ? "Căn lại cả hai tay" : "Căn cả hai tay"))
+        if (GUILayout.Button(ready ? "Re-align both hands" : "Align both hands"))
         {
             bool ok = HandPoseRigOffsets.CalibrateBoth(out string report);
             EditorUtility.DisplayDialog("Căn offset tay theo rig", report, "OK");
@@ -98,7 +98,7 @@ public class HandPoseAuthoringEditor : Editor
     private void DrawHandSection()
     {
         EditorGUILayout.PropertyField(handednessProperty, new GUIContent("Tay"));
-        EditorGUILayout.PropertyField(supportHandProperty, new GUIContent("Là tay đỡ"));
+        EditorGUILayout.PropertyField(supportHandProperty, new GUIContent("Is support hand"));
 
         if (supportHandProperty.boolValue)
         {
@@ -119,7 +119,7 @@ public class HandPoseAuthoringEditor : Editor
         if (poseProperty.objectReferenceValue != null)
             return;
 
-        if (GUILayout.Button("Tạo pose asset mới"))
+        if (GUILayout.Button("Create new pose asset"))
             CreatePoseAsset(authoring);
     }
 
@@ -187,7 +187,7 @@ public class HandPoseAuthoringEditor : Editor
 
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button(preview == null ? "Dựng bàn tay xem trước" : "Dựng lại bàn tay xem trước"))
+            if (GUILayout.Button(preview == null ? "Build preview hand" : "Rebuild preview hand"))
             {
                 BuildPreview(authoring, side);
                 return;
@@ -195,7 +195,7 @@ public class HandPoseAuthoringEditor : Editor
 
             using (new EditorGUI.DisabledScope(preview == null))
             {
-                if (GUILayout.Button("Xoá bàn tay xem trước"))
+                if (GUILayout.Button("Delete preview hand"))
                 {
                     DestroyPreview(authoring, side);
                     return;
@@ -205,7 +205,7 @@ public class HandPoseAuthoringEditor : Editor
 
         using (new EditorGUI.DisabledScope(attach == null))
         {
-            if (GUILayout.Button("Chọn điểm bám trong Hierarchy"))
+            if (GUILayout.Button("Select attach point in Hierarchy"))
             {
                 Selection.activeTransform = attach;
                 EditorGUIUtility.PingObject(attach);
@@ -242,7 +242,7 @@ public class HandPoseAuthoringEditor : Editor
         if (!offsets.IsCaptured(side))
         {
             EditorUtility.DisplayDialog("Dựng bàn tay xem trước",
-                $"Chưa căn offset cho {HandJoints.Label(side).ToLower()}. Bấm \"Căn cả hai tay\" trước.",
+                $"Chưa căn offset cho {HandJoints.Label(side).ToLower()}. Bấm \"Align both hands\" trước.",
                 "OK");
             return;
         }
@@ -452,7 +452,7 @@ public class HandPoseAuthoringEditor : Editor
 
         if (skeleton == null || !skeleton.IsResolved)
         {
-            EditorGUILayout.LabelField("Dựng bàn tay xem trước trước đã.");
+            EditorGUILayout.LabelField("Build the preview hand first.");
             return;
         }
 
@@ -460,7 +460,7 @@ public class HandPoseAuthoringEditor : Editor
 
         if (data == null)
         {
-            EditorGUILayout.HelpBox("Không lấy được dáng nắm của model tay này.", MessageType.Error);
+            EditorGUILayout.HelpBox("Could not read the grip pose of this hand model.", MessageType.Error);
             return;
         }
 
@@ -473,7 +473,7 @@ public class HandPoseAuthoringEditor : Editor
                 MessageType.Warning);
         }
 
-        EditorGUILayout.LabelField("Mốc dáng nắm: " + data.Source, EditorStyles.miniLabel);
+        EditorGUILayout.LabelField("Grip pose source: " + data.Source, EditorStyles.miniLabel);
 
         if (curlProperty.arraySize != 5)
             curlProperty.arraySize = 5;
@@ -500,7 +500,7 @@ public class HandPoseAuthoringEditor : Editor
             "Kéo slider ghi lại CẢ NGÓN đó, nên kéo slider trước rồi chỉnh tay sau.",
             MessageType.None);
 
-        if (GUILayout.Button("Nạp lại dáng từ pose asset vào bàn tay xem trước"))
+        if (GUILayout.Button("Reload pose asset into preview hand"))
         {
             var pose = (HandPose)poseProperty.objectReferenceValue;
 
@@ -551,22 +551,22 @@ public class HandPoseAuthoringEditor : Editor
 
         using (new EditorGUI.DisabledScope(skeleton == null || pose == null))
         {
-            if (GUILayout.Button("7. Lưu dáng vào asset"))
+            if (GUILayout.Button("7. Save pose to asset"))
                 SavePose(pose, skeleton, side);
 
-            if (GUILayout.Button("8. Ghi dáng ngón trỏ lúc bóp cò"))
+            if (GUILayout.Button("8. Record trigger-pull index finger pose"))
                 SaveTriggerPose(pose, skeleton);
         }
 
         if (pose == null)
-            EditorGUILayout.LabelField("Chưa có pose asset.");
+            EditorGUILayout.LabelField("No pose asset yet.");
         else if (!pose.HasTriggerPose)
             EditorGUILayout.HelpBox(
                 "Chưa ghi dáng ngón trỏ lúc bóp cò. Cong ngón trỏ vào sát cò rồi bấm nút 8; không " +
                 "ghi thì ngón trỏ cứng một dáng suốt lúc cầm.",
                 MessageType.Info);
         else
-            EditorGUILayout.LabelField("Đã có dáng ngón trỏ lúc bóp cò.");
+            EditorGUILayout.LabelField("Trigger-pull index finger pose recorded.");
     }
 
     private void SavePose(HandPose pose, HandSkeleton skeleton, HandSide side)
@@ -617,17 +617,17 @@ public class HandPoseAuthoringEditor : Editor
 
         using (new EditorGUI.DisabledScope(pose == null))
         {
-            if (GUILayout.Button("Gán pose này vào HandPoseProvider của vật"))
+            if (GUILayout.Button("Assign this pose to the object's HandPoseProvider"))
                 AssignToProvider(authoring, pose);
         }
 
         if (provider == null)
         {
-            EditorGUILayout.LabelField("Vật chưa có HandPoseProvider (nút trên sẽ tự thêm).");
+            EditorGUILayout.LabelField("Object has no HandPoseProvider (the button above adds one).");
             return;
         }
 
-        EditorGUILayout.LabelField("Đã gán:");
+        EditorGUILayout.LabelField("Assigned:");
 
         foreach (HandSide side in new[] { HandSide.Left, HandSide.Right })
         {
@@ -661,7 +661,7 @@ public class HandPoseAuthoringEditor : Editor
 
     private void DrawCleanupSection(HandPoseAuthoring authoring)
     {
-        if (!GUILayout.Button("Xoá bàn tay xem trước rồi gỡ component này"))
+        if (!GUILayout.Button("Delete preview hand and remove this component"))
             return;
 
         DestroyPreview(authoring, HandSide.Left);
@@ -696,7 +696,7 @@ public class HandPoseAuthoringEditor : Editor
 
         using (new EditorGUI.DisabledScope(pose == null || source == null || source == pose))
         {
-            if (GUILayout.Button("Lật gương từ pose tay kia"))
+            if (GUILayout.Button("Mirror from other hand's pose"))
                 Mirror(authoring, pose, source, side);
         }
 

@@ -34,11 +34,4 @@ public class ShootingChallenge : MonoBehaviour
         Debug.Log($"[ShootingChallenge] {name}: hoàn thành tất cả bia");
         onAllCompleted?.Invoke();
     }
-
-    public void ResetChallenge()
-    {
-        IsCompleted = false;
-        foreach (var t in targets)
-            if (t != null) t.ResetTarget();
-    }
 }

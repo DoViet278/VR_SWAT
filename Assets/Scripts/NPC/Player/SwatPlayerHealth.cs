@@ -15,7 +15,7 @@ using UnityEngine.XR;
 /// - SendMessage("TakeDamage", float) (hệ thống cũ): coi như đạn trúng thân.
 /// - IDamageable (lựu đạn của chính người chơi nổ gần, VRGrenade): coi như nổ.
 /// Không hồi máu (SWAT 4). Trúng đạn: nháy đỏ màn hình + rung 2 tay cầm. Máu thấp: viền đỏ. Chết: màn hình tối dần,
-/// chữ "BẠN ĐÃ BỊ HẠ", OnDied / Died; NPC thôi nhắm người chơi. Tùy chọn tải lại màn sau ReloadDelay giây.
+/// chữ "YOU ARE DOWN", OnDied / Died; NPC thôi nhắm người chơi. Tùy chọn tải lại màn sau ReloadDelay giây.
 /// </summary>
 [DisallowMultipleComponent]
 public class SwatPlayerHealth : MonoBehaviour, IDamageable
@@ -40,7 +40,7 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
     [SerializeField] private AudioClip _deathClip;
 
     [Header("Chết")]
-    [SerializeField] private string _deathText = "BẠN ĐÃ BỊ HẠ";
+    [SerializeField] private string _deathText = "YOU ARE DOWN";
     [Tooltip("Chết xong tải lại màn chơi sau ReloadDelay giây.")]
     [SerializeField] private bool _reloadSceneOnDeath;
     [SerializeField] private float _reloadDelay = 6f;
@@ -145,12 +145,6 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
         if (IsDead) Die();
     }
 
-    /// <summary>Hồi máu (bộ sơ cứu, kịch bản...).</summary>
-    public void Heal(float amount)
-    {
-        if (IsDead || amount <= 0f) return;
-        _health = Mathf.Min(_maxHealth, _health + amount);
-    }
 
     private void Die()
     {

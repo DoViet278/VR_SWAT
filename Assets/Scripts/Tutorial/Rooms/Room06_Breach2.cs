@@ -5,7 +5,7 @@ using VRSwat.Tutorial;
 using static CONST;
 
 // Phòng 6: dán C4 (BreachCharge) lên cửa rồi bấm Detonator để phá cửa.
-// Chỉ kiểm tra trạng thái bom / cửa (polling), không chờ TutorialSignals nên không kẹt vì thiếu người phát.
+// Chỉ kiểm tra trạng thái bom / cửa (polling), không chờ signal từ ObserverManager nên không kẹt vì thiếu người phát.
 // Tên class phải trùng tên file Room06_Breach2.cs (trước là Room06_Breach).
 public class Room06_Breach2 : TutorialRoomBase
 {
@@ -73,21 +73,6 @@ public class Room06_Breach2 : TutorialRoomBase
     }
 
     bool Breached => lockedDoor.State == DoorState.Breached;
-
-    protected override void OnReset()
-    {
-        outlineSteps = false;
-        if (lockedDoor)
-        {
-            Outline(lockedDoor, false);
-            lockedDoor.ResetDoor();
-        }
-        if (chargeGhost)
-        {
-            Outline(chargeGhost, false);
-            chargeGhost.SetActive(false);
-        }
-    }
 
     bool ChargeOnDoor()
     {

@@ -178,7 +178,7 @@ public static class SquadCommandMenuPlayModeTests
         yield return 1.5f;
         List<string> labels = Rows(menu, out List<bool> usable);
         T.Log($"   Dòng (xa cửa): {Describe(labels, usable)}");
-        T.Check(labels.SequenceEqual(new[] { "THOÁT MENU" }.Concat(DefaultRows)) && usable.All(u => u),
+        T.Check(labels.SequenceEqual(new[] { "EXIT MENU" }.Concat(DefaultRows)) && usable.All(u => u),
             $"Menu mặc định: chỉ có {string.Join(", ", DefaultRows)}, dùng được");
 
         foreach ((string row, SquadFormation formation) in new[]
@@ -345,7 +345,7 @@ public static class SquadCommandMenuPlayModeTests
 
         // ---------- 8. THOÁT = hủy ----------
         int serial = squad.CommandSerial;
-        T.Check(!Select(menu, "THOÁT MENU") && squad.CommandSerial == serial && !SquadCommandMenuInput.IsOpen, "THOÁT: không ra lệnh nào, panel đóng");
+        T.Check(!Select(menu, "EXIT MENU") && squad.CommandSerial == serial && !SquadCommandMenuInput.IsOpen, "THOÁT: không ra lệnh nào, panel đóng");
     }
 
     // ---------- Lái menu như người chơi ----------

@@ -137,7 +137,7 @@ public static class DamagePlayModeTests
             T.Check(player.IsDead, $"Player: lựu đạn 100 (giáp chặn 20%) -> chết (máu {player.Health:0.#})");
             yield return 3f;
             GameObject txt = GameObject.Find("SwatPlayerHealth Overlay/Text");
-            T.Check(txt != null && txt.GetComponent<TMPro.TextMeshProUGUI>().enabled, "Player chết: hiện \"BẠN ĐÃ BỊ HẠ\"");
+            T.Check(txt != null && txt.GetComponent<TMPro.TextMeshProUGUI>().enabled, "Player chết: hiện \"YOU ARE DOWN\"");
             T.Check(SwatPlayerHealth.IsPlayerDead(root), "Player chết: NPC thôi nhắm (IsPlayerDead)");
         }
     }

@@ -20,7 +20,7 @@ namespace VRSwat.Tutorial
 #if UNITY_EDITOR
         // Chuột phải tên component trong Inspector > Thêm key còn thiếu.
         // Tạo sẵn một dòng (Key đã điền, Text trống) cho mỗi const trong CONST.TutorialLine chưa có trong asset.
-        [ContextMenu("Thêm key còn thiếu")]
+        [ContextMenu("Add Missing Keys")]
         void AddMissingKeys()
         {
             var list = new List<Line>(lines ?? new Line[0]);
@@ -38,7 +38,7 @@ namespace VRSwat.Tutorial
             UnityEditor.EditorUtility.SetDirty(this);
         }
         // Chuột phải > Tìm clip theo tên file. Gán AudioClip có tên đúng bằng key cho các dòng chưa có clip.
-        [ContextMenu("Tìm clip theo tên file")]
+        [ContextMenu("Find Clips By File Name")]
         void FindClips()
         {
             if (lines == null) return;
