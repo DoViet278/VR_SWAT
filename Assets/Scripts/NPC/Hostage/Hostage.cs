@@ -117,6 +117,9 @@ public class Hostage : MonoBehaviour, IDamageable
     public UnityEvent OnRestrained;
     public UnityEvent OnDied;
 
+    /// <summary>Một con tin bất kỳ vừa chết.</summary>
+    public static event System.Action<Hostage> AnyDied;
+
     [SerializeField] private BehaviorGraphAgent _behaviorAgent;
 
     private const float PerceptionInterval = 0.1f;
@@ -561,6 +564,7 @@ public class Hostage : MonoBehaviour, IDamageable
         StopMoving();
         Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
         OnDied?.Invoke();
+        AnyDied?.Invoke(this);
         bool waitHit = bullet && _hitBeforeDeathMax > 0f && PlayHit(fromBack);
         StartCoroutine(DieAfterHit(waitHit, fromBack));
     }
