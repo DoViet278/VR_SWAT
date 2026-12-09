@@ -188,7 +188,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 115ab70f574cb444897c380885962562, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room01_Start
-  title: "Ph\xF2ng 1: Di chuy\u1EC3n"
+  title: 'Room 1: Movement'
   spawnPoint: {fileID: 1201426312975295844}
   entryArea: {fileID: 5895792461533648266}
   board: {fileID: 1459436874763473677}

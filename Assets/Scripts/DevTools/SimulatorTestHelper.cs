@@ -19,7 +19,7 @@ using Object = UnityEngine.Object;
 
 /// <summary>
 /// Công cụ test trên XR Device Simulator: phím tắt đưa đồ vào tay, ném lựu đạn, nạp đạn, còng,
-/// hô hàng, menu lệnh đồng đội.
+/// hô hàng, menu lệnh đồng đội, xem thử dáng tay.
 ///
 /// CHỈ có trong Editor (hoặc khi thêm define VRSWAT_SIM_TEST): cả file nằm trong
 /// <c>#if UNITY_EDITOR || VRSWAT_SIM_TEST</c>, nên bản build thật không có dòng nào của nó.
@@ -28,7 +28,7 @@ using Object = UnityEngine.Object;
 /// Khi trong scene không có XR Device Simulator đang chạy (đeo kính thật) thì helper đứng yên.
 ///
 /// Mọi thao tác cầm / thả đi qua XRI thật (StartManualInteraction / SelectExit trên interactor của
-/// tay), nên các sự kiện game vẫn chạy y như khi chơi bằng kính: Sig.GrabWeapon, cò (activated),
+/// tay), nên các sự kiện game vẫn chạy y như khi chơi bằng kính: CONST.WEAPON_GRABBED, cò (activated),
 /// socket túi đồ, HandleReleased của lựu đạn...
 ///
 /// Không dùng phím Shift: Shift trái là "điều khiển tay trái" của simulator.
@@ -133,6 +133,18 @@ public class SimulatorTestHelper : MonoBehaviour
     [Tooltip("Bấm để mở menu, mũi tên lên / xuống chọn dòng, bấm lại (hoặc Enter) để ra lệnh.")]
     [SerializeField] private Key squadMenuKey = Key.Semicolon;
 
+    [Header("Dáng tay")]
+    [Tooltip("Các dáng để xem thử. Trong Editor tự nạp mọi HandPose trong Assets/Hands/Poses.")]
+    [SerializeField] private List<HandPose> handPoses = new List<HandPose>();
+    [SerializeField] private Key previousPoseKey = Key.LeftBracket;
+    [SerializeField] private Key nextPoseKey = Key.RightBracket;
+    [Tooltip("Đổi giữa dáng cầm và dáng bóp cò của dáng đang xem.")]
+    [SerializeField] private Key poseTriggerKey = Key.Quote;
+    [Tooltip("Cầm đúng món đồ dùng dáng đang xem, để kiểm tra tay khớp vật.")]
+    [SerializeField] private Key poseItemKey = Key.Equals;
+    [Tooltip("Thôi xem dáng, cất món đồ đã lấy ra để xem.")]
+    [SerializeField] private Key clearPoseKey = Key.Minus;
+
     [Header("Cửa")]
     [Tooltip("Chỉ tác động cửa có ổ khóa cách đầu người chơi tối đa bao nhiêu mét.")]
     [SerializeField] private float doorRange = 3f;
@@ -182,6 +194,11 @@ public class SimulatorTestHelper : MonoBehaviour
     private readonly XRBaseInputInteractor[] handInteractors = new XRBaseInputInteractor[2];
     private Hand chosenHand = Hand.Right;
     private SquadCommandMenuInput squadMenu;
+    private int poseIndex = -1;
+    private bool poseTrigger;
+    private HandPose triggerPreview;
+    private HandPoseDriver previewDriver;
+    private GameObject previewItem;
     private float throwChargeStart = -1f;
     private string message;
     private float messageUntil;
@@ -247,10 +264,25 @@ public class SimulatorTestHelper : MonoBehaviour
 
         if (rifleMagazinePrefab == null)
             rifleMagazinePrefab = LoadPrefab("Assets/Prefabs/RifleMagazine.prefab");
+
+        LoadHandPoses();
 #endif
     }
 
 #if UNITY_EDITOR
+    private void LoadHandPoses()
+    {
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:HandPose", new[] { "Assets/Hands/Poses" }))
+        {
+            var pose = UnityEditor.AssetDatabase.LoadAssetAtPath<HandPose>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            if (pose != null && !handPoses.Contains(pose))
+                handPoses.Add(pose);
+        }
+
+        handPoses.RemoveAll(p => p == null);
+        handPoses.Sort((a, b) => string.Compare(a.name, b.name, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static GameObject LoadPrefab(string path)
     {
         return string.IsNullOrEmpty(path) ? null : UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
@@ -298,13 +330,13 @@ public class SimulatorTestHelper : MonoBehaviour
         if (Pressed(kb, sourceModeKey))
         {
             preferSceneItems = !preferSceneItems;
-            Say(preferSceneItems ? "Lấy đồ có sẵn trong scene trước" : "Luôn spawn đồ mới");
+            Say(preferSceneItems ? "Prefer items already in scene" : "Always spawn new items");
         }
 
         if (Pressed(kb, infiniteAmmoKey))
         {
             infiniteAmmo = !infiniteAmmo;
-            Say(infiniteAmmo ? "Đạn vô hạn: BẬT" : "Đạn vô hạn: TẮT");
+            Say(infiniteAmmo ? "Infinite ammo: ON" : "Infinite ammo: OFF");
         }
 
         foreach (ItemBinding b in items)
@@ -346,6 +378,7 @@ public class SimulatorTestHelper : MonoBehaviour
             CuffLookedAt();
 
         UpdateSquadMenu(kb);
+        UpdatePosePreview(kb);
 
         UpdateLeftMouse();
         AssistLockpickRange();
@@ -463,7 +496,7 @@ public class SimulatorTestHelper : MonoBehaviour
         XRBaseInputInteractor it = GetInteractor(hand);
         if (it == null)
         {
-            Say("Không tìm thấy interactor tay " + HandName(hand));
+            Say("No interactor found for hand " + HandName(hand));
             return;
         }
 
@@ -472,13 +505,13 @@ public class SimulatorTestHelper : MonoBehaviour
         if (grab != null)
         {
             EquipToHand(grab, hand);
-            Say(binding.kind + " (có sẵn trong scene) -> tay " + HandName(hand));
+            Say(binding.kind + " (from scene) -> hand " + HandName(hand));
             return;
         }
 
         if (binding.prefab == null)
         {
-            Say("Chưa gán prefab cho " + binding.kind);
+            Say("No prefab assigned for " + binding.kind);
             return;
         }
 
@@ -490,13 +523,13 @@ public class SimulatorTestHelper : MonoBehaviour
 
         if (grab == null)
         {
-            Say(binding.prefab.name + " không có XRGrabInteractable");
+            Say(binding.prefab.name + " has no XRGrabInteractable");
             return;
         }
 
         // Đợi 1 frame để vật mới đăng ký xong với XRInteractionManager và chạy Awake/Start.
         StartCoroutine(EquipNextFrame(grab, hand));
-        Say(binding.kind + " (spawn mới) -> tay " + HandName(hand));
+        Say(binding.kind + " (spawned) -> hand " + HandName(hand));
     }
 
     private IEnumerator EquipNextFrame(XRGrabInteractable grab, Hand hand)
@@ -643,13 +676,13 @@ public class SimulatorTestHelper : MonoBehaviour
             return;
         }
 
-        Say("Không nhìn thấy vật cầm được trong " + grabLookRange + " m");
+        Say("No grabbable object within " + grabLookRange + " m");
     }
 
     private void Drop()
     {
         IXRSelectInteractable dropped = Release(chosenHand);
-        Say(dropped != null ? "Thả " + dropped.transform.name : "Tay " + HandName(chosenHand) + " không cầm gì");
+        Say(dropped != null ? "Dropped " + dropped.transform.name : HandName(chosenHand) + " hand is empty");
     }
 
     // ---------- Lựu đạn / ném ----------
@@ -659,12 +692,12 @@ public class SimulatorTestHelper : MonoBehaviour
         VRGrenade grenade = GetHeld(chosenHand)?.GetComponent<VRGrenade>();
         if (grenade == null)
         {
-            Say("Tay " + HandName(chosenHand) + " không cầm lựu đạn");
+            Say(HandName(chosenHand) + " hand is not holding a grenade");
             return;
         }
 
         PullPin(grenade);
-        Say("Đã rút chốt, thả tay (" + dropKey + ") hoặc ném (" + throwKey + ") là cháy ngòi");
+        Say("Pin pulled: drop (" + dropKey + ") or throw (" + throwKey + ") to start the fuse");
     }
 
     private static void PullPin(VRGrenade grenade)
@@ -687,7 +720,7 @@ public class SimulatorTestHelper : MonoBehaviour
         if (kb[throwKey].wasPressedThisFrame)
         {
             if (GetHeld(chosenHand) == null)
-                Say("Tay " + HandName(chosenHand) + " không cầm gì để ném");
+                Say(HandName(chosenHand) + " hand has nothing to throw");
             else
                 throwChargeStart = Time.unscaledTime;
         }
@@ -727,7 +760,7 @@ public class SimulatorTestHelper : MonoBehaviour
         Release(hand);
         StartCoroutine(ApplyThrow(grab, dir * speed, throwOnDetach));
 
-        Say("Ném " + grab.name + " " + speed.ToString("0") + " m/s");
+        Say("Threw " + grab.name + " " + speed.ToString("0") + " m/s");
     }
 
     private static IEnumerator ApplyThrow(XRGrabInteractable grab, Vector3 velocity, bool restoreThrowOnDetach)
@@ -758,7 +791,7 @@ public class SimulatorTestHelper : MonoBehaviour
 
         if (gun == null || ammo == null)
         {
-            Say("Tay " + HandName(chosenHand) + " không cầm súng");
+            Say(HandName(chosenHand) + " hand is not holding a gun");
             return false;
         }
 
@@ -793,27 +826,27 @@ public class SimulatorTestHelper : MonoBehaviour
         {
             mag.Refill();
             ChamberIfNeeded(gun, ammo);
-            Say("Nạp đầy " + gun.name + ": " + ammo.TotalAmmo + " viên");
+            Say("Refilled " + gun.name + ": " + ammo.TotalAmmo + " rounds");
             return;
         }
 
         if (socket == null)
         {
-            Say(gun.name + " không có khe băng đạn");
+            Say(gun.name + " has no magazine socket");
             return;
         }
 
         GameObject prefab = gun.Type == WeaponType.Pistol ? pistolMagazinePrefab : rifleMagazinePrefab;
         if (prefab == null)
         {
-            Say("Chưa gán prefab băng đạn cho " + gun.Type);
+            Say("No magazine prefab assigned for " + gun.Type);
             return;
         }
 
         Transform at = socket.attachTransform != null ? socket.attachTransform : socket.transform;
         GameObject go = Instantiate(prefab, at.position, at.rotation);
         StartCoroutine(InsertMagazineNextFrame(go, socket, gun, ammo));
-        Say("Gắn băng mới vào " + gun.name);
+        Say("Inserted new magazine into " + gun.name);
     }
 
     private IEnumerator InsertMagazineNextFrame(GameObject magObject, XRSocketInteractor socket, Gun gun, GunAmmoManager ammo)
@@ -870,7 +903,7 @@ public class SimulatorTestHelper : MonoBehaviour
         if (handle != null)
             handle.PlayCycle();
 
-        Say(ammo.IsChambered ? "Đã lên nòng" : "Kéo pump nhưng hết đạn");
+        Say(ammo.IsChambered ? "Chambered" : "Pumped but out of ammo");
     }
 
     private void KeepAmmoFull()
@@ -913,7 +946,7 @@ public class SimulatorTestHelper : MonoBehaviour
         }
 
         if (best == null)
-            Say("Không có cửa nào trong " + doorRange + " m");
+            Say("No door within " + doorRange + " m");
 
         return best;
     }
@@ -927,7 +960,7 @@ public class SimulatorTestHelper : MonoBehaviour
         switch (door.State)
         {
             case DoorState.Breached:
-                Say(door.name + " đã bị phá");
+                Say(door.name + " is already breached");
                 return;
 
             case DoorState.Locked:
@@ -937,19 +970,19 @@ public class SimulatorTestHelper : MonoBehaviour
                     door.ProposeAngle(this, 10f);
                     door.EndGrab(this);
                 }
-                Say(door.name + " đang khóa (" + doorLockKey + " để mở khóa)");
+                Say(door.name + " is locked (" + doorLockKey + " to unlock)");
                 return;
 
             case DoorState.Open:
                 StartCoroutine(MoveDoorRoutine(door, 0f, false));
-                Say("Đóng " + door.name);
+                Say("Closing " + door.name);
                 return;
 
             default:
                 // Mở ra phía xa người chơi.
                 bool fromFront = door.transform.InverseTransformPoint(HeadPosition()).z >= 0f;
                 StartCoroutine(MoveDoorRoutine(door, fromFront ? doorOpenAngle : -doorOpenAngle, true));
-                Say("Mở " + door.name);
+                Say("Opening " + door.name);
                 return;
         }
     }
@@ -964,7 +997,7 @@ public class SimulatorTestHelper : MonoBehaviour
         {
             if (door == null || !door.BeginGrab(this))
             {
-                Say("Cửa đang bận (có người / AI đang giữ)");
+                Say("Door is busy (held by the player / AI)");
                 yield break;
             }
 
@@ -1003,16 +1036,16 @@ public class SimulatorTestHelper : MonoBehaviour
         if (door.State == DoorState.Locked)
         {
             door.Unlock();
-            Say("Đã mở khóa " + door.name);
+            Say("Unlocked " + door.name);
         }
         else if (door.State == DoorState.Closed)
         {
             door.Lock();
-            Say("Đã khóa " + door.name);
+            Say("Locked " + door.name);
         }
         else
         {
-            Say(door.name + " đang " + door.State + ", chỉ khóa được khi cửa đóng");
+            Say(door.name + " is " + door.State + ", can only lock a closed door");
         }
     }
 
@@ -1132,7 +1165,7 @@ public class SimulatorTestHelper : MonoBehaviour
 
         if (best == null)
         {
-            Say("Không có ổ dán bom (ChargeMount) trống nào trong " + doorRange + " m");
+            Say("No free charge mount (ChargeMount) within " + doorRange + " m");
             return;
         }
 
@@ -1141,7 +1174,7 @@ public class SimulatorTestHelper : MonoBehaviour
         Release(chosenHand);
         best.interactionManager.SelectEnter((IXRSelectInteractor)best, (IXRSelectInteractable)chargeGrab);
 
-        Say("Dán bom lên " + (best.Door != null ? best.Door.name : best.name));
+        Say("Placed charge on " + (best.Door != null ? best.Door.name : best.name));
     }
 
     private void AssistLockpickRange()
@@ -1234,9 +1267,9 @@ public class SimulatorTestHelper : MonoBehaviour
             : person is Hostage hostage && hostage.Surrender();
 
         if (person == null)
-            Say("Không nhìn vào nghi phạm / con tin nào trong " + npcTargetRange + " m");
+            Say("Not looking at any suspect / hostage within " + npcTargetRange + " m");
         else
-            Say(done ? person.name + " đầu hàng" : person.name + " không đầu hàng được (có thể đã đầu hàng rồi)");
+            Say(done ? person.name + " surrendered" : person.name + " could not surrender (may have already surrendered)");
     }
 
     /// <summary>Còng qua CuffNow (đúng chỗ hạ cánh của còng tay trần và cặp còng), người chơi không phải đưa tay tới.</summary>
@@ -1245,7 +1278,7 @@ public class SimulatorTestHelper : MonoBehaviour
         Component person = FindLookedAtPerson();
         if (person == null)
         {
-            Say("Không nhìn vào nghi phạm / con tin nào trong " + npcTargetRange + " m");
+            Say("Not looking at any suspect / hostage within " + npcTargetRange + " m");
             return;
         }
 
@@ -1255,8 +1288,8 @@ public class SimulatorTestHelper : MonoBehaviour
         else if (person.TryGetComponent(out HostageCuffable hostage))
             done = hostage.CuffNow();
 
-        Say(done ? "Còng " + person.name
-            : person.name + " chưa còng được: phải đầu hàng trước (" + shoutKey + " hô, " + forceSurrenderKey + " ép)");
+        Say(done ? "Cuffed " + person.name
+            : person.name + " cannot be cuffed yet: must surrender first (" + shoutKey + " shout, " + forceSurrenderKey + " force)");
     }
 
     // ---------- Hô hàng ----------
@@ -1270,7 +1303,7 @@ public class SimulatorTestHelper : MonoBehaviour
             GameObject host = origin != null ? origin.gameObject : Camera.main != null ? Camera.main.gameObject : null;
             if (host == null)
             {
-                Say("Không có XR Origin / Main Camera để gắn PlayerShout");
+                Say("No XR Origin / Main Camera to attach PlayerShout to");
                 return;
             }
 
@@ -1280,7 +1313,7 @@ public class SimulatorTestHelper : MonoBehaviour
         }
 
         int complied = shout.Shout();
-        Say(complied < 0 ? "Đang hồi, chưa hô tiếp được" : "Hô hàng: " + complied + " người đầu hàng");
+        Say(complied < 0 ? "On cooldown, cannot shout yet" : "Shout: " + complied + " surrendered");
     }
 
     // ---------- Menu lệnh đồng đội ----------
@@ -1292,7 +1325,7 @@ public class SimulatorTestHelper : MonoBehaviour
             if (Pressed(kb, squadMenuKey) || kb.enterKey.wasPressedThisFrame)
             {
                 squadMenu.SimConfirm();
-                Say("Đã chọn dòng menu");
+                Say("Menu row selected");
             }
 
             return;
@@ -1306,13 +1339,254 @@ public class SimulatorTestHelper : MonoBehaviour
 
         if (squadMenu == null)
         {
-            Say("Scene chưa có SquadCommandMenuInput (Tools > VR SWAT > Teammate > Create Squad Command Menu)");
+            Say("Scene has no SquadCommandMenuInput (Tools > VR SWAT > Teammate > Create Squad Command Menu)");
             return;
         }
 
         Say(squadMenu.SimOpen()
-            ? "Menu đội: mũi tên lên / xuống, " + squadMenuKey + " hoặc Enter để chọn"
-            : "Không mở được menu (xem Console)");
+            ? "Squad menu: Up / Down arrows, " + squadMenuKey + " or Enter to select"
+            : "Could not open menu (see Console)");
+    }
+
+    // ---------- Dáng tay ----------
+
+    private void UpdatePosePreview(Keyboard kb)
+    {
+        if (Pressed(kb, nextPoseKey))
+            StepPose(1);
+
+        if (Pressed(kb, previousPoseKey))
+            StepPose(-1);
+
+        if (Pressed(kb, poseTriggerKey))
+            TogglePoseTrigger();
+
+        if (Pressed(kb, poseItemKey))
+            EquipPoseItem();
+
+        if (Pressed(kb, clearPoseKey))
+        {
+            ClearPosePreview();
+            poseIndex = -1;
+            Say("Hand pose preview cleared");
+        }
+    }
+
+    private HandPose PreviewPose => poseIndex >= 0 && poseIndex < handPoses.Count ? handPoses[poseIndex] : null;
+
+    private void StepPose(int step)
+    {
+        if (handPoses.Count == 0)
+        {
+            Say("No HandPose assets found (Assets/Hands/Poses)");
+            return;
+        }
+
+        ClearPosePreview();
+        poseIndex = poseIndex < 0
+            ? (step > 0 ? 0 : handPoses.Count - 1)
+            : (poseIndex + step + handPoses.Count) % handPoses.Count;
+        poseTrigger = false;
+        ApplyPreview(PreviewPose);
+    }
+
+    /// <summary>Áp thẳng dáng lên bàn tay đúng bên của nó, không cần cầm gì.</summary>
+    private void ApplyPreview(HandPose pose)
+    {
+        if (pose == null)
+            return;
+
+        HandPoseDriver driver = HandPoseDriver.Find(pose.Handedness);
+        if (driver == null)
+        {
+            Say("This scene has no HandPoseDriver (needs an XR Origin whose hand models have one)");
+            return;
+        }
+
+        // Chuyển luôn sang tay đó, để T / Y / Space của simulator và phím thả tác động đúng tay.
+        chosenHand = pose.Handedness == HandSide.Left ? Hand.Left : Hand.Right;
+        previewDriver = driver;
+        driver.ApplyPose(pose);
+        Say("Pose " + (poseIndex + 1) + "/" + handPoses.Count + ": " + pose.name);
+    }
+
+    private void TogglePoseTrigger()
+    {
+        HandPose pose = PreviewPose;
+        if (pose == null || previewDriver == null)
+        {
+            Say("Pick a pose first (" + previousPoseKey + " / " + nextPoseKey + ")");
+            return;
+        }
+
+        if (!pose.HasTriggerPose)
+        {
+            Say(pose.name + " has no trigger pose");
+            return;
+        }
+
+        poseTrigger = !poseTrigger;
+        DestroyTriggerPreview();
+
+        if (poseTrigger)
+        {
+            // Bản sao tạm có ngón trỏ ở dáng bóp cò (không đụng vào asset gốc).
+            triggerPreview = Instantiate(pose);
+            for (int i = 0; i < HandJoints.IndexJoints.Length; i++)
+                triggerPreview.SetJointRotation(HandJoints.IndexJoints[i], pose.GetTriggerIndexRotation(i));
+        }
+
+        previewDriver.ApplyPose(poseTrigger ? triggerPreview : pose);
+        Say(pose.name + (poseTrigger ? ": TRIGGER PULLED" : ": grip"));
+    }
+
+    private void ClearPosePreview()
+    {
+        if (previewDriver != null)
+        {
+            previewDriver.ClearPose();
+            previewDriver = null;
+        }
+
+        DestroyTriggerPreview();
+        poseTrigger = false;
+
+        if (previewItem != null)
+        {
+            XRGrabInteractable grab = previewItem.GetComponentInChildren<XRGrabInteractable>();
+            for (int h = 0; h < 2; h++)
+                if (grab != null && GetHeld((Hand)h) == grab)
+                    Release((Hand)h);
+
+            Destroy(previewItem);
+            previewItem = null;
+        }
+
+        // Tay vẫn đang cầm đồ khác thì trả lại dáng của món đó.
+        foreach (HandPoseProvider provider in FindObjectsByType<HandPoseProvider>(FindObjectsSortMode.None))
+            provider.Refresh();
+    }
+
+    private void DestroyTriggerPreview()
+    {
+        if (triggerPreview != null)
+            Destroy(triggerPreview);
+
+        triggerPreview = null;
+    }
+
+    /// <summary>
+    /// Lấy ra món đồ có HandPoseProvider dùng dáng đang xem và cho tay cầm qua XRI, nên dáng được áp
+    /// đúng đường thật. Dáng tay đỡ thì tay kia cầm chính trước.
+    /// </summary>
+    private void EquipPoseItem()
+    {
+        HandPose pose = PreviewPose;
+        if (pose == null)
+        {
+            Say("Pick a pose first (" + previousPoseKey + " / " + nextPoseKey + ")");
+            return;
+        }
+
+        GameObject source = FindPoseItem(pose, out HandSide side, out bool support);
+        if (source == null)
+        {
+            Say(pose.name + ": no prefab / object uses this pose");
+            return;
+        }
+
+        ClearPosePreview();
+
+        Hand hand = side == HandSide.Left ? Hand.Left : Hand.Right;
+        XRBaseInputInteractor it = GetInteractor(hand);
+        if (it == null)
+        {
+            Say("No interactor found for hand " + HandName(hand));
+            return;
+        }
+
+        previewItem = Instantiate(source, it.transform.position, it.transform.rotation);
+        previewItem.SetActive(true);
+        XRGrabInteractable grab = previewItem.GetComponentInChildren<XRGrabInteractable>();
+        if (grab == null)
+        {
+            Say(source.name + " has no XRGrabInteractable");
+            return;
+        }
+
+        chosenHand = hand;
+        StartCoroutine(EquipPoseItemRoutine(grab, hand, support));
+        Say(pose.name + " on " + source.name + (support ? " (support hand)" : ""));
+    }
+
+    private IEnumerator EquipPoseItemRoutine(XRGrabInteractable grab, Hand hand, bool support)
+    {
+        yield return null;
+
+        if (grab == null)
+            yield break;
+
+        if (!support)
+        {
+            EquipToHand(grab, hand);
+            yield break;
+        }
+
+        EquipToHand(grab, hand == Hand.Left ? Hand.Right : Hand.Left);
+        yield return null;
+
+        XRBaseInputInteractor it = GetInteractor(hand);
+        if (grab == null || it == null)
+            yield break;
+
+        Release(hand);
+        it.StartManualInteraction((IXRSelectInteractable)grab);
+    }
+
+    /// <summary>Prefab trong Assets/Prefabs (chỉ Editor), không có thì vật trong scene, đang dùng dáng này.</summary>
+    private static GameObject FindPoseItem(HandPose pose, out HandSide side, out bool support)
+    {
+#if UNITY_EDITOR
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs" }))
+        {
+            GameObject prefab = LoadPrefab(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            if (prefab == null)
+                continue;
+
+            foreach (HandPoseProvider provider in prefab.GetComponentsInChildren<HandPoseProvider>(true))
+                if (UsesPose(provider, pose, out side, out support))
+                    return prefab;
+        }
+#endif
+
+        foreach (HandPoseProvider provider in FindObjectsByType<HandPoseProvider>(FindObjectsSortMode.None))
+            if (UsesPose(provider, pose, out side, out support))
+                return provider.gameObject;
+
+        side = pose.Handedness;
+        support = false;
+        return null;
+    }
+
+    private static bool UsesPose(HandPoseProvider provider, HandPose pose, out HandSide side, out bool support)
+    {
+        // Xét ô cầm chính trước: ô tay đỡ để trống thì GetPose trả lại dáng cầm chính.
+        foreach (bool asSupport in new[] { false, true })
+        {
+            foreach (HandSide s in new[] { HandSide.Left, HandSide.Right })
+            {
+                if (provider.GetPose(s, asSupport) != pose)
+                    continue;
+
+                side = s;
+                support = asSupport;
+                return true;
+            }
+        }
+
+        side = pose.Handedness;
+        support = false;
+        return false;
     }
 
     // ---------- HUD ----------
@@ -1323,7 +1597,7 @@ public class SimulatorTestHelper : MonoBehaviour
         return cam != null ? cam.transform.position : transform.position;
     }
 
-    private static string HandName(Hand hand) => hand == Hand.Left ? "TRÁI" : "PHẢI";
+    private static string HandName(Hand hand) => hand == Hand.Left ? "LEFT" : "RIGHT";
 
     private void Say(string text)
     {
@@ -1351,52 +1625,60 @@ public class SimulatorTestHelper : MonoBehaviour
         }
 
         var sb = new StringBuilder();
-        sb.Append("<b>SIM TEST</b>   tay: <b>").Append(HandName(chosenHand)).Append("</b> (").Append(toggleHandKey).Append(")\n");
+        sb.Append("<b>SIM TEST</b>   hand: <b>").Append(HandName(chosenHand)).Append("</b> (").Append(toggleHandKey).Append(")\n");
 
         XRGrabInteractable held = GetHeld(chosenHand);
-        sb.Append("Đang cầm: ").Append(held != null ? held.name : "-").Append('\n');
+        sb.Append("Holding: ").Append(held != null ? held.name : "-").Append('\n');
 
         GunAmmoManager ammo = held != null ? held.GetComponent<GunAmmoManager>() : null;
         if (ammo != null)
-            sb.Append("Đạn: ").Append(ammo.CurrentAmmo).Append('/').Append(ammo.Capacity)
-              .Append(ammo.IsChambered ? " +1" : "").Append("   buồng: ").Append(ammo.ChamberStatus).Append('\n');
+            sb.Append("Ammo: ").Append(ammo.CurrentAmmo).Append('/').Append(ammo.Capacity)
+              .Append(ammo.IsChambered ? " +1" : "").Append("   chamber: ").Append(ammo.ChamberStatus).Append('\n');
 
         VRGrenade grenade = held != null ? held.GetComponent<VRGrenade>() : null;
         if (grenade != null)
-            sb.Append("Chốt: ").Append(grenade.PinPulled ? "<color=#ff6060>ĐÃ RÚT</color>" : "còn").Append('\n');
+            sb.Append("Pin: ").Append(grenade.PinPulled ? "<color=#ff6060>PULLED</color>" : "in").Append('\n');
 
         if (throwChargeStart >= 0f)
         {
             int bars = Mathf.RoundToInt(Mathf.Clamp01(ThrowCharge()) * 20f);
-            sb.Append("Lực ném: [").Append(new string('|', bars)).Append(new string('.', 20 - bars)).Append("]\n");
+            sb.Append("Throw power: [").Append(new string('|', bars)).Append(new string('.', 20 - bars)).Append("]\n");
         }
 
         Component person = FindLookedAtPerson();
         if (person != null)
         {
             bool surrendered = person is NPC n ? n.IsSurrendered : ((Hostage)person).IsSurrendered;
-            sb.Append("Đang nhìn: ").Append(person.name).Append(surrendered ? " (đã đầu hàng)" : " (chưa đầu hàng)");
+            sb.Append("Looking at: ").Append(person.name).Append(surrendered ? " (surrendered)" : " (not surrendered)");
             if (person.TryGetComponent(out NPCMorale morale))
                 sb.Append("   morale ").Append(morale.Morale.ToString("0.00"));
             sb.Append('\n');
         }
 
-        sb.Append("Nguồn đồ: ").Append(preferSceneItems ? "scene trước" : "spawn mới").Append(" (").Append(sourceModeKey).Append(")")
-          .Append("   Đạn vô hạn: ").Append(infiniteAmmo ? "BẬT" : "tắt").Append(" (").Append(infiniteAmmoKey).Append(")\n");
+        HandPose previewing = PreviewPose;
+        if (previewing != null)
+            sb.Append("Pose ").Append(poseIndex + 1).Append('/').Append(handPoses.Count).Append(": <b>")
+              .Append(previewing.name).Append("</b>").Append(poseTrigger ? " (trigger pulled)" : "").Append('\n');
+
+        sb.Append("Item source: ").Append(preferSceneItems ? "scene first" : "spawn new").Append(" (").Append(sourceModeKey).Append(")")
+          .Append("   Infinite ammo: ").Append(infiniteAmmo ? "ON" : "off").Append(" (").Append(infiniteAmmoKey).Append(")\n");
 
         sb.Append("<color=#a0d0ff>");
         foreach (ItemBinding b in items)
             sb.Append(b.key).Append(' ').Append(b.kind).Append("  ");
         sb.Append('\n')
-          .Append(grabLookKey).Append(" cầm vật đang nhìn  ").Append(dropKey).Append(" thả\n")
-          .Append(throwKey).Append(" ném (giữ = xa hơn)  ").Append(pullPinKey).Append(" rút chốt\n")
-          .Append(reloadKey).Append(" nạp đạn  ").Append(cycleKey).Append(" lên nòng / pump\n")
-          .Append("Chuột trái: giữ = phá khóa, bấm = dán bom / kích nổ / còng\n")
-          .Append(doorKey).Append(" mở / đóng cửa  ").Append(doorLockKey).Append(" mở khóa / khóa cửa\n")
-          .Append(shoutKey).Append(" hô hàng  ").Append(forceSurrenderKey).Append(" ép đầu hàng  ")
-          .Append(cuffTargetKey).Append(" còng người đang nhìn\n")
-          .Append(squadMenuKey).Append(" menu đồng đội (mũi tên chọn, bấm lại để ra lệnh)\n")
-          .Append(cuffKey).Append(" (giữ) nút còng  ").Append(hudKey).Append(" ẩn HUD</color>");
+          .Append(grabLookKey).Append(" grab looked-at item  ").Append(dropKey).Append(" drop\n")
+          .Append(throwKey).Append(" throw (hold = farther)  ").Append(pullPinKey).Append(" pull pin\n")
+          .Append(reloadKey).Append(" reload  ").Append(cycleKey).Append(" chamber / pump\n")
+          .Append("Left mouse: hold = pick lock, click = place charge / detonate / cuff\n")
+          .Append(doorKey).Append(" open / close door  ").Append(doorLockKey).Append(" unlock / lock door\n")
+          .Append(shoutKey).Append(" shout  ").Append(forceSurrenderKey).Append(" force surrender  ")
+          .Append(cuffTargetKey).Append(" cuff looked-at person\n")
+          .Append(squadMenuKey).Append(" squad menu (arrows to choose, press again to order)\n")
+          .Append(previousPoseKey).Append(" / ").Append(nextPoseKey).Append(" change hand pose  ")
+          .Append(poseTriggerKey).Append(" trigger  ").Append(poseItemKey).Append(" hold its item  ")
+          .Append(clearPoseKey).Append(" clear\n")
+          .Append(cuffKey).Append(" (hold) cuff button  ").Append(hudKey).Append(" hide HUD</color>");
 
         if (message != null && Time.unscaledTime < messageUntil)
             sb.Append("\n<color=#ffe080>").Append(message).Append("</color>");

@@ -348,38 +348,38 @@ namespace VRSwat.Player
         }
 
         /// <summary>Thôi giả lập, quay về đọc máu thật của PlayerHealth.</summary>
-        [ContextMenu("Test: tắt giả lập (theo máu thật)")]
+        [ContextMenu("Test: Disable Simulation (use real health)")]
         public void ClearDebugOverride()
         {
             debugOverride = false;
             if (health != null) fraction = health.IsDead ? 0f : health.HealthFraction;
         }
 
-        [ContextMenu("Test: máu 100%")]
+        [ContextMenu("Test: Health 100%")]
         private void DebugFraction100() => DebugSetFraction(1f);
 
-        [ContextMenu("Test: máu 90%")]
+        [ContextMenu("Test: Health 90%")]
         private void DebugFraction90() => DebugSetFraction(0.9f);
 
-        [ContextMenu("Test: máu 80%")]
+        [ContextMenu("Test: Health 80%")]
         private void DebugFraction80() => DebugSetFraction(0.8f);
 
-        [ContextMenu("Test: máu 70%")]
+        [ContextMenu("Test: Health 70%")]
         private void DebugFraction70() => DebugSetFraction(0.7f);
 
-        [ContextMenu("Test: máu 50%")]
+        [ContextMenu("Test: Health 50%")]
         private void DebugFraction50() => DebugSetFraction(0.5f);
 
-        [ContextMenu("Test: máu 30%")]
+        [ContextMenu("Test: Health 30%")]
         private void DebugFraction30() => DebugSetFraction(0.3f);
 
-        [ContextMenu("Test: máu 15%")]
+        [ContextMenu("Test: Health 15%")]
         private void DebugFraction15() => DebugSetFraction(0.15f);
 
-        [ContextMenu("Test: máu 0%")]
+        [ContextMenu("Test: Health 0%")]
         private void DebugFraction0() => DebugSetFraction(0f);
 
-        [ContextMenu("Test: đậm lên một nhịp (trúng đạn)")]
+        [ContextMenu("Test: Pulse (took a hit)")]
         private void DebugFlash() => Flash(hitFlashStrength);
 
         private void OnValidate()

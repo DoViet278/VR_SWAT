@@ -55,7 +55,7 @@ public class PlayerShout : MonoBehaviour
         if (_audio != null && _clips != null && _clips.Length > 0)
             _audio.PlayOneShot(_clips[Random.Range(0, _clips.Length)]);
 
-        TutorialSignals.Raise(Sig.PlayerShout, this, mouth.position);
+        ObserverManager.InvokeEvent(CONST.PLAYER_SHOUT, mouth.position);
         Shouted?.Invoke(mouth.position, _radius, _throughWallsRadius);
         NPCHearing.Report(mouth.position, _radius, NoiseType.Shout, transform.root.gameObject);
         return Compliance.Order(mouth.position, _radius, _throughWallsRadius,

@@ -213,7 +213,7 @@ public static class SquadCommandMenuSetup
         text.fontStyle = FontStyles.Bold;
         text.characterSpacing = 9f;
         text.alignment = TextAlignmentOptions.Left;
-        text.text = "LỆNH ĐỘI";
+        text.text = "SQUAD ORDERS";
 
         Height(go, TitleHeight);
         return text;
@@ -286,7 +286,7 @@ public static class SquadCommandMenuSetup
         label.fontStyle = FontStyles.Bold;
         label.characterSpacing = 4f;
         label.alignment = TextAlignmentOptions.Left;
-        label.text = "LỆNH";
+        label.text = "ORDER";
 
         var row = go.AddComponent<SquadCommandMenuRow>();
         var so = new SerializedObject(row);

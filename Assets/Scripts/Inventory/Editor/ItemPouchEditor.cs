@@ -292,14 +292,14 @@ public class ItemPouchEditor : Editor
             return;
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("Ô nào nhận loại gì", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Slot item types", EditorStyles.boldLabel);
         DrawSlotSummary(pouch);
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("Chỉnh ô ngay trên Scene view", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField("Edit slots in Scene view", EditorStyles.boldLabel);
 
         EditorGUILayout.HelpBox(
-            "1. Bấm \"Dựng anchor từ layout hiện tại\": mỗi ô thành một GameObject con, Layout chuyển sang Anchors.\n" +
+            "1. Bấm \"Build anchors from current layout\": mỗi ô thành một GameObject con, Layout chuyển sang Anchors.\n" +
             "2. Chọn từng anchor rồi kéo/xoay bằng gizmo thường. Preview chạy theo ngay.\n" +
             "3. Lưu prefab. Vào Play thì đồ nằm đúng chỗ preview đứng.",
             MessageType.None);
@@ -307,21 +307,21 @@ public class ItemPouchEditor : Editor
         bool usingAnchors = layoutProp.enumValueIndex == (int)ItemPouch.SlotLayout.Anchors;
         int validAnchors = CountValidAnchors();
 
-        EditorGUILayout.LabelField("Số ô thực tế", usingAnchors
-            ? $"{pouch.ResolvedSlotCount}  (Anchors: {validAnchors}/{slotAnchorsProp.arraySize} anchor có gán)"
+        EditorGUILayout.LabelField("Actual slot count", usingAnchors
+            ? $"{pouch.ResolvedSlotCount}  (Anchors: {validAnchors}/{slotAnchorsProp.arraySize} anchors assigned)"
             : $"{pouch.ResolvedSlotCount}  ({(ItemPouch.SlotLayout)layoutProp.enumValueIndex})");
 
-        if (GUILayout.Button("Dựng anchor từ layout hiện tại"))
+        if (GUILayout.Button("Build anchors from current layout"))
             BuildAnchors(pouch);
 
-        bool show = EditorGUILayout.Toggle("Hiện preview vật phẩm", ItemPouchPreview.Enabled);
+        bool show = EditorGUILayout.Toggle("Show item preview", ItemPouchPreview.Enabled);
 
         if (show != ItemPouchPreview.Enabled)
             ItemPouchPreview.Enabled = show;
 
         using (new EditorGUI.DisabledScope(!usingAnchors))
         {
-            if (GUILayout.Button("Bỏ dùng anchor (giữ lại các GameObject)"))
+            if (GUILayout.Button("Stop using anchors (keep GameObjects)"))
             {
                 layoutProp.enumValueIndex = (int)ItemPouch.SlotLayout.Arc;
                 slotAnchorsProp.ClearArray();
@@ -334,7 +334,7 @@ public class ItemPouchEditor : Editor
         {
             EditorGUILayout.HelpBox(
                 $"Có {slotAnchorsProp.arraySize - validAnchors} anchor để trống: những ô đó rơi về vị trí tự tính, " +
-                "không theo anchor. Bấm \"Dựng anchor từ layout hiện tại\" để tạo và gán cho đủ.",
+                "không theo anchor. Bấm \"Build anchors from current layout\" để tạo và gán cho đủ.",
                 MessageType.Warning);
         }
     }
@@ -375,10 +375,10 @@ public class ItemPouchEditor : Editor
         for (int i = 0; i < count; i++)
         {
             PouchItemKind allowed = pouch.GetAllowedKinds(i);
-            string kinds = allowed == PouchItemKind.None ? "(luật chung)" : allowed.ToString();
-            string item = string.IsNullOrEmpty(occupant[i]) ? "trống" : occupant[i];
+            string kinds = allowed == PouchItemKind.None ? "(default rule)" : allowed.ToString();
+            string item = string.IsNullOrEmpty(occupant[i]) ? "empty" : occupant[i];
 
-            EditorGUILayout.LabelField($"Ô {i}", $"{kinds}   →   {item}");
+            EditorGUILayout.LabelField($"Slot {i}", $"{kinds}   →   {item}");
         }
 
         if (rejected.Count > 0)

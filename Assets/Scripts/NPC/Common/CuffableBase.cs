@@ -721,7 +721,7 @@ public abstract class CuffableBase : MonoBehaviour
     }
 
     /// <summary>Gắn thử model còng ngay lúc đang Play, không cần còng lại từ đầu.</summary>
-    [ContextMenu("Test: Gắn model còng ngay")]
+    [ContextMenu("Test: Attach Cuff Model Now")]
     private void TestAttachCuffs() => AttachCuffs(_cuffsPrefab);
 
     private void CancelCuffing()

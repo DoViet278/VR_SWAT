@@ -181,7 +181,7 @@ public static class WristAmmoPanelSetup
         Image chamberDot = AddImage(chamberGroup, "ChamberDot", knob, CyanColor);
         AddLayoutSize(chamberDot.gameObject, 9f, 9f);
 
-        TMP_Text chamberLabel = AddText(chamberGroup, "ChamberLabel", "ĐÃ LÊN ĐẠN", 12f,
+        TMP_Text chamberLabel = AddText(chamberGroup, "ChamberLabel", "CHAMBERED", 12f,
             TextAlignmentOptions.MidlineRight, CyanColor);
         chamberLabel.characterSpacing = 4f;
 
@@ -227,7 +227,7 @@ public static class WristAmmoPanelSetup
         footer.pivot = new Vector2(0.5f, 0f);
         footer.anchoredPosition = new Vector2(0f, 14f);
 
-        TMP_Text spareLabel = AddText(footer, "SpareLabel", "BĂNG DỰ TRỮ", 12f,
+        TMP_Text spareLabel = AddText(footer, "SpareLabel", "SPARE MAGS", 12f,
             TextAlignmentOptions.MidlineLeft, DimColor);
         var spareLabelRect = (RectTransform)spareLabel.transform;
         spareLabelRect.anchorMin = Vector2.zero;

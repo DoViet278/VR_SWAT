@@ -18,7 +18,7 @@ public static class HandPoseSetup
 {
     // ------------------------------------------------- gắn component lên tay
 
-    [MenuItem("Tools/VR SWAT/Setup Hand Pose (gắn component lên hai bàn tay)")]
+    [MenuItem("Tools/VR SWAT/Setup Hand Pose (add components to both hands)")]
     private static void SetupHands()
     {
         if (BlockedByPlayMode("Setup Hand Pose"))
@@ -247,7 +247,7 @@ public static class HandPoseSetup
 
     // --------------------------------------- đổi sang HandPosedGrabInteractable
 
-    [MenuItem("Tools/VR SWAT/Đổi sang Hand Posed Grab Interactable (vật đang chọn)")]
+    [MenuItem("Tools/VR SWAT/Convert to Hand Posed Grab Interactable (selected object)")]
     private static void ConvertSelected()
     {
         if (BlockedByPlayMode("Đổi interactable"))

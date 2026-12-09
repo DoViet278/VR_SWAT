@@ -164,7 +164,7 @@ namespace VRSwat.Squad
 
         [Header("Chữ trên panel")]
         [Tooltip("Chữ của dòng thoát, luôn nằm trên cùng giống SWAT 4.")]
-        [SerializeField] private string exitLabel = "THOÁT MENU";
+        [SerializeField] private string exitLabel = "EXIT MENU";
 
         [SerializeField] private string followMeLabel = "FOLLOW ME";
         [SerializeField] private string moveForwardLabel = "MOVE FORWARD";
@@ -351,7 +351,7 @@ namespace VRSwat.Squad
             HandItemSpawner.SendHaptic(hand, tickHaptic, tickHapticDuration);
 
             // Tutorial phòng 8 chờ tín hiệu này để bảo người chơi chọn Fall in.
-            TutorialSignals.Raise(Sig.MenuOpened, this);
+            ObserverManager.InvokeEvent(CONST.MENU_OPENED);
         }
 
         // ===== đang mở panel =====
@@ -536,14 +536,14 @@ namespace VRSwat.Squad
         private static string Heading(DoorController door)
         {
             if (door == null)
-                return "LỆNH ĐỘI";
+                return "SQUAD ORDERS";
 
             switch (door.State)
             {
-                case DoorState.Locked: return $"{door.name} — CỬA KHÓA";
-                case DoorState.Open: return $"{door.name} — ĐANG MỞ";
-                case DoorState.Breached: return $"{door.name} — ĐÃ PHÁ";
-                default: return $"{door.name} — CỬA ĐÓNG";
+                case DoorState.Locked: return $"{door.name} — LOCKED";
+                case DoorState.Open: return $"{door.name} — OPEN";
+                case DoorState.Breached: return $"{door.name} — BREACHED";
+                default: return $"{door.name} — CLOSED";
             }
         }
 

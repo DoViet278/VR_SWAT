@@ -16,7 +16,7 @@ public class Room09_TeamClear : TutorialRoomBase
     {
         Debug.Log("[Room9] Script() bắt đầu chạy", this);
         Say(TutorialLine.R9_BANG_CLEAR);
-        yield return WaitSignal(Sig.SquadRoomClear, source: doorA.gameObject);
+        yield return WaitSignal<GameObject>(SQUAD_ROOM_CLEAR, door => IsFrom(door, doorA.gameObject));
         Debug.Log("[Room9] Xong bước chờ SquadRoomClear", this);
         // Coroutine riêng để không giữ chân Script(): phòng vẫn hoàn thành và mở cửa ngay
         StartCoroutine(EnableFarCastingInNextRoom());
@@ -31,11 +31,6 @@ public class Room09_TeamClear : TutorialRoomBase
         var interactors = origin.GetComponentsInChildren<NearFarInteractor>(true);   // cả 2 tay, kể cả đang tắt
         foreach (var interactor in interactors) interactor.enableFarCasting = true;
         Debug.Log($"[Room9] Đã bật Far Casting cho {interactors.Length} NearFarInteractor", this);
-    }
-
-    protected override void OnReset()
-    {
-        if (doorA) doorA.ResetDoor();
     }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

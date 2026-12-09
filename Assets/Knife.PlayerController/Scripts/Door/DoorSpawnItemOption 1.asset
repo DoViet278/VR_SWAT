@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b526f86eda6e7d84493522361d3166e2, type: 3}
   m_Name: DoorSpawnItemOption 1
   m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Doors.DoorSpawnItemOption
-  label: "S\u1EED d\u1EE5ng bom"
+  label: Use Breach Charge
   icon: {fileID: 0}
   tint: {r: 0.95, g: 0.78, b: 0.17, a: 1}
   usableStates: -1

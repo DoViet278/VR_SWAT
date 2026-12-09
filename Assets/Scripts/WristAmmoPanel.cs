@@ -73,10 +73,10 @@ public class WristAmmoPanel : MonoBehaviour
 
     [Header("Chữ hiện trên panel")]
     [SerializeField] private string noMagazineText = "--";
-    [SerializeField] private string chamberedText = "ĐÃ LÊN ĐẠN";
-    [SerializeField] private string chamberEmptyText = "BUỒNG RỖNG";
-    [SerializeField] private string spentCaseText = "CÒN VỎ ĐẠN";
-    [SerializeField] private string noGunText = "CHƯA CẦM SÚNG";
+    [SerializeField] private string chamberedText = "CHAMBERED";
+    [SerializeField] private string chamberEmptyText = "CHAMBER EMPTY";
+    [SerializeField] private string spentCaseText = "SPENT CASING";
+    [SerializeField] private string noGunText = "NO WEAPON";
 
     [Header("Lúc nào thì hiện")]
     [Tooltip("Bật: chỉ hiện panel khi trên tay đang có súng, buông súng ra là tắt. Tắt: panel vẫn " +

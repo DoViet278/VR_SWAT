@@ -80,62 +80,6 @@ namespace VRSwat.Tutorial
         }
         
         public void RestartTutorial() => Load(SceneManager.GetActiveScene().name);   // về phòng 1
-        public void ReplayCurrentRoom() => ReplayRoom(index);
-
-        public void ReplayBoard(TutorialBoard board)
-        {
-            if (rooms != null && board != null)
-            {
-                for (int i = 0; i < rooms.Length; i++)
-                {
-                    if (rooms[i] && rooms[i].board == board)
-                    {
-                        ReplayRoom(i);
-                        return;
-                    }
-                }
-            }
-            ReplayRoom(index);
-        }
-
-        public void ReplayRoom(TutorialRoomBase room)
-        {
-            if (rooms == null || room == null) return;
-            int i = System.Array.IndexOf(rooms, room);
-            if (i >= 0) ReplayRoom(i);
-        }
-
-        void ReplayRoom(int targetIndex)
-        {
-            if (rooms == null || targetIndex < 0 || targetIndex >= rooms.Length || !rooms[targetIndex]) return;
-
-            if (waitEntryRoutine != null)
-            {
-                StopCoroutine(waitEntryRoutine);
-                waitEntryRoutine = null;
-            }
-
-            if (index >= 0 && index < rooms.Length)
-            {
-                int from = Mathf.Min(index, targetIndex);
-                int to = Mathf.Max(index, targetIndex);
-                for (int i = to; i >= from; i--)
-                {
-                    if (!rooms[i]) continue;
-                    rooms[i].Completed -= OnRoomCompleted;
-                    rooms[i].ResetRoom();
-                }
-            }
-            else
-            {
-                rooms[targetIndex].Completed -= OnRoomCompleted;
-                rooms[targetIndex].ResetRoom();
-            }
-
-            if (Narrator.Instance) Narrator.Instance.Stop();
-            Teleport(rooms[targetIndex].spawnPoint);
-            EnterRoom(targetIndex);
-        }
 
         void Load(string scene)
         {
@@ -144,7 +88,7 @@ namespace VRSwat.Tutorial
             SceneManager.LoadSceneAsync(scene);
         }
 
-        // Chỉ dùng khi test với startRoom > 0 hoặc replay phòng
+        // Chỉ dùng khi test với startRoom > 0
         void Teleport(Transform target)
         {
             if (!target || !xrOrigin) return;

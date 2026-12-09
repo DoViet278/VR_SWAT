@@ -617,7 +617,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9b86d4244486ea441930a440bd78bd3d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room06_Breach
-  title: "Ph\xF2ng 6: Ph\xE1 kh\xF3a b\u1EB1ng C4"
+  title: 'Room 6: Breach with C4'
   spawnPoint: {fileID: 1742149234}
   entryArea: {fileID: 969319792}
   board: {fileID: 1818653232}
@@ -745,7 +745,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e722df08a9e4f340af160219f2c3f23, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room05_Breach1
-  title: "Ph\xF2ng 5: Ph\xE1 kh\xF3a b\u1EB1ng lockpick"
+  title: 'Room 5: Breach with Lockpick'
   spawnPoint: {fileID: 1531120150}
   entryArea: {fileID: 669295505}
   board: {fileID: 1587183478}
@@ -1183,7 +1183,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 635d0e3eeee611e4db2dfacea085e690, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room02_StaticRange
-  title: "Ph\xF2ng 2: B\u1EAFn m\u1EE5c ti\xEAu t\u0129nh"
+  title: 'Room 2: Static Targets'
   spawnPoint: {fileID: 122573813}
   entryArea: {fileID: 122573812}
   board: {fileID: 736055568}
@@ -5987,7 +5987,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u1EC6NH"
+  m_text: ORDER
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -10669,7 +10669,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c94132f12d32fe749b1f7f2a06700c00, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room04_Grenades
-  title: "Ph\xF2ng 4: N\xE9m l\u1EF1u \u0111\u1EA1n "
+  title: 'Room 4: Grenades'
   spawnPoint: {fileID: 1535951952}
   entryArea: {fileID: 1889861720}
   board: {fileID: 664629738}
@@ -12476,7 +12476,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2f03f68f0181e54ab458e3d4fb5ea00, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room07_Surrender
-  title: "Ph\xF2ng 7: T\u01B0\u01A1ng t\xE1c v\u1EDBi \u0111\u1ED1i t\u01B0\u1EE3ng"
+  title: 'Room 7: Suspect Interaction'
   spawnPoint: {fileID: 951000189}
   entryArea: {fileID: 622489122}
   board: {fileID: 1061654937}
@@ -13425,7 +13425,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "C\u1EECA \u0110\xD3NG"
+  m_text: DOOR CLOSED
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -15167,7 +15167,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a92c7b219bdbda84eb1a2ab648aacd46, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room09_TeamClear
-  title: "Ph\xF2ng 9: Di chuy\u1EC3n"
+  title: 'Room 9: Movement'
   spawnPoint: {fileID: 951000189}
   entryArea: {fileID: 196806724}
   board: {fileID: 147144966}
@@ -17034,7 +17034,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a9335d69fb8eb2740970a47d9d3dc615, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room03_PopUp
-  title: "Ph\xF2ng 3: B\u1EAFn m\u1EE5c ti\xEAu nhanh"
+  title: 'Room 3: Pop-up Targets'
   spawnPoint: {fileID: 1158721944}
   entryArea: {fileID: 1158721943}
   board: {fileID: 1180232295}
@@ -17085,8 +17085,6 @@ MonoBehaviour:
   startDelay: 1
   minInterval: 1
   maxInterval: 2.5
-  maxUpAtOnce: 5
-  upTimeOverride: 0
   avoidRepeat: 1
 --- !u!4 &1158721948
 Transform:
@@ -22034,7 +22032,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3eaa4f644210cac4ca7e8603502e51f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room08_Teammates
-  title: "Ph\xF2ng 8 "
+  title: Room 8
   spawnPoint: {fileID: 1044675989}
   entryArea: {fileID: 840204058}
   board: {fileID: 897609792}
@@ -23814,7 +23812,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "H\xC0NH \u0110\u1ED8NG"
+  m_text: ACTION
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -24961,7 +24959,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u1EC6NH \u0110\u1ED8I"
+  m_text: SQUAD ORDERS
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -27411,7 +27409,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 115ab70f574cb444897c380885962562, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Room01_Start
-  title: "Ph\xF2ng 1: Di chuy\u1EC3n"
+  title: 'Room 1: Movement'
   spawnPoint: {fileID: 1607726794}
   entryArea: {fileID: 250512267}
   board: {fileID: 1902895321}

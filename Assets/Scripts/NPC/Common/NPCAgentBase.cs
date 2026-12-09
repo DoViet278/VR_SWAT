@@ -5,7 +5,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
-using VRSwat.Tutorial;
 
 /// <summary>
 /// Lớp cơ sở MỎNG cho mọi NPC có máu (NPC = nghi phạm / đồng đội, Hostage = con tin): chỉ chứa phần mọi NPC đều có.
@@ -364,7 +363,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
 
         Say(NPCVoiceLine.Comply);
         OnSurrendered?.Invoke();
-        TutorialSignals.Raise(Sig.NpcSurrendered, this);
+        ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
         AfterSurrender();
         return true;
     }
@@ -377,7 +376,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         if (_animator != null) _animator.SetTrigger(RestrainHash);
         AfterRestrain();
         OnRestrained?.Invoke();
-        TutorialSignals.Raise(Sig.NpcRestrained, this);
+        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
         AfterRestrained();
         return true;
     }

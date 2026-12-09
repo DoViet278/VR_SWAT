@@ -3,7 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Dựng nhanh cửa bản lề / cửa lùa / ngăn kéo từ một object mesh có sẵn trong scene.
+/// Dựng nhanh cửa bản lề từ một object mesh có sẵn trong scene.
 ///
 /// Dựng tay thì phải tự tính anchor và axis của HingeJoint trong local space của cửa, tự thêm
 /// tay nắm, tự nhớ siết lại Rigidbody cho khỏi rung - rất dễ sai. Tool này làm hết:
@@ -13,12 +13,6 @@ using UnityEngine;
 /// </summary>
 public class EnvironmentSetup : EditorWindow
 {
-    private enum PartKind
-    {
-        HingedDoor,
-        SlidingPart
-    }
-
     private enum HingeSide
     {
         Left,
@@ -27,24 +21,9 @@ public class EnvironmentSetup : EditorWindow
         Top
     }
 
-    private enum SlideAxis
-    {
-        PlusX,
-        MinusX,
-        PlusY,
-        MinusY,
-        PlusZ,
-        MinusZ
-    }
-
-    private PartKind kind = PartKind.HingedDoor;
-
     private HingeSide hingeSide = HingeSide.Left;
     private float openAngle = 95f;
     private bool swingBothWays;
-
-    private SlideAxis slideAxis = SlideAxis.PlusX;
-    private float travel = 0.9f;
 
     private float mass = 25f;
     private bool addHandle = true;
@@ -68,36 +47,23 @@ public class EnvironmentSetup : EditorWindow
             "Object phải đang ở TRẠNG THÁI ĐÓNG: mốc 0 của joint là pose hiện tại.",
             MessageType.Info);
 
-        kind = (PartKind)EditorGUILayout.EnumPopup("Loại", kind);
+        hingeSide = (HingeSide)EditorGUILayout.EnumPopup(
+            new GUIContent("Hinge side", "In the door object's local space."), hingeSide);
+        openAngle = EditorGUILayout.FloatField(
+            new GUIContent("Open angle (deg)", "The sign sets the swing direction. Flip it if the door opens the wrong way."), openAngle);
+        swingBothWays = EditorGUILayout.Toggle("Swing both ways", swingBothWays);
 
         EditorGUILayout.Space();
-
-        if (kind == PartKind.HingedDoor)
-        {
-            hingeSide = (HingeSide)EditorGUILayout.EnumPopup(
-                new GUIContent("Cạnh bản lề", "Tính theo local space của object cửa."), hingeSide);
-            openAngle = EditorGUILayout.FloatField(
-                new GUIContent("Góc mở (độ)", "Dấu quyết định chiều mở. Đảo dấu nếu cửa mở sai hướng."), openAngle);
-            swingBothWays = EditorGUILayout.Toggle("Mở được hai chiều", swingBothWays);
-        }
-        else
-        {
-            slideAxis = (SlideAxis)EditorGUILayout.EnumPopup(
-                new GUIContent("Trục trượt", "Local space. Chiều dương là chiều mở ra."), slideAxis);
-            travel = EditorGUILayout.FloatField("Quãng mở (m)", travel);
-        }
+        mass = EditorGUILayout.FloatField(new GUIContent("Mass (kg)", "Wooden door ~25, steel door ~60."), mass);
 
         EditorGUILayout.Space();
-        mass = EditorGUILayout.FloatField(new GUIContent("Khối lượng (kg)", "Cửa gỗ ~25, cửa sắt ~60, ngăn kéo ~4."), mass);
-
-        EditorGUILayout.Space();
-        addHandle = EditorGUILayout.Toggle("Thêm tay nắm", addHandle);
+        addHandle = EditorGUILayout.Toggle("Add handle", addHandle);
 
         using (new EditorGUI.DisabledScope(!addHandle))
         {
             EditorGUI.indentLevel++;
-            handleInset = EditorGUILayout.FloatField("Cách cạnh xa (m)", handleInset);
-            handleColliderSize = EditorGUILayout.FloatField("Cỡ vùng nắm (m)", handleColliderSize);
+            handleInset = EditorGUILayout.FloatField("Inset from far edge (m)", handleInset);
+            handleColliderSize = EditorGUILayout.FloatField("Grab zone size (m)", handleColliderSize);
             EditorGUI.indentLevel--;
         }
 
@@ -107,12 +73,12 @@ public class EnvironmentSetup : EditorWindow
 
         using (new EditorGUI.DisabledScope(targets.Length == 0))
         {
-            if (GUILayout.Button(targets.Length <= 1 ? "Dựng" : $"Dựng {targets.Length} object", GUILayout.Height(30f)))
+            if (GUILayout.Button(targets.Length <= 1 ? "Build" : $"Build {targets.Length} objects", GUILayout.Height(30f)))
                 BuildAll(targets);
         }
 
         if (targets.Length == 0)
-            EditorGUILayout.HelpBox("Chưa chọn object nào.", MessageType.Warning);
+            EditorGUILayout.HelpBox("No object selected.", MessageType.Warning);
 
         EditorGUILayout.Space();
         EditorGUILayout.HelpBox(
@@ -134,16 +100,11 @@ public class EnvironmentSetup : EditorWindow
 
             Undo.SetCurrentGroupName("Environment Setup");
 
-            if (kind == PartKind.HingedDoor)
-                BuildHingedDoor(target);
-            else
-                BuildSlidingPart(target);
+            BuildHingedDoor(target);
         }
 
         EditorSceneManager.MarkAllScenesDirty();
     }
-
-    // ------------------------------------------------------------------ Cửa bản lề
 
     private void BuildHingedDoor(GameObject target)
     {
@@ -238,60 +199,6 @@ public class EnvironmentSetup : EditorWindow
         }
     }
 
-    // ------------------------------------------------------------------ Cửa lùa / ngăn kéo
-
-    private void BuildSlidingPart(GameObject target)
-    {
-        Bounds bounds = GetLocalBounds(target);
-
-        EnsureCollider(target, bounds);
-        Rigidbody body = EnsureStableRigidbody(target);
-
-        ConfigurableJoint joint = target.GetComponent<ConfigurableJoint>();
-
-        if (joint == null)
-            joint = Undo.AddComponent<ConfigurableJoint>(target);
-
-        Undo.RecordObject(joint, "Setup Slide Joint");
-        joint.anchor = bounds.center;
-        joint.connectedBody = null;
-        joint.enablePreprocessing = false;
-
-        SlidingPart part = target.GetComponent<SlidingPart>();
-
-        if (part == null)
-            part = Undo.AddComponent<SlidingPart>(target);
-
-        Vector3 axis = GetSlideAxisVector();
-
-        // Tay nắm đặt ở đầu đi ra: với ngăn kéo là mặt trước, với cửa lùa là cạnh mép kéo.
-        Vector3 handleLocal = bounds.center + Vector3.Scale(axis, bounds.extents) * 0.85f;
-        Transform handle = addHandle ? CreateHandle(target, bounds, handleLocal) : null;
-
-        SerializedObject so = new SerializedObject(part);
-        SetVector(so, "slideAxis", axis);
-        SetFloat(so, "travel", travel);
-        so.ApplyModifiedProperties();
-
-        if (handle != null)
-            LinkHandle(handle, part, handle);
-
-        Debug.Log($"[Environment Setup] {target.name}: bộ phận trượt theo {slideAxis}, {travel} m, {body.mass} kg.", target);
-    }
-
-    private Vector3 GetSlideAxisVector()
-    {
-        switch (slideAxis)
-        {
-            case SlideAxis.MinusX: return Vector3.left;
-            case SlideAxis.PlusY: return Vector3.up;
-            case SlideAxis.MinusY: return Vector3.down;
-            case SlideAxis.PlusZ: return Vector3.forward;
-            case SlideAxis.MinusZ: return Vector3.back;
-            default: return Vector3.right;
-        }
-    }
-
     // ------------------------------------------------------------------ Phần dùng chung
 
     private static void EnsureCollider(GameObject target, Bounds bounds)
@@ -353,7 +260,7 @@ public class EnvironmentSetup : EditorWindow
         return handle.transform;
     }
 
-    private static void LinkHandle(Transform handleTransform, MovablePart part, Transform grabAnchor)
+    private static void LinkHandle(Transform handleTransform, HingedDoor part, Transform grabAnchor)
     {
         DoorHandle handle = handleTransform.GetComponent<DoorHandle>();
 

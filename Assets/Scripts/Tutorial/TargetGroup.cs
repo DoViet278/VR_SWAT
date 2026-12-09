@@ -7,7 +7,6 @@ namespace VRSwat.Tutorial
     public class TargetGroup : MonoBehaviour
     {
         public int Hits { get; private set; }
-        public int EnemyCount { get; private set; }
 
         ITutorialTarget[] targets;
 
