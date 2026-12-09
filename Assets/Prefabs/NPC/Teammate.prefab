@@ -1086,6 +1086,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02ef7b01154b0ff4a84469752c72b915, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC
+  _stats: {fileID: 11400000, guid: 937b65cf451ad054d81017b670b58257, type: 2}
   _maxHealth: 300
   _regenPerSecond: 0
   _regenDelay: 5
@@ -1397,6 +1398,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Teammate
   _slot: 0
   _callSign: Alpha
+  _stats: {fileID: 11400000, guid: c94f4b7222b0be6448d4b4160b23595a, type: 2}
   _maxHealth: 150
   _bodyArmor: 0.5
   _helmet: 0.35

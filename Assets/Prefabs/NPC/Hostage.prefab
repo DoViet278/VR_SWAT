@@ -2262,6 +2262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c005a076a54ba1d41962a9f0c4acc3eb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hostage
+  _stats: {fileID: 11400000, guid: 668281633744d3644aa093fa75c5a689, type: 2}
   _maxHealth: 50
   _target: {fileID: 0}
   _targetTag: Player

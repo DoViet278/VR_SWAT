@@ -1138,8 +1138,7 @@ public class SquadController : MonoBehaviour
     private static bool IsRestrained(GameObject target)
     {
         if (target == null) return false;
-        if (target.TryGetComponent(out NPC n)) return n.IsRestrained;
-        return target.TryGetComponent(out Hostage h) && h.IsRestrained;
+        return target.TryGetComponent(out NPCAgentBase a) && a.IsRestrained;
     }
 
     /// <summary>Di chuyển: người đầu (chỉ định / A) đi tới điểm, người sau đi theo lệch sau 1.2 m; tới nơi chĩa súng về phía trước.</summary>

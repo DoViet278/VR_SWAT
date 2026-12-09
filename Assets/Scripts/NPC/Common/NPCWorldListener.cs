@@ -5,7 +5,7 @@ using VRSwat.Doors;
 using static CONST;
 
 /// <summary>
-/// Đổi sự kiện của thế giới (script ngoài folder NPC, không sửa) thành tiếng động cho NPCHearing:
+/// Đổi sự kiện của thế giới thành tiếng động cho NPCHearing:
 /// - Người chơi bắn: event PLAYER_SHOOT_TARGET (Gun, vật trúng, RaycastHit) qua ObserverManager. Gun chỉ phát khi tia
 ///   đạn trúng vật, nên phát bắn trượt hoàn toàn không nghe được. Mỗi súng chỉ tính 1 lần mỗi frame (súng hoa cải).
 /// - Cửa: event DoorController.StateChanged (mở từ trạng thái đóng, bị phá). Quét lại DoorController.All mỗi 2 s

@@ -22,9 +22,9 @@ public static class DamagePlayModeTests
 
     private static IEnumerator<float> DamageTest()
     {
-        NPC enemy = T.FirstSuspect();
-        Hostage hostage = T.FirstHostage();
-        if (!T.Check(enemy != null && hostage != null, "scene có nghi phạm + con tin")) yield break;
+        NPC enemy = T.EnsureSuspect();
+        Hostage hostage = T.EnsureHostage();
+        if (!T.Check(enemy != null && hostage != null, "có nghi phạm + con tin (scene hoặc sinh tạm)")) yield break;
         SwatPlayerHealth player = SwatPlayerHealth.Instance;
         T.Check(player != null, $"SwatPlayerHealth tự gắn lên người chơi ({(player != null ? player.name : "-")})");
         T.MovePlayerAway(enemy.transform.position);
@@ -80,9 +80,13 @@ public static class DamagePlayModeTests
         T.Check(enemy.LastDamage.Zone == HitZone.Head, $"Player bắn đầu Enemy: {enemy.LastDamage}");
         T.Check(enemy.IsDead, "Enemy chết ngay khi hết máu (đang giao chiến)");
         T.Check(!(eg != null && eg.enabled), "Enemy chết: Behavior Graph dừng ngay");
-        T.Check(eh == null || !eh.HasWeapon, "Enemy chết: thả súng");
-        T.Check(ea == null || ea.layerCount < 2 || ea.GetLayerWeight(1) < 0.01f, "Enemy chết: tắt layer thân trên");
-        yield return 0.6f;
+        // Trúng đạn chết: phát anim trúng đạn (layer thân trên) trước, xong mới thả súng + anim chết (xem Death.HitFirst).
+        float wait = 0f;
+        for (; enemy.IsDying && wait < 3f; wait += 0.05f) yield return 0.05f;
+        T.Log($"   (thông tin) Enemy: anim trúng đạn trước khi chết {wait:0.00} s");
+        T.Check(eh == null || !eh.HasWeapon, "Enemy chết: thả súng (sau anim trúng đạn)");
+        T.Check(ea == null || ea.layerCount < 2 || ea.GetLayerWeight(1) < 0.01f, "Enemy chết: tắt layer thân trên (sau anim trúng đạn)");
+        yield return 0.3f;
         T.Check(InDeathState(ea), $"Enemy chết: đang chạy anim chết ({StateName(ea)}, hướng {enemy.LastHitSide})");
         T.Check(enemy.GetComponentsInChildren<Collider>().All(c => !c.enabled), "Enemy chết: tắt collider");
         Vector3 deadPos = enemy.transform.position;
@@ -95,6 +99,8 @@ public static class DamagePlayModeTests
         else
         {
             Vector3 gp = alpha.transform.position + alpha.transform.right * 3f + Vector3.up * 0.3f;
+            // Hồi đầy máu: Alpha còn phải sống tới bước 6 để báo "Officer down!" (lựu đạn 3 m có thể trừ > 60 máu).
+            a.SetMaxHealth(a.MaxHealth);
             float aBefore = a.Health;
             GameObject g = Object.Instantiate(prefab, gp, Quaternion.identity);
             NPCGrenade grenade = g.GetComponent<NPCGrenade>();
@@ -102,16 +108,21 @@ public static class DamagePlayModeTests
             float expected = grenade.PredictDamage(gp, alpha.gameObject);
             grenade.Explode();
             T.Check(a.LastDamage.Type == DamageType.Explosion && a.Health < aBefore, $"Lựu đạn NPC: Alpha trúng nổ ({a.LastDamage}, mất {aBefore - a.Health:0.#})");
-            if (expected > 0f && !a.IsDead)
-                T.Check(Near(aBefore - a.Health, expected * (1f - 0.5f * DamageModel.ArmorVsExplosion), 1f),
-                    $"Lựu đạn NPC: giáp chặn 25% sát thương nổ ({expected:0.#} -> {expected * 0.75f:0.#})");
+            // Nổ thật tính theo điểm gần nhất của collider (PredictDamage của AI tính theo tâm thân, thấp hơn một chút):
+            // so phần máu mất với sát thương nổ thực nhận (LastDamage.Amount, trước giáp).
+            float raw = a.LastDamage.Amount;
+            T.Log($"   (thông tin) Lựu đạn NPC: dự đoán (tâm thân) {expected:0.#}, thực nhận {raw:0.#}");
+            if (raw > 0f && !a.IsDead)
+                T.Check(Near(aBefore - a.Health, raw * (1f - 0.5f * DamageModel.ArmorVsExplosion), 1f),
+                    $"Lựu đạn NPC: giáp chặn 25% sát thương nổ ({raw:0.#} -> mất {aBefore - a.Health:0.#}, cần {raw * (1f - 0.5f * DamageModel.ArmorVsExplosion):0.#})");
         }
 
         // ---------- 5. Con tin: trúng đầu -> chết, anim chết ----------
         Animator ha = hostage.GetComponentInChildren<Animator>();
         Damage.Apply(hostage.gameObject, DamageInfo.Bullet(20f, hostage.transform.position + hostage.transform.forward * 5f).WithZone(HitZone.Head));
         T.Check(hostage.IsDead, $"Con tin: đạn 20 trúng đầu x3 -> chết ({hostage.LastDamage})");
-        yield return 0.6f;
+        for (float w = 0f; hostage.IsDying && w < 3f; w += 0.05f) yield return 0.05f; // anim trúng đạn trước
+        yield return 0.3f;
         T.Check(InDeathState(ha), $"Con tin: anim chết ({StateName(ha)})");
 
         // ---------- 6. Đồng đội chết: anim chết, đồng đội kia báo "Officer down!" ----------
@@ -126,6 +137,10 @@ public static class DamagePlayModeTests
         if (player != null)
         {
             GameObject root = player.gameObject;
+            // Các bước trên (lựu đạn / nghi phạm bắn) có thể đã làm người chơi mất máu: hồi đầy để kiểm tra công thức.
+            if (player.Health < player.MaxHealth)
+                T.Log($"   (thông tin) Player đã mất máu trước bước 7: {player.Health:0.#}/{player.MaxHealth:0} (lần trúng cuối {player.LastDamage}), hồi đầy");
+            player.Heal(player.MaxHealth);
             root.SendMessage("TakeDamage", 10f, SendMessageOptions.DontRequireReceiver);
             T.Check(Near(player.Health, 100f - 6f), $"Player: SendMessage TakeDamage 10 (hệ cũ, coi như thân, giáp 40%) -> còn {player.Health:0.#} (cần 94)");
             Damage.Apply(root, DamageInfo.Bullet(25f, Vector3.zero).WithZone(HitZone.Head));

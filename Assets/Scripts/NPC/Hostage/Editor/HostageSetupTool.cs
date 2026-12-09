@@ -443,6 +443,7 @@ public static class HostageSetupTool
             GetOrAdd<Hostage>(root);
             GetOrAdd<HostageCuffable>(root);
 
+            NPCStatsAssetTool.EnsureStats(root, "Hostage"); // thông số dùng chung (ScriptableObject)
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Debug.Log($"[Hostage] Đã setup {PrefabPath}");
         }

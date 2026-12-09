@@ -1,4 +1,3 @@
-using System;
 using Unity.Behavior;
 using UnityEngine;
 
@@ -9,15 +8,11 @@ using UnityEngine;
 /// </summary>
 public static class HostageNodeUtils
 {
-    public static Hostage Of(GameObject go) => go != null && go.TryGetComponent(out Hostage h) ? h : null;
+    public static Hostage Of(GameObject go) => NPCConditionUtils.ComponentOf<Hostage>(go);
 
     /// <summary>Self chưa nối / trống thì là GameObject đang chạy graph.</summary>
     public static Hostage Of(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
-        Of(NPCConditionUtils.ResolveSelf(self, graphOwner));
+        NPCConditionUtils.ComponentOf<Hostage>(self, graphOwner);
 
-    public static T Resolve<T>(BlackboardVariable<T> variable, Hostage hostage, Func<Hostage, T> fromHostage)
-    {
-        if (NPCConditionUtils.IsLinked(variable) || hostage == null) return variable != null ? variable.Value : default;
-        return fromHostage(hostage);
-    }
+    // Resolve (ô nối Blackboard hay lấy từ Hostage): dùng NPCConditionUtils.Resolve (generic).
 }

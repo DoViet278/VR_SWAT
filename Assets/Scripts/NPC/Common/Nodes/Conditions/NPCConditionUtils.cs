@@ -15,7 +15,14 @@ public static class NPCConditionUtils
     /// <summary>Biến runtime đã nối với Blackboard thì có tên, ô để giá trị riêng thì tên rỗng.</summary>
     public static bool IsLinked(BlackboardVariable variable) => variable != null && !string.IsNullOrEmpty(variable.Name);
 
-    public static NPC StatsOf(GameObject go) => go != null && go.TryGetComponent(out NPC npc) ? npc : null;
+    /// <summary>Component T trên go (null nếu go null hoặc không có). Dùng chung cho NPC, Hostage, Teammate...</summary>
+    public static T ComponentOf<T>(GameObject go) where T : Component => go != null && go.TryGetComponent(out T c) ? c : null;
+
+    /// <summary>Component T của Self (Self chưa nối / trống thì là GameObject đang chạy graph).</summary>
+    public static T ComponentOf<T>(BlackboardVariable<GameObject> self, GameObject graphOwner) where T : Component =>
+        ComponentOf<T>(ResolveSelf(self, graphOwner));
+
+    public static NPC StatsOf(GameObject go) => ComponentOf<NPC>(go);
 
     /// <summary>Self chưa nối hoặc trống thì dùng chính GameObject đang chạy graph.</summary>
     public static GameObject ResolveSelf(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
@@ -33,10 +40,15 @@ public static class NPCConditionUtils
         return NPC.IsAliveTarget(fallback) ? fallback : null;
     }
 
-    public static T Resolve<T>(BlackboardVariable<T> variable, NPC npc, Func<NPC, T> fromNpc)
+    /// <summary>
+    /// Ô nối Blackboard (hoặc không có component nguồn) thì lấy giá trị của ô; chưa nối thì lấy từ component
+    /// (NPC, Hostage...).
+    /// </summary>
+    public static T Resolve<T, TOwner>(BlackboardVariable<T> variable, TOwner owner, Func<TOwner, T> fromOwner) where TOwner : Component
     {
-        if (IsLinked(variable) || npc == null) return variable != null ? variable.Value : default;
-        return fromNpc(npc);
+        // Ép kiểu để dùng phép so sánh null của Unity (component đã bị hủy cũng coi là null).
+        if (IsLinked(variable) || (UnityEngine.Object)owner == null) return variable != null ? variable.Value : default;
+        return fromOwner(owner);
     }
 
     /// <summary>Điểm giữa thân của object (tâm collider), không phải chân. Không có collider thì lấy pivot + 1m.</summary>

@@ -114,7 +114,7 @@ public partial class HostageGetNextWayPointCondition : Condition
     public override void OnStart()
     {
         Hostage h = HostageNodeUtils.Of(Self, GameObject);
-        List<GameObject> wayPoints = HostageNodeUtils.Resolve(WayPoints, h, x => x.WayPoints);
+        List<GameObject> wayPoints = NPCConditionUtils.Resolve(WayPoints, h, x => x.WayPoints);
         _current = null;
         if (wayPoints != null && wayPoints.Count > 0)
         {

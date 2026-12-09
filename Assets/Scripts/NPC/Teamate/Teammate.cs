@@ -76,6 +76,12 @@ public class Teammate : MonoBehaviour
     [SerializeField, Range(0, 1)] private int _slot;
     [SerializeField] private string _callSign = "Alpha";
 
+    [Header("Stats (ScriptableObject)")]
+    [Tooltip("Bộ thông số dùng chung (Assets/Scriptable Objects/NPC). Gán thì lúc vào màn chép mọi thông số từ đây " +
+             "(nguồn chính). Trống: dùng giá trị Inspector bên dưới như cũ. Slot, CallSign, đi theo lúc vào màn, bất tử, " +
+             "giọng nói và ô test là riêng từng người, không nằm trong Stats.")]
+    [SerializeField] private TeammateStats _stats;
+
     [Header("Máu / giáp (hệ thống sát thương mới: đầu x3, tay chân x0.6, giáp chặn đạn ở thân / đầu)")]
     [Tooltip("Máu tối đa (ghi đè NPC.MaxHealth lúc vào màn).")]
     [SerializeField] private float _maxHealth = 150f;
@@ -397,8 +403,50 @@ public class Teammate : MonoBehaviour
 
     // ---------- Vòng đời ----------
 
+    /// <summary>Bộ thông số dùng chung đang gán (null = dùng giá trị Inspector).</summary>
+    public TeammateStats Stats => _stats;
+
+    /// <summary>Chép thông số từ Stats vào đồng đội lúc vào màn. Chỉ đọc asset (mọi đồng đội dùng chung).</summary>
+    private void ApplyStats()
+    {
+        if (_stats == null) return;
+        _maxHealth = _stats.MaxHealth;
+        _bodyArmor = _stats.BodyArmor;
+        _helmet = _stats.Helmet;
+        _damageScale = _stats.DamageScale;
+        _lowHealthRatio = _stats.LowHealthRatio;
+        _followDistance = _stats.FollowDistance;
+        _fileSpacing = _stats.FileSpacing;
+        _pointDistance = _stats.PointDistance;
+        _runDistance = _stats.RunDistance;
+        _shoutWait = _stats.ShoutWait;
+        _shoutCooldown = _stats.ShoutCooldown;
+        _burst = _stats.Burst;
+        _fireInterval = _stats.FireInterval;
+        _burstPause = _stats.BurstPause;
+        _accuracy = _stats.Accuracy;
+        _damage = _stats.Damage;
+        _safetyRadius = _stats.SafetyRadius;
+        _sideStep = _stats.SideStep;
+        _fireAtThreat = _stats.FireAtThreat;
+        _recentFireMemory = _stats.RecentFireMemory;
+        _reShoutInterval = _stats.ReShoutInterval;
+        _cornerDwell = _stats.CornerDwell;
+        _maxCorners = _stats.MaxCorners;
+        _pickLockTime = _stats.PickLockTime;
+        _showPickProgress = _stats.ShowPickProgress;
+        _guardDistance = _stats.GuardDistance;
+        _restrainTime = _stats.RestrainTime;
+        _mirrorTime = _stats.MirrorTime;
+        _shoutRadius = _stats.ShoutRadius;
+        _shoutThroughWallsRadius = _stats.ShoutThroughWallsRadius;
+        _flashResistance = _stats.FlashResistance;
+        _hitVoiceCooldown = _stats.HitVoiceCooldown;
+    }
+
     private void Awake()
     {
+        ApplyStats();
         _npc = GetComponent<NPC>();
         _locomotion = GetComponent<NPCLocomotion>();
         _agent = GetComponent<BehaviorGraphAgent>();

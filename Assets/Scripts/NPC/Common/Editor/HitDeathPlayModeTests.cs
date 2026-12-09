@@ -50,13 +50,22 @@ public static class HitDeathPlayModeTests
         Hostage h1 = Spawn(HostagePrefab, anchor - Vector3.right * 4f)?.GetComponent<Hostage>();
         Hostage h2 = Spawn(HostagePrefab, anchor - Vector3.right * 8f)?.GetComponent<Hostage>();
         if (!T.Check(e1 != null && e2 != null && h1 != null && h2 != null, "sinh 2 Enemy + 2 Hostage")) yield break;
+        // Đồng đội chỉ là đối tượng test (bị bắn cuối cùng): tắt graph để nó không tự bắn "Enemy đứng" (còn cầm súng).
+        if (mates.Count > 0 && mates[0].TryGetComponent(out Unity.Behavior.BehaviorGraphAgent mg)) mg.enabled = false;
         yield return 1.5f;
         foreach (Component c in new Component[] { e1, e2, h1, h2 })
             if (c.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false; // đứng yên, không bắn / chạy
-        if (e1.MoraleComponent != null) e1.MoraleComponent.enabled = false;
+        // Morale tắt Update nhưng lệnh hô của đồng đội đang bật (ReceiveComplianceOrder) vẫn tới: đặt morale tối đa để
+        // "Enemy đứng" không đầu hàng theo khi thấy e2 đầu hàng + bị hô.
+        if (e1.MoraleComponent != null)
+        {
+            e1.MoraleComponent.SetMoraleValue(1f);
+            e1.MoraleComponent.enabled = false;
+        }
         e2.Surrender();
         h2.Surrender();
         yield return 3f;
+        T.Check(!e1.IsSurrendered, "Enemy đứng: chưa đầu hàng (morale tối đa)");
         subjects.Add(("Enemy đứng", e1));
         subjects.Add(("Enemy đầu hàng", e2));
         subjects.Add(("Hostage đứng", h1));
@@ -71,6 +80,7 @@ public static class HitDeathPlayModeTests
         {
             Animator anim = who.GetComponentInChildren<Animator>();
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            if (!T.Check(!IsDead(who), $"{label}: còn sống trước khi bị bắn")) continue;
             float t0 = Time.time;
             Kill(who, shooter, true);
             float hitSeen = -1f, hitEnd = -1f, dieAt = -1f;
@@ -90,6 +100,32 @@ public static class HitDeathPlayModeTests
             T.Check(hitSeen >= 0f && dyingSeen, $"{label}: phát anim trúng đạn trước (IsDying)");
             T.Check(dieAt >= 0f && (hitEnd < 0f || dieAt >= hitEnd - 0.05f) && dieAt > hitSeen + 0.3f,
                 $"{label}: anim chết chỉ chạy sau khi anim trúng đạn xong (chết lúc {dieAt:0.00} s)");
+        }
+
+        // Bị bắn chết khi đang thả súng (SurrenderStand, trước khi quỳ hẳn): vẫn phát anim trúng đạn (ComplyHitX) rồi mới chết.
+        NPC e4 = Spawn(EnemyPrefab, anchor + Vector3.forward * 8f)?.GetComponent<NPC>();
+        if (T.Check(e4 != null, "sinh Enemy (đang thả súng)"))
+        {
+            yield return 1.5f;
+            if (e4.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g4)) g4.enabled = false;
+            Animator a4 = e4.GetComponentInChildren<Animator>();
+            a4.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            e4.Surrender();
+            yield return 0.6f; // đang giữa anim thả súng (2.9 s)
+            float t0 = Time.time;
+            Kill(e4, shooter, true);
+            float hitSeen = -1f, dieAt = -1f;
+            bool dyingSeen = false;
+            for (float t = 0f; t < 5f; t = Time.time - t0)
+            {
+                yield return 0f;
+                dyingSeen |= e4.IsDying;
+                if (NPCHitReaction.HitProgress(a4) >= 0f && hitSeen < 0f) hitSeen = Time.time - t0;
+                if (InDie(a4)) { dieAt = Time.time - t0; break; }
+            }
+            T.Log($"   (thông tin) Enemy đang thả súng: anim trúng đạn từ {hitSeen:0.00} s, anim chết từ {dieAt:0.00} s");
+            T.Check(hitSeen >= 0f && hitSeen < 0.3f && dyingSeen, "Enemy đang thả súng: phát anim trúng đạn trước (IsDying)");
+            T.Check(dieAt > hitSeen + 0.3f, $"Enemy đang thả súng: anim chết sau anim trúng đạn (chết lúc {dieAt:0.00} s)");
         }
 
         // Chết vì nổ: chết ngay, không chờ anim trúng đạn.
@@ -113,8 +149,9 @@ public static class HitDeathPlayModeTests
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefab);
         var pm = prefab.GetComponent<NPCMorale>();
         var pso = new SerializedObject(pm);
-        float prefabMorale = pso.FindProperty("_morale").floatValue;
-        bool random = pso.FindProperty("_randomStartMorale").boolValue;
+        // Có Stats (ScriptableObject) thì morale lúc vào màn lấy từ Stats.
+        float prefabMorale = pm.Stats != null ? pm.Stats.Morale : pso.FindProperty("_morale").floatValue;
+        bool random = pm.Stats != null ? pm.Stats.RandomStartMorale : pso.FindProperty("_randomStartMorale").boolValue;
         T.Check(pso.FindProperty("_morale") != null, $"NPCMorale có thanh Morale (prefab = {prefabMorale:0.00}, random = {random})");
         NPC e = Spawn(EnemyPrefab, Camera.main.transform.position + Vector3.forward * 30f)?.GetComponent<NPC>();
         if (!T.Check(e != null, "sinh Enemy")) yield break;

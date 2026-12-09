@@ -185,6 +185,78 @@ public static class NPCPlayModeTests
 
     public static Hostage FirstHostage() => Hostage.Active.FirstOrDefault(h => h != null && !h.IsDead);
 
+    public const string EnemyPrefabPath = "Assets/Prefabs/NPC/Enemy.prefab";
+    public const string HostagePrefabPath = "Assets/Prefabs/NPC/Hostage.prefab";
+
+    /// <summary>
+    /// Nghi phạm của scene; scene không có (vd. Duong's Scene) thì sinh tạm từ prefab (chỉ trong Play Mode, thoát là mất)
+    /// ở chỗ trống trên NavMesh gần near (mặc định: con tin / đồng đội / camera). Không sửa scene của người dùng.
+    /// </summary>
+    public static NPC EnsureSuspect(Vector3? near = null, float minDist = 0f)
+    {
+        NPC enemy = FirstSuspect();
+        return enemy != null ? enemy : SpawnTemp(EnemyPrefabPath, near ?? DefaultAnchor, minDist)?.GetComponent<NPC>();
+    }
+
+    /// <summary>Con tin của scene; không có thì sinh tạm từ prefab (như EnsureSuspect).</summary>
+    public static Hostage EnsureHostage(Vector3? near = null, float minDist = 0f)
+    {
+        Hostage h = FirstHostage();
+        return h != null ? h : SpawnTemp(HostagePrefabPath, near ?? DefaultAnchor, minDist)?.GetComponent<Hostage>();
+    }
+
+    /// <summary>Chỗ mặc định để sinh NPC tạm: cạnh con tin / đồng đội của scene (chắc chắn có NavMesh), không thì camera.</summary>
+    public static Vector3 DefaultAnchor
+    {
+        get
+        {
+            Hostage h = FirstHostage();
+            if (h != null) return h.transform.position;
+            GameObject mate = Teammate.Active.Where(t => t != null).Select(t => t.gameObject).FirstOrDefault()
+                              ?? s_Hidden.FirstOrDefault(g => g != null);
+            if (mate != null) return mate.transform.position;
+            return Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        }
+    }
+
+    /// <summary>Sinh tạm prefab ở chỗ trống (TryFindOpenSpot) gần near. null nếu không có chỗ.</summary>
+    public static GameObject SpawnTemp(string path, Vector3 near, float minDist = 0f)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        if (prefab == null || !TryFindOpenSpot(near, minDist, out Vector3 pos)) return null;
+        GameObject go = UnityEngine.Object.Instantiate(prefab, pos, Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f));
+        go.name = "NPCTest_" + prefab.name;
+        Log($"   (scene không có {prefab.name}: sinh tạm tại {pos})");
+        return go;
+    }
+
+    /// <summary>Điểm NavMesh cách near >= minDist, cùng tầng, xa NPC khác, xung quanh 7 m thông thoáng nhất có thể.</summary>
+    public static bool TryFindOpenSpot(Vector3 near, float minDist, out Vector3 point)
+    {
+        float best = -1f;
+        point = default;
+        for (int i = 0; i < 400; i++)
+        {
+            Vector2 r = UnityEngine.Random.insideUnitCircle * 25f;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(near + new Vector3(r.x, 0f, r.y), out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+            if (Mathf.Abs(hit.position.y - near.y) > 1f || Vector3.Distance(hit.position, near) < minDist) continue;
+            if (SpotTaken(hit.position)) continue;
+            int open = 0;
+            for (int k = 0; k < 12; k++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward;
+                if (!UnityEngine.AI.NavMesh.Raycast(hit.position, hit.position + dir * 7f, out _, UnityEngine.AI.NavMesh.AllAreas)) open++;
+            }
+            if (open > best) { best = open; point = hit.position; }
+            if (open == 12) break;
+        }
+        return best >= 3;
+    }
+
+    private static bool SpotTaken(Vector3 p) =>
+        NPC.Active.Any(n => n != null && Vector3.Distance(n.transform.position, p) < 4f)
+        || Hostage.Active.Any(h => h != null && Vector3.Distance(h.transform.position, p) < 4f);
+
     public static bool GraphOn(Component c) => c.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent a) && a.enabled;
 
     private static readonly List<GameObject> s_Hidden = new();
