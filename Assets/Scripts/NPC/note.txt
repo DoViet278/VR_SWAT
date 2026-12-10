@@ -1,0 +1,32 @@
+
+Gộp trùng lặp
+#: 1
+Trùng lặp: Enemy/NPCCuffable.cs (730 dòng) và Hostage/HostageCuffable.cs (608 dòng)
+Mức độ: Gần như giống nhau: IK, quay mặt, đọc nút VR và bàn phím, UpdateCuffing, CompleteCuff, AttachCuffs, FreezeCuffs, gizmo. Khác nhau chủ yếu ở _npc và
+  _hostage, cộng thêm vài tùy chọn riêng của Enemy (_fitCuffsToWrists, _sayWhenCuffed, _cuffFlinchDelay)
+Cách gộp: Tạo CuffableBase chung, giữ hai lớp con mỏng NPCCuffable và HostageCuffable để prefab không bị mất script. Bớt được khoảng 500 dòng
+────────────────────────────────────────
+#: 2
+Trùng lặp: IsSurrendered, IsRestrained, Surrender(), Restrain(), Flinch(), Say(), _kneelColliderHeight có ở cả NPC lẫn Hostage
+Mức độ: Cùng ý nghĩa, viết hai lần
+Cách gộp: Đưa vào NPCAgentBase (dạng virtual). Việc này cũng là điều kiện để làm mục 1, vì CuffableBase chỉ cần gọi qua NPCAgentBase
+────────────────────────────────────────
+#: 3
+Trùng lặp: Nhận biết mục tiêu: _targetTag, _viewDistance, _viewAngle, _lastSeenTime, và phần Target/WayPoints trong SyncWithBlackboard
+Mức độ: Hai class đều có
+Cách gộp: Đưa các trường chung và việc đồng bộ Target/WayPoints vào base
+────────────────────────────────────────
+#: 4
+Trùng lặp: NPCStats và HostageStats
+Mức độ: Trùng MaxHealth, HitBeforeDeathMax, TargetTag, ViewDistance, ViewAngle, KneelColliderHeight, CuffFlinchDelay
+Cách gộp: Tạo một lớp cha AgentStats : ScriptableObject. Giữ nguyên tên trường serialize thì các asset không mất dữ liệu
+────────────────────────────────────────
+#: 5
+Trùng lặp: Anim trúng đạn: NPC dùng 4 hướng (SideOf/HitTrigger), Hostage dùng trước/sau, mỗi bên tự khai báo hash riêng
+Mức độ: Nhỏ
+Cách gộp: Đưa SideOf và các hash vào base
+────────────────────────────────────────
+#: 6
+Trùng lặp: EnemyNodeUtils, HostageNodeUtils, TeammateNodeUtils
+Mức độ: Cùng kiểu Of(self, graphOwner) và Resolve<T>
+Cách gộp: Dùng một hàm generic NodeUtils.Of<T>() where T : Component

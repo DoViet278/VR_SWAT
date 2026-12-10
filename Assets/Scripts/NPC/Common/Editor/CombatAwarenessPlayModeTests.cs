@@ -20,7 +20,7 @@ public static class CombatAwarenessPlayModeTests
     static CombatAwarenessPlayModeTests()
     {
         T.Register("Combat.ReturnFire", ReturnFire, 120f, true);
-        T.Register("Combat.Attention", Attention, 90f, true);
+        T.Register("Combat.Attention", Attention, 150f, true);
     }
 
     [MenuItem("Tools/VR SWAT/Tests/Combat - Return Fire")]
@@ -144,6 +144,9 @@ public static class CombatAwarenessPlayModeTests
         enemy.ForgetTarget();
         T.MovePlayerAway(enemy.transform.position, 45f);
         foreach (Teammate m in mates) m.Invulnerable = true;
+        // Test phần "đồng đội đang Follow": ra lệnh rõ ràng, không phụ thuộc ô Follow Player On Start của scene
+        // (Duong's Scene tắt ô này -> vào màn là HoldAim, đồng đội đang làm lệnh thì không quay theo tiếng súng).
+        foreach (Teammate m in mates) m.GiveOrder(TeammateOrder.Follow);
         yield return 6f; // đồng đội về chỗ đứng theo người chơi
 
         // Con tin: súng xa (ngoài FleeHearRadius 15 m) thì quay nhìn; súng gần thì bỏ chạy (phần cuối).
@@ -154,14 +157,24 @@ public static class CombatAwarenessPlayModeTests
             if (!T.Check(att != null, $"{label}: có NPCNoiseAttention")) continue;
             // Chờ đứng yên (đồng đội còn đang đi theo người chơi).
             NPCLocomotion wl = who.GetComponent<NPCLocomotion>();
-            for (float t = 0f, still = 0f; t < 30f && still < 1f; t += 0.2f)
+            // Chờ tới chỗ đứng hẳn: không còn đường đi + đứng yên 2 s (đồng đội Follow dừng tạm ở góc tường thì chưa tính).
+            NavMeshAgent wa = who.GetComponent<NavMeshAgent>();
+            for (float t = 0f, still = 0f; t < 45f && still < 2f; t += 0.2f)
             {
                 yield return 0.2f;
-                still = wl.CurrentSpeed < 0.05f ? still + 0.2f : 0f;
+                bool arrived = wa == null || !wa.enabled || !wa.hasPath || wa.remainingDistance < 0.3f;
+                still = wl.CurrentSpeed < 0.05f && arrived ? still + 0.2f : 0f;
             }
             int count = att.AttentionCount;
             Vector3 pos = who.transform.position;
-            if (!TryFindSideShot(who.gameObject, dist, out Vector3 shot)) { T.Log($"   (bỏ qua {label}: không có hướng {dist:0} m thông thoáng)"); continue; }
+            if (!TryFindSideShot(who.gameObject, dist, out Vector3 shot) && !(who is Teammate)
+                && TryRelocateForShot(who.gameObject, dist))
+            {
+                yield return 1f; // vừa dời chỗ: đứng ổn định
+                pos = who.transform.position;
+                T.Log($"   ({label}: dời tới {pos} để có hướng {dist:0} m thông thoáng)");
+            }
+            if (!TryFindSideShot(who.gameObject, dist, out shot)) { T.Log($"   (bỏ qua {label}: không có hướng {dist:0} m thông thoáng)"); continue; }
             float before = NPCConditionUtils.HorizontalAngleTo(who.gameObject, shot);
             NPCHearing.Report(shot, 30f, NoiseType.Gunshot);
             T.Check(att.AttentionCount > count, $"{label}: nghe tiếng súng, chú ý ({att.AttentionCount - count} lần)");
@@ -170,7 +183,8 @@ public static class CombatAwarenessPlayModeTests
             float moved = Vector3.Distance(who.transform.position, pos);
             Animator anim = who.GetComponent<Animator>();
             AnimatorStateInfo st = anim.GetCurrentAnimatorStateInfo(0);
-            T.Log($"   (thông tin) {label}: Locomotion state = {st.IsName("Locomotion")}, chú ý = {wl.HasAttention}, đang quay = {wl.IsTurning}, LookTarget = {(wl.LookTarget != null ? wl.LookTarget.name : "-")}");
+            T.Log($"   (thông tin) {label}: Locomotion state = {st.IsName("Locomotion")}, chú ý = {wl.HasAttention}, đang quay = {wl.IsTurning}, LookTarget = {(wl.LookTarget != null ? wl.LookTarget.name : "-")}"
+                  + (who is Teammate tm ? $", lệnh {tm.Order} (xong {tm.IsOrderFinished}), giao chiến {tm.HasEnemyTarget}, canh {tm.HasGuardTarget}" : ""));
             T.Check(after < 35f, $"{label}: quay về hướng tiếng súng ({before:0}° -> {after:0}°, đi {moved:0.0} m)");
         }
 
@@ -186,6 +200,8 @@ public static class CombatAwarenessPlayModeTests
             NPCHearing.Report(near, 30f, NoiseType.Gunshot);
             yield return 4f;
             float d1 = Vector3.Distance(Flatten(hostage.transform.position), Flatten(near));
+            T.Log($"   (thông tin) Hostage: thấy cảnh sát {hostage.SeesPolice}, bị giữ {hostage.IsHeld}, sợ {hostage.IsScared}, ngồi ôm đầu {hostage.ShouldCower} " +
+                  $"(nấp {hostage.IsHiding}, súng sát bên {hostage.IsCloseViolence}), nên chạy {hostage.ShouldFlee}, đầu hàng {hostage.IsSurrendered}/{hostage.ComplyOrdered}, graph {T.GraphOn(hostage)}");
             // Thấy cảnh sát thì con tin ở lại sợ / chờ hô (Hostage), không chạy.
             if (hostage.SeesPolice) T.Log($"   (thông tin) Hostage thấy cảnh sát: ở lại ({d0:0.0} -> {d1:0.0} m)");
             else T.Check(d1 > d0 + 1f, $"Hostage: súng nổ gần thì chạy ra xa ({d0:0.0} -> {d1:0.0} m)");
@@ -205,64 +221,41 @@ public static class CombatAwarenessPlayModeTests
         return false;
     }
 
-    private static Vector3 Flatten(Vector3 v) => new(v.x, 0f, v.z);
-
-    // ---------- Tiện ích ----------
-
-    private const string EnemyPrefab = "Assets/Prefabs/NPC/Enemy.prefab";
-    private const string HostagePrefab = "Assets/Prefabs/NPC/Hostage.prefab";
-
-    /// <summary>Scene không có nghi phạm / con tin: sinh tạm từ prefab (chỉ trong Play Mode) ở chỗ trống gần đồng đội.</summary>
-    private static NPC EnsureEnemy(Vector3 anchor)
+    /// <summary>
+    /// Chỗ hiện tại không có hướng dist m thông thoáng: dời go (warp, chỉ trong Play Mode) tới điểm NavMesh gần đó có một
+    /// hướng như vậy, quay người để hướng đó lệch 90° (bên phải) — tiếng súng thử bắn từ bên hông.
+    /// </summary>
+    private static bool TryRelocateForShot(GameObject go, float dist)
     {
-        NPC enemy = T.FirstSuspect();
-        if (enemy != null) return enemy;
-        return Spawn(EnemyPrefab, anchor, 0f)?.GetComponent<NPC>();
-    }
-
-    private static Hostage EnsureHostage(Vector3 anchor)
-    {
-        Hostage h = T.FirstHostage();
-        if (h != null) return h;
-        return Spawn(HostagePrefab, anchor, 0f)?.GetComponent<Hostage>();
-    }
-
-    private static GameObject Spawn(string path, Vector3 near, float minDist)
-    {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (prefab == null || !TryFindOpenSpot(near, minDist, out Vector3 pos)) return null;
-        GameObject go = Object.Instantiate(prefab, pos, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-        go.name = "NPCTest_" + prefab.name;
-        T.Log($"   (scene không có {prefab.name}: sinh tạm tại {pos})");
-        return go;
-    }
-
-    /// <summary>Điểm NavMesh cách near >= minDist, xung quanh 7 m thông thoáng (đủ chỗ đặt người sau lưng).</summary>
-    private static bool TryFindOpenSpot(Vector3 near, float minDist, out Vector3 point)
-    {
-        float best = -1f;
-        point = default;
-        for (int i = 0; i < 400; i++)
+        Vector3 eyeOffset = NPCConditionUtils.EyeOf(go) - go.transform.position;
+        Vector3 origin = go.transform.position;
+        for (int i = 0; i < 300; i++)
         {
-            Vector2 r = Random.insideUnitCircle * 25f;
-            if (!NavMesh.SamplePosition(near + new Vector3(r.x, 0f, r.y), out NavMeshHit hit, 1f, NavMesh.AllAreas)) continue;
-            if (Mathf.Abs(hit.position.y - near.y) > 1f || Vector3.Distance(hit.position, near) < minDist) continue;
-            if (Taken(hit.position)) continue;
-            int open = 0;
+            Vector2 r = Random.insideUnitCircle * 30f;
+            if (!NavMesh.SamplePosition(origin + new Vector3(r.x, 0f, r.y), out NavMeshHit hit, 1f, NavMesh.AllAreas)) continue;
+            if (Mathf.Abs(hit.position.y - origin.y) > 1f) continue;
+            if (NPC.Active.Any(n => n != null && n.gameObject != go && Vector3.Distance(n.transform.position, hit.position) < 3f)) continue;
+            Vector3 ear = hit.position + eyeOffset;
             for (int k = 0; k < 12; k++)
             {
                 Vector3 dir = Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward;
-                if (!NavMesh.Raycast(hit.position, hit.position + dir * 7f, out _, NavMesh.AllAreas)) open++;
+                if (!NPCMorale.ClearPath(ear + dir * dist, ear, go.transform)) continue;
+                if (go.TryGetComponent(out NavMeshAgent agent) && agent.enabled) agent.Warp(hit.position);
+                else go.transform.position = hit.position;
+                go.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, -90f, 0f) * dir);
+                return true;
             }
-            if (open > best) { best = open; point = hit.position; }
-            if (open == 12) break;
         }
-        return best >= 3;
+        return false;
     }
 
-    private static bool Taken(Vector3 p) =>
-        NPC.Active.Any(n => n != null && Vector3.Distance(n.transform.position, p) < 4f)
-        || Hostage.Active.Any(h => h != null && Vector3.Distance(h.transform.position, p) < 4f);
+    private static Vector3 Flatten(Vector3 v) => new(v.x, 0f, v.z);
+
+    // ---------- Tiện ích ----------
+    /// <summary>Scene không có nghi phạm / con tin: sinh tạm từ prefab (chỉ trong Play Mode) ở chỗ trống gần anchor.</summary>
+    private static NPC EnsureEnemy(Vector3 anchor) => T.EnsureSuspect(anchor);
+
+    private static Hostage EnsureHostage(Vector3 anchor) => T.EnsureHostage(anchor);
 
     /// <summary>Điểm cách self minDist..maxDist phía sau lưng (góc >= 110°), trên NavMesh, đi thẳng tới được, thấy nhau.</summary>
     private static bool TryFindBehind(GameObject self, float minDist, float maxDist, out Vector3 point)

@@ -248,7 +248,7 @@ public partial class HostageMoveToWayPointAction : Action
     {
         _hostage = HostageNodeUtils.Of(Self, GameObject);
         if (_hostage == null) return Status.Failure;
-        _wayPoint = HostageNodeUtils.Resolve(WayPoint, _hostage, h => h.CurrentWayPoint);
+        _wayPoint = NPCConditionUtils.Resolve(WayPoint, _hostage, h => h.CurrentWayPoint);
         if (_wayPoint == null || !NPCActionUtils.TryGetAgent(_hostage.gameObject, out _agent)) return Status.Failure;
 
         NPCActionUtils.SetupLocomotion(_hostage.gameObject, null);

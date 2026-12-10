@@ -31,6 +31,11 @@ public enum MoraleState
 [RequireComponent(typeof(NPC))]
 public class NPCMorale : MonoBehaviour
 {
+    [Header("Stats (ScriptableObject)")]
+    [Tooltip("Bộ thông số morale dùng chung (Assets/Scriptable Objects/NPC). Gán thì lúc vào màn chép mọi thông số từ đây " +
+             "(nguồn chính). Trống: dùng giá trị Inspector bên dưới như cũ. Đang Play, thanh Morale vẫn là morale thật.")]
+    [SerializeField] private NPCMoraleStats _stats;
+
     [Header("Morale")]
     [Tooltip("Morale (0-1). Thấp = nhút nhát, dễ đầu hàng; cao = liều lĩnh. Ngoài Play: morale lúc vào màn. Đang Play: kéo " +
              "là đổi ngay morale hiện tại (và mức hồi phục), thanh cũng tự chạy theo morale thật khi NPC bị áp lực / hồi phục.")]
@@ -116,8 +121,44 @@ public class NPCMorale : MonoBehaviour
     /// <summary>Hệ số độ chính xác khi bắn: 1 lúc tinh thần vững, ~0.5 lúc hoảng loạn.</summary>
     public float AccuracyScale => Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(_morale / Mathf.Max(0.01f, _defensiveBelow)));
 
+    /// <summary>Bộ thông số dùng chung đang gán (null = dùng giá trị Inspector).</summary>
+    public NPCMoraleStats Stats => _stats;
+
+    /// <summary>Chép thông số từ Stats lúc vào màn. Chỉ đọc asset: morale hiện tại nằm trên component.</summary>
+    private void ApplyStats()
+    {
+        if (_stats == null) return;
+        _morale = _stats.Morale;
+        _randomStartMorale = _stats.RandomStartMorale;
+        _startMorale = _stats.StartMorale;
+        _defensiveBelow = _stats.DefensiveBelow;
+        _complyBelow = _stats.ComplyBelow;
+        _complyJitter = _stats.ComplyJitter;
+        _autoSurrenderBelow = _stats.AutoSurrenderBelow;
+        _autoSurrenderDistance = _stats.AutoSurrenderDistance;
+        _shout = _stats.Shout;
+        _surpriseMultiplier = _stats.SurpriseMultiplier;
+        _wounded = _stats.Wounded;
+        _woundedPerHealth = _stats.WoundedPerHealth;
+        _nearMiss = _stats.NearMiss;
+        _nearMissRadius = _stats.NearMissRadius;
+        _explosion = _stats.Explosion;
+        _allyKilled = _stats.AllyKilled;
+        _allySurrendered = _stats.AllySurrendered;
+        _allyRadius = _stats.AllyRadius;
+        _outOfAmmo = _stats.OutOfAmmo;
+        _lowHealth = _stats.LowHealth;
+        _lowHealthRatio = _stats.LowHealthRatio;
+        _woundedComplyBonus = _stats.WoundedComplyBonus;
+        _firingIgnoreTime = _stats.FiringIgnoreTime;
+        _hitPlayer = _stats.HitPlayer;
+        _recoverPerSecond = _stats.RecoverPerSecond;
+        _calmDelay = _stats.CalmDelay;
+    }
+
     private void Awake()
     {
+        ApplyStats();
         _npc = GetComponent<NPC>();
         _holder = GetComponentInChildren<NPCWeaponHolder>();
         if (_randomStartMorale)

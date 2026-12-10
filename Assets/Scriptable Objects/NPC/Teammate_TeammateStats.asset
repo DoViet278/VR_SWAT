@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a15dab130f3b3419f57e24db537934, type: 3}
+  m_Name: Teammate_TeammateStats
+  m_EditorClassIdentifier: Assembly-CSharp::TeammateStats
+  _maxHealth: 150
+  _bodyArmor: 0.5
+  _helmet: 0.35
+  _damageScale: 1
+  _lowHealthRatio: 0.25
+  _followDistance: 1.5
+  _fileSpacing: 1.3
+  _pointDistance: 1.8
+  _runDistance: 5
+  _shoutWait: 0.5
+  _shoutCooldown: 2
+  _burst: {x: 2, y: 3}
+  _fireInterval: 0.12
+  _burstPause: {x: 0.4, y: 0.8}
+  _accuracy: 0.85
+  _damage: 35
+  _safetyRadius: 0.3
+  _sideStep: 1
+  _fireAtThreat: 2
+  _recentFireMemory: 3
+  _reShoutInterval: 3
+  _cornerDwell: 0.6
+  _maxCorners: 3
+  _pickLockTime: 5
+  _showPickProgress: 1
+  _guardDistance: {x: 2, y: 3}
+  _restrainTime: {x: 2, y: 3}
+  _mirrorTime: 2
+  _shoutRadius: 12
+  _shoutThroughWallsRadius: 4
+  _flashResistance: 0.6
+  _hitVoiceCooldown: 3

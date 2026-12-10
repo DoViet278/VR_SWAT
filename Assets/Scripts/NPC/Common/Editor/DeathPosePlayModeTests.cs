@@ -15,15 +15,60 @@ public static class DeathPosePlayModeTests
     private const float MaxHipsHeight = 0.4f;  // đứng ~1.0 m, nằm ~0.1-0.25 m
     private const float MaxHeadHeight = 0.5f;
 
-    static DeathPosePlayModeTests() => T.Register("Phase4.DeathPose", DeathPoseTest, 60f, true);
+    static DeathPosePlayModeTests()
+    {
+        T.Register("Phase4.DeathPose", DeathPoseTest, 60f, true);
+        T.Register("Phase4.RagdollPush", RagdollPushTest, 60f, true);
+    }
+
+    // Đạn / nổ gây chết phải đẩy xác (xung lực theo hướng đạn / tâm nổ) cho cả 3 loại NPC.
+
+
+    private static IEnumerator<float> RagdollPushTest()
+    {
+        NPC enemy = T.EnsureSuspect();
+        Hostage hostage = T.EnsureHostage();
+        Teammate mate = T.ShowTeammates().FirstOrDefault();
+        if (!T.Check(enemy != null && hostage != null && mate != null, "scene có nghi phạm + con tin + đồng đội")) yield break;
+        T.MovePlayerAway(enemy.transform.position);
+
+        // (nhãn, đối tượng, sát thương, hướng đẩy mong đợi)
+        var cases = new List<(string label, GameObject go, DamageInfo dmg, Vector3 dir)>();
+        Vector3 e = enemy.transform.position, h = hostage.transform.position, m = mate.transform.position;
+        cases.Add(("Enemy (đạn)", enemy.gameObject, DamageInfo.Bullet(1000f, e - enemy.transform.forward * 5f).WithZone(HitZone.Torso), enemy.transform.forward));
+        cases.Add(("Hostage (đạn)", hostage.gameObject, DamageInfo.Bullet(1000f, h + hostage.transform.forward * 5f).WithZone(HitZone.Torso), -hostage.transform.forward)); // con tin chỉ có anim chết trước / sau
+        cases.Add(("Teammate (nổ)", mate.gameObject, DamageInfo.Explosion(1000f, m - mate.transform.right * 1.5f), mate.transform.right));
+
+        var start = new Dictionary<GameObject, Vector3>();
+        foreach (var c in cases)
+        {
+            Animator a = c.go.GetComponentInChildren<Animator>();
+            start[c.go] = a.GetBoneTransform(HumanBodyBones.Hips).position;
+            Damage.Apply(c.go, c.dmg);
+            T.Check(IsDead(c.go), $"{c.label}: chết");
+        }
+        yield return 10f;
+        foreach (var c in cases)
+        {
+            NPCRagdoll r = c.go.GetComponent<NPCRagdoll>();
+            if (!T.Check(r != null && r.IsRagdoll, $"{c.label}: ragdoll đã dựng")) continue;
+            T.Check(r.AppliedPush > 0.5f, $"{c.label}: nhận xung lực {r.AppliedPush:0.0} m/s");
+            Vector3 d = c.go.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Hips).position - start[c.go];
+            d.y = 0f;
+            float along = Vector3.Dot(d, c.dir);
+            T.Log($"   (thông tin) {c.label}: dịch {d.x:0.00},{d.z:0.00}; hướng đẩy {c.dir.x:0.00},{c.dir.z:0.00}; hips y {c.go.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Hips).position.y:0.00}");
+            if (c.label.StartsWith("Hostage")) continue; // anim HostageDeath tự dời hông ~0.6 m theo trục trước, che phần lực đẩy
+            T.Check(along > 0.1f, $"{c.label}: xác trôi theo hướng đẩy {along:0.00} m (> 0.1)");
+        }
+    }
 
     [MenuItem("Tools/VR SWAT/Tests/Phase 4 - Death Pose")]
     private static void RunDeathPose() => T.Run("Phase4.DeathPose");
 
     private static IEnumerator<float> DeathPoseTest()
     {
-        NPC enemy = T.FirstSuspect();
-        Hostage hostage = T.FirstHostage();
+        NPC enemy = T.EnsureSuspect();
+        Hostage hostage = T.EnsureHostage();
         List<Teammate> mates = T.ShowTeammates();
         Teammate mate = mates.FirstOrDefault();
         if (!T.Check(enemy != null && hostage != null && mate != null, "scene có nghi phạm + con tin + đồng đội")) yield break;

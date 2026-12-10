@@ -6,11 +6,10 @@ using UnityEngine;
 /// </summary>
 public static class NPCTags
 {
-    /// <summary>Người chơi (XR Origin).</summary>
     public const string Player = "Player";
 
-    /// <summary>Đồng đội (prefab Teammate).</summary>
     public const string Teammate = "Teammate";
+    public const string Hostage = "Hostage";
 
     public static bool IsOfficer(GameObject go) => go != null && (go.CompareTag(Player) || go.CompareTag(Teammate));
 }

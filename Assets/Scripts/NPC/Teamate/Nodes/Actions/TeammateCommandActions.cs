@@ -31,8 +31,9 @@ public partial class OrderIsMirrorCondition : TeammateOrderIsCondition
 /// 1. Approach: đi bộ tới sau lưng người đó (cách ~0.75 m); đang đứng phía trước thì vòng qua bên hông trước (Flank),
 ///    không đi xuyên qua người đó, và chỉ còng khi đã ở sau lưng (không có chỗ phía sau thì đứng cạnh).
 ///    Người đó đứng yên, chắp hai tay ra sau lưng khi đồng đội bắt đầu còng.
-/// 2. Cuff: ngồi xuống, hạ súng, tay trái (IK) đưa tới cổ tay (CuffPoint), hô "Restraining.", còng Teammate.RestrainTime
-///    giây (NPCCuffable / HostageCuffable.TickAICuff), xong đứng dậy (SquadController đưa người còng về gần người chơi báo "Cuffs on!").
+/// 2. Cuff (TeammateCuffingMotion): ngồi xuống, đeo súng ra lưng, tay phải ra sau thắt lưng lấy còng, hai tay đưa còng
+///    vào cổ tay; hô "Restraining.", còng Teammate.RestrainTime giây (NPCCuffable / HostageCuffable.TickAICuff).
+/// 3. Secure: giữ tay trên cổ tay tới khi còng đã khoá trên tay người đó rồi mới thu tay, lấy súng, đứng dậy (SquadController đưa người còng về gần người chơi báo "Cuffs on!").
 /// Người đó chết / đứng dậy / đã bị người chơi còng trước: thôi (đã còng thì coi như xong).
 /// </summary>
 [Serializable, GeneratePropertyBag]
@@ -43,22 +44,23 @@ public partial class TeammateRestrainAction : Action
 
     private const float BehindDistance = 0.75f;
     private const float CloseEnough = 1.1f;
+    private const float ReachDistance = 0.85f; // đủ gần để với tới cổ tay thì dừng sớm
     private const float FlankDistance = 1f;
 
-    private enum Phase { Flank, Approach, Cuff }
+    private enum Phase { Flank, Approach, Cuff, Secure }
 
     private Teammate _t;
     private NavMeshAgent _agent;
     private NPCWeaponHolder _holder;
     private GameObject _target;
-    private NPCCuffable _npcCuff;
-    private HostageCuffable _hostageCuff;
+    private CuffableBase _cuff; // NPCCuffable hoặc HostageCuffable
     private int _id;
     private Phase _phase;
     private float _deadline;
     private float _duration;
     private bool _crouched;
     private bool _cuffing;
+    private TeammateCuffingMotion _motion;
     private Vector3 _progressPos;
     private float _progressCheckAt;
 
@@ -73,8 +75,7 @@ public partial class TeammateRestrainAction : Action
         if (_t.IsOrderFinished) return Status.Success;
 
         _target = _t.OrderTarget;
-        _npcCuff = _target != null ? _target.GetComponent<NPCCuffable>() : null;
-        _hostageCuff = _target != null ? _target.GetComponent<HostageCuffable>() : null;
+        _cuff = _target != null ? _target.GetComponent<CuffableBase>() : null;
         if (IsRestrained()) return Status.Success;
         if (!IsCuffable() || !NPCActionUtils.TryGetAgent(_t.gameObject, out _agent))
         {
@@ -84,11 +85,13 @@ public partial class TeammateRestrainAction : Action
         }
         _holder = _t.GetComponentInChildren<NPCWeaponHolder>();
         NPCActionUtils.SetupLocomotion(_t.gameObject, null);
+        _motion = TeammateCuffingMotion.Of(_holder);
+        _phase = Phase.Approach;
         _cuffing = false;
         _crouched = false;
 
         HoldTargetStill();
-        if (IsClose() && IsBehind()) BeginCuff();
+        if (IsWithinReach() && IsBehind()) BeginCuff();
         else if (!IsInFront() || !TryFlankSpot(out Vector3 flank)) StartApproach();
         else
         {
@@ -126,6 +129,8 @@ public partial class TeammateRestrainAction : Action
 
     private bool IsClose() => Flat(_t.transform.position - _target.transform.position).magnitude <= CloseEnough;
 
+    private bool IsWithinReach() => Flat(_t.transform.position - _target.transform.position).magnitude <= ReachDistance;
+
     private float FrontDot() => Vector3.Dot(Flat(_t.transform.position - _target.transform.position).normalized, _target.transform.forward);
 
     private bool IsBehind() => FrontDot() < -0.5f;
@@ -161,13 +166,13 @@ public partial class TeammateRestrainAction : Action
 
     private void HoldTargetStill()
     {
-        if (_npcCuff != null) _npcCuff.HoldStillForAICuff();
-        if (_hostageCuff != null) _hostageCuff.HoldStillForAICuff();
+        if (_cuff != null) _cuff.HoldStillForAICuff();
     }
 
     protected override Status OnUpdate()
     {
         if (_t == null || _t.NeedsAttention(_id)) return Status.Failure;
+        if (_phase == Phase.Secure) return Secure();
         if (IsRestrained())
         {
             StandUp();
@@ -203,35 +208,48 @@ public partial class TeammateRestrainAction : Action
                         return Status.Success;
                     }
                 }
-                else if (!NPCActionUtils.HasArrived(_agent) && !(IsClose() && IsBehind())) return Status.Running;
+                else if (!NPCActionUtils.HasArrived(_agent) && !(IsWithinReach() && IsBehind())) return Status.Running;
                 BeginCuff();
                 return Status.Running;
 
             default: // Cuff
-                NPCActionUtils.Stop(_agent);
-                Transform point = CuffPoint();
-                if (point != null)
-                {
-                    _t.LookAt(point.position);
-                    if (_holder != null) _holder.ReachLeftHand(point.position);
-                }
-                bool done = _npcCuff != null
-                    ? _npcCuff.TickAICuff(_t, Time.deltaTime, _duration)
-                    : _hostageCuff != null && _hostageCuff.TickAICuff(_t, Time.deltaTime, _duration);
+                KeepKneeling();
+                bool done = _cuff != null && _cuff.TickAICuff(_t, Time.deltaTime, _duration);
                 if (!done) return Status.Running;
                 _cuffing = false;
-                // Không báo ở đây: SquadController cho người còng về gần người chơi rồi mới báo "Cuffs on!".
-                StandUp();
-                return Status.Success;
+                _phase = Phase.Secure;
+                return Status.Running;
         }
+    }
+
+    /// <summary>Còng đã khoá: ở nguyên tư thế tới khi còng hiện trên cổ tay, thu tay xong mới đứng dậy.</summary>
+    private Status Secure()
+    {
+        // Không báo ở đây: SquadController cho người còng về gần người chơi rồi mới báo "Cuffs on!".
+        if (_motion != null && _motion.IsActive)
+        {
+            KeepKneeling();
+            HoldTargetStill();
+            if (_cuff == null || !_cuff.IsCuffSettling) _motion.Release();
+            return Status.Running;
+        }
+        StandUp();
+        return Status.Success;
+    }
+
+    private void KeepKneeling()
+    {
+        NPCActionUtils.Stop(_agent);
+        Transform point = CuffPoint();
+        if (point != null) _t.LookAt(point.position);
+        if (_t.Npc != null) _t.Npc.CrouchInPlace(); // gọi lại: hết báo động giữa chừng NPC tự đứng dậy
     }
 
     protected override void OnEnd()
     {
         if (_cuffing)
         {
-            if (_npcCuff != null) _npcCuff.CancelAICuff(_t);
-            if (_hostageCuff != null) _hostageCuff.CancelAICuff(_t);
+            if (_cuff != null) _cuff.CancelAICuff(_t);
             _cuffing = false;
         }
         StandUp();
@@ -241,11 +259,12 @@ public partial class TeammateRestrainAction : Action
     {
         NPCActionUtils.Stop(_agent);
         TeammateFollowPlayerAction.StopAiming(_t);
-        bool ok = _npcCuff != null ? _npcCuff.BeginAICuff(_t) : _hostageCuff != null && _hostageCuff.BeginAICuff(_t);
+        bool ok = _cuff != null && _cuff.BeginAICuff(_t);
         if (!ok) return;
         _cuffing = true;
         _phase = Phase.Cuff;
-        _duration = _t.RollRestrainTime();
+        _duration = Mathf.Max(_t.RollRestrainTime(), TeammateCuffingMotion.ApplyTime);
+        if (_motion != null) _motion.Begin(_cuff);
         if (_t.Npc != null)
         {
             _t.Npc.CrouchInPlace(); // ngồi xuống ngang tầm người đang quỳ
@@ -256,7 +275,7 @@ public partial class TeammateRestrainAction : Action
 
     private void StandUp()
     {
-        if (_holder != null) _holder.ReleaseLeftHand();
+        if (_motion != null) _motion.Abort(); // bị cắt ngang (có địch, đổi lệnh): trả súng ngay
         if (_crouched && _t != null && _t.Npc != null) _t.Npc.LeaveCover();
         _crouched = false;
     }
@@ -283,15 +302,14 @@ public partial class TeammateRestrainAction : Action
         return fallback ?? tr.position;
     }
 
-    private Transform CuffPoint() => _npcCuff != null ? _npcCuff.CuffPoint : _hostageCuff != null ? _hostageCuff.CuffPoint : null;
+    private Transform CuffPoint() => _cuff != null ? _cuff.CuffPoint : null;
 
-    private bool IsCuffable() => (_npcCuff != null && _npcCuff.IsCuffable) || (_hostageCuff != null && _hostageCuff.IsCuffable);
+    private bool IsCuffable() => _cuff != null && _cuff.IsCuffable;
 
     private bool IsRestrained()
     {
         if (_target == null) return false;
-        if (_target.TryGetComponent(out NPC n)) return n.IsRestrained;
-        return _target.TryGetComponent(out Hostage h) && h.IsRestrained;
+        return _target.TryGetComponent(out NPCAgentBase a) && a.IsRestrained;
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

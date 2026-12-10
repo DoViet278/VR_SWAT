@@ -116,6 +116,41 @@ public class NPCWeaponHolder : MonoBehaviour
 
     public NPCWeapon Weapon => _weapon;
 
+    private Transform _stowedFrom;
+    private Vector3 _stowedLocalPos;
+    private Quaternion _stowedLocalRot;
+
+    /// <summary>Súng đang đeo trên người (rảnh hai tay, vd. còng tay): không bắn, không thay đạn, tay trái không bám súng.</summary>
+    public bool IsStowed { get; private set; }
+
+    /// <summary>Đeo súng vào xương bone, đặt theo pose thế giới cho trước.</summary>
+    public void Stow(Transform bone, Vector3 position, Quaternion rotation)
+    {
+        if (_weapon == null || bone == null || IsStowed) return;
+        if (_reloading) CancelReload();
+        StopAiming();
+        Transform w = _weapon.transform;
+        _stowedFrom = w.parent;
+        _stowedLocalPos = w.localPosition;
+        _stowedLocalRot = w.localRotation;
+        w.SetParent(bone, true);
+        w.SetPositionAndRotation(position, rotation);
+        _ikWeight = 0f;
+        IsStowed = true;
+    }
+
+    /// <summary>Lấy súng về lại tay phải.</summary>
+    public void Unstow()
+    {
+        if (!IsStowed) return;
+        IsStowed = false;
+        if (_weapon == null || _stowedFrom == null) return;
+        Transform w = _weapon.transform;
+        w.SetParent(_stowedFrom, true);
+        w.localPosition = _stowedLocalPos;
+        w.localRotation = _stowedLocalRot;
+    }
+
     /// <summary>Xương vai trái (gốc IK tay trái), không phải rig người thì null.</summary>
     public Transform LeftShoulder => _upperArm;
 
@@ -157,7 +192,7 @@ public class NPCWeaponHolder : MonoBehaviour
                                        && _weapon.Ammo < _weapon.MagazineSize * _tacticalReloadRatio;
 
     /// <summary>Còn đạn và không đang thay đạn.</summary>
-    public bool CanFire => _weapon != null && !_reloading && !IsThrowing && !IsReaching && !_weapon.IsEmpty && (_npc == null || !_npc.IsDead);
+    public bool CanFire => _weapon != null && !IsStowed && !_reloading && !IsThrowing && !IsReaching && !_weapon.IsEmpty && (_npc == null || !_npc.IsDead);
 
     private void Awake()
     {
@@ -192,7 +227,7 @@ public class NPCWeaponHolder : MonoBehaviour
     public float LastFireTime { get; private set; } = float.NegativeInfinity;
 
     private bool ShouldAim(bool dead) =>
-        !dead && _weapon != null && !_reloading && !IsThrowing && !IsReaching && Time.time < _aimUntil;
+        !dead && _weapon != null && !IsStowed && !_reloading && !IsThrowing && !IsReaching && Time.time < _aimUntil;
 
     /// <summary>
     /// Bắn 1 phát vào target. Anim Fire, chớp lửa, tiếng súng, vỏ đạn chạy cùng một frame.
@@ -216,7 +251,7 @@ public class NPCWeaponHolder : MonoBehaviour
     /// </summary>
     public bool Reload(bool tactical = false)
     {
-        if (_weapon == null || _reloading || IsThrowing || IsReaching || !_weapon.CanReload || (_npc != null && _npc.IsDead)) return false;
+        if (_weapon == null || IsStowed || _reloading || IsThrowing || IsReaching || !_weapon.CanReload || (_npc != null && _npc.IsDead)) return false;
         tactical &= !_weapon.IsEmpty;
 
         _reloading = true;
@@ -254,6 +289,7 @@ public class NPCWeaponHolder : MonoBehaviour
 
         NPCWeapon weapon = _weapon;
         _weapon = null;
+        IsStowed = false;
         weapon.StopReloadSound();
         weapon.transform.SetParent(null, true);
 
@@ -319,7 +355,7 @@ public class NPCWeaponHolder : MonoBehaviour
 
     private bool WantsLeftHandIK()
     {
-        if (_weapon == null || _weapon.LeftHandGrip == null) return false;
+        if (_weapon == null || IsStowed || _weapon.LeftHandGrip == null) return false;
         if (_reloading)
         {
             ReloadTiming timing = _tactical ? _tacticalReload : _emptyReload;

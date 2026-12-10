@@ -36,8 +36,7 @@ public class NPCDoorPassage : MonoBehaviour
     private const float RetryInterval = 0.25f;
 
     private NavMeshAgent _agent;
-    private NPC _npc;
-    private Hostage _hostage;
+    private NPCAgentBase _agentBase; // NPC hoặc Hostage
     private NPCStun _stun;
     private NPCLocomotion _locomotion;
     private NPCWeaponHolder _holder;
@@ -64,12 +63,17 @@ public class NPCDoorPassage : MonoBehaviour
     private void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
-        _npc = GetComponent<NPC>();
         _stun = GetComponent<NPCStun>();
         _locomotion = GetComponent<NPCLocomotion>();
-        _hostage = GetComponent<Hostage>();
+        _agentBase = GetComponent<NPCAgentBase>();
         _holder = GetComponentInChildren<NPCWeaponHolder>();
         _lookPoint = new GameObject($"{name}_DoorLook").transform;
+    }
+
+    // Cửa mở phải cắt NavMesh để đường đi vòng qua cánh (xem NPCDoorLeafObstacle).
+    private void Start()
+    {
+        foreach (DoorController door in DoorController.All) NPCDoorLeafObstacle.Ensure(door);
     }
 
     private void OnDisable() => EndWait();
@@ -309,7 +313,7 @@ public class NPCDoorPassage : MonoBehaviour
         return TeammateNodeUtils.DoorHandlePoint(door, handle, side);
     }
 
-    private bool IsDead => (_npc != null && _npc.IsDead) || (_hostage != null && _hostage.IsDead);
+    private bool IsDead => _agentBase != null && _agentBase.IsDead;
 
     /// <summary>Đường đi bị cửa khóa chặn (gọi một lần mỗi lần chờ). Mặc định chỉ đứng lại.</summary>
     protected virtual void OnDoorLocked(DoorController door) { }

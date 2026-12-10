@@ -27,8 +27,8 @@ public static class DoorAccessPlayModeTests
 
     private static IEnumerator<float> Test()
     {
-        NPC enemy = T.FirstSuspect();
-        Hostage hostage = T.FirstHostage();
+        NPC enemy = T.EnsureSuspect();
+        Hostage hostage = T.EnsureHostage();
         DoorController door = DoorController.All.FirstOrDefault(d => d != null && d.name == DoorName);
         if (!T.Check(enemy != null && hostage != null && door != null, $"scene có nghi phạm, con tin, cửa {DoorName}")) yield break;
         T.Check(enemy.GetComponent<NPCDoorPassage>() != null, "Enemy tự có NPCDoorPassage");
@@ -50,6 +50,8 @@ public static class DoorAccessPlayModeTests
             foreach (Component other in new Component[] { enemy, hostage }) other.gameObject.SetActive(other == npc);
             if (npc.TryGetComponent(out BehaviorGraphAgent g)) g.enabled = false;
             NavMeshAgent agent = npc.GetComponent<NavMeshAgent>();
+            // Graph tắt: tự bật lái theo agent như node graph làm (NPC vừa sinh chưa chạy node nào thì DriveFromAgent = false).
+            NPCActionUtils.SetupLocomotion(npc.gameObject, null);
 
             // ---------- 1. Cửa đóng không khóa ----------
             if (door.State == DoorState.Locked) door.Unlock();
@@ -71,6 +73,11 @@ public static class DoorAccessPlayModeTests
                 prevZ = z;
                 if (Flat(npc.transform.position - inside.position) < 0.6f) break;
             }
+            if (Flat(npc.transform.position - inside.position) > 1.2f)
+                T.Log($"   (chẩn đoán) {label}: agent on={agent.enabled} onMesh={agent.isOnNavMesh} stopped={agent.isStopped} hasPath={agent.hasPath} " +
+                      $"status={agent.pathStatus} speed={agent.speed:0.00} vel={agent.velocity.magnitude:0.00} updPos={agent.updatePosition} " +
+                      $"loco={(npc.TryGetComponent(out NPCLocomotion lc) ? $"{lc.enabled} {lc.CurrentSpeed:0.00}" : "-")} " +
+                      (npc is NPC en ? $"surr={en.IsSurrendered} alerted={en.IsAlerted} dead={en.IsDead} stun={(en.TryGetComponent(out NPCStun st) && st.IsStunned)}" : ""));
             T.Check(pa.StopCount > stops, $"{label}: dừng trước cửa đóng ({pa.StopCount - stops} lần)");
             T.Check(crossAngle.HasValue, $"{label}: đi qua cửa");
             if (crossAngle.HasValue) T.Check(crossAngle.Value >= MinCrossAngle, $"{label}: bước qua khi cánh cửa đã mở ({crossAngle.Value:0}°, cần >= {MinCrossAngle}°)");

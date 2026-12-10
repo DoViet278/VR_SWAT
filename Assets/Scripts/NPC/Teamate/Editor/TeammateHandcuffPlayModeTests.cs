@@ -116,11 +116,55 @@ public static class TeammateHandcuffPlayModeTests
             float cuffTime = 0f, mateDot = 1f, gap = 9f;
             Vector3 during = Vector3.zero;
             bool shot = false;
-            for (float t = 0f; t < 35f && !restrained(); t += 0.1f)
+            var steps = new List<TeammateCuffingMotion.Step>();
+            NPCWeaponHolder holder = mate.GetComponentInChildren<NPCWeaponHolder>();
+            Transform weapon = holder.Weapon != null ? holder.Weapon.transform : null;
+            Transform weaponParent = weapon != null ? weapon.parent : null;
+            Vector3 beltHome = back.localPosition;
+            Transform mateRight = mateAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform mateLeft = mateAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform subjectLeft = body.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform subjectRight = body.GetBoneTransform(HumanBodyBones.RightHand);
+            float reachBelt = 9f, holdLeft = 9f, holdRight = 9f, propGap = 9f;
+            bool slung = false, cuffedPose = false, stoodEarly = false, secured = false;
+            TeammateCuffingMotion motion = null;
+            for (float t = 0f; t < 35f && (!restrained() || (motion != null && motion.IsActive)); t += 0.05f)
             {
-                yield return 0.1f;
+                yield return 0.05f;
+                if (motion == null) motion = mate.GetComponentInChildren<TeammateCuffingMotion>();
+                if (motion != null && motion.IsActive)
+                {
+                    TeammateCuffingMotion.Step step = motion.CurrentStep;
+                    if (steps.Count == 0 || steps[steps.Count - 1] != step)
+                    {
+                        steps.Add(step);
+                        T.Log($"      {label}: bước {step} (t={t:0.00}, ngồi={mateAnimator.GetBool("IsCrouching")}, cách {Vector3.Distance(mate.transform.position, target.transform.position):0.00} m)");
+                    }
+                    slung |= holder.IsStowed;
+                    if (step != TeammateCuffingMotion.Step.Release && !mateAnimator.GetBool("IsCrouching")) stoodEarly = true;
+                    if (step == TeammateCuffingMotion.Step.TakeCuffs)
+                    {
+                        float d = Vector3.Distance(mateRight.position, back.parent.TransformPoint(beltHome));
+                        if (d < reachBelt)
+                        {
+                            reachBelt = d;
+                            Capture((isEnemy ? "Enemy" : "Hostage") + "_1Take", mate.transform.position + Vector3.up * 0.8f, -mate.transform.forward + mate.transform.right * 1.5f, 2f);
+                        }
+                    }
+                    if (step == TeammateCuffingMotion.Step.Hold && !secured)
+                    {
+                        secured = true;
+                        holdLeft = Vector3.Distance(mateLeft.position, subjectLeft.position);
+                        holdRight = Vector3.Distance(mateRight.position, subjectRight.position);
+                        propGap = Vector3.Distance(back.position, mateRight.position);
+                        cuffedPose = body.GetCurrentAnimatorStateInfo(0).IsName("Cuffed") || body.GetCurrentAnimatorStateInfo(0).IsName("CuffedFlinch");
+                        Capture((isEnemy ? "Enemy" : "Hostage") + "_2Apply", subjectRight.position, mate.transform.right * 2f - mate.transform.forward * 0.3f, 2f);
+                    }
+                    if (step == TeammateCuffingMotion.Step.Release && Worn(subjectLeft) == null) stoodEarly = true;
+                }
+                else if (restrained() && Worn(subjectLeft) == null) stoodEarly = true;
                 if (!cuffing()) { cuffTime = 0f; continue; }
-                cuffTime += 0.1f;
+                cuffTime += 0.05f;
                 if (cuffTime < 1f) continue; // chờ tay đưa ra sau xong
                 Vector3 l = body.GetBoneTransform(HumanBodyBones.LeftHand).position, r = body.GetBoneTransform(HumanBodyBones.RightHand).position;
                 during = target.transform.InverseTransformPoint((l + r) * 0.5f);
@@ -131,6 +175,16 @@ public static class TeammateHandcuffPlayModeTests
             }
             T.Log($"      {label}: đồng đội local {target.transform.InverseTransformPoint(mate.transform.position).ToString("F2")}, người bị còng xoay {Mathf.DeltaAngle(yaw0, target.transform.eulerAngles.y):0}°, " +
                   $"sau lưng trên NavMesh: {NavMesh.SamplePosition(target.transform.position - target.transform.forward * 0.75f, out NavMeshHit bh, 0.5f, NavMesh.AllAreas)} {target.transform.InverseTransformPoint(bh.position).ToString("F2")}");
+            string order = string.Join(" > ", steps);
+            T.Check(order == "Kneel > TakeCuffs > ApplyCuffs > Hold > Release", $"{label}: đúng thứ tự động tác ({order})");
+            T.Check(slung, $"{label}: đeo súng ra lưng cho rảnh tay");
+            T.Check(reachBelt < 0.15f, $"{label}: tay phải ra sau thắt lưng lấy còng (cách {reachBelt:0.00} m)");
+            T.Check(holdLeft < 0.15f && holdRight < 0.15f && propGap < 0.2f,
+                $"{label}: đưa còng tới cổ tay (trái {holdLeft:0.00} m, phải {holdRight:0.00} m, còng cách tay {propGap:0.00} m)");
+            T.Check(cuffedPose, $"{label}: đang còng đã dùng tư thế Cuffed");
+            T.Check(!stoodEarly, $"{label}: còng xong mới đứng dậy");
+            T.Check(!holder.IsStowed && (weapon == null || weapon.parent == weaponParent) && Vector3.Distance(back.localPosition, beltHome) < 0.001f,
+                $"{label}: lấy lại súng, còng dự phòng về thắt lưng");
             T.Check(mateDot < -0.5f, $"{label}: đồng đội đứng sau lưng lúc còng (dot {mateDot:0.00})");
             T.Check(during.z < -0.1f && gap < 0.3f, $"{label}: đang bị còng thì hai tay đã đưa ra sau (điểm giữa local {during.ToString("F2")}, cách {gap:0.00} m)");
             if (!T.Check(restrained(), $"{label}: đồng đội còng xong")) yield break;

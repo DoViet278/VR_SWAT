@@ -175,7 +175,7 @@ public partial class FleeAction : Action
 {
     [SerializeReference] public BlackboardVariable<GameObject> Self;
 
-    private const float Timeout = 10f;
+    private const float Timeout = 10f; // dư ra ngoài thời gian chạy hết quãng đường (mở cửa, quay người, bị chắn)
 
     private NPC _npc;
     private EnemyTactics _t;
@@ -200,7 +200,8 @@ public partial class FleeAction : Action
         _npc.Say(NPCVoiceLine.Flee); // "Run!"
         NPCActionUtils.SetupLocomotion(_npc.gameObject, null);
         NPCActionUtils.MoveTo(_agent, point, NPCActionUtils.SpeedFor(_npc.gameObject, 2f), 0.3f);
-        _deadline = Time.time + Timeout;
+        // Đích xa thì chờ lâu hơn: hết giờ giữa đường là bỏ cuộc rồi đi ngược về chỗ cảnh sát.
+        _deadline = Time.time + Timeout + PathLength(point) / Mathf.Max(0.5f, _agent.speed);
         Debug.Log($"[Enemy] {_npc.name}: bỏ chạy tới {point}.", _npc);
         return Status.Running;
     }
@@ -216,6 +217,17 @@ public partial class FleeAction : Action
     }
 
     protected override void OnEnd() => NPCActionUtils.Stop(_agent);
+
+    /// <summary>Độ dài đường đi (NavMesh) tới point; không tính được thì lấy đường chim bay.</summary>
+    private float PathLength(Vector3 point)
+    {
+        var path = new NavMeshPath();
+        if (!NavMesh.CalculatePath(_npc.transform.position, point, _agent.areaMask, path) || path.corners.Length < 2)
+            return Vector3.Distance(_npc.transform.position, point);
+        float length = 0f;
+        for (int i = 1; i < path.corners.Length; i++) length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+        return length;
+    }
 }
 
 /// <summary>

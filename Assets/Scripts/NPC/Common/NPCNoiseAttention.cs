@@ -8,7 +8,7 @@ using UnityEngine;
 ///   (hướng mặt / hướng camera), không quay sang nhìn chính người bắn.
 /// - Không giành hướng nhìn khi đang có việc riêng: nghi phạm đang thấy mục tiêu; đồng đội đang giao chiến / canh nghi phạm /
 ///   đang làm lệnh (trừ Follow hoặc lệnh đã xong); con tin đã chết / đầu hàng / bị giữ. Đang chú ý mà hết được phép thì thôi.
-/// - Con tin đang đứng sợ (state Scared, không có clip quay): xoay thân từ từ về tiếng súng. Súng nổ gần (FleeHearRadius)
+/// - Con tin đang đứng sợ (state Scared, không có clip quay): bước chân quay về tiếng súng (NPCStepTurn). Súng nổ gần (FleeHearRadius)
 ///   thì Hostage tự bỏ chạy ra xa, hướng đi đè lên hướng nhìn.
 /// NPC (cả Teammate) và Hostage tự thêm lúc Awake.
 /// </summary>
@@ -70,17 +70,14 @@ public class NPCNoiseAttention : MonoBehaviour
     }
 
     /// <summary>
-    /// Con tin đang ở state Scared (đứng sợ tại chỗ, không có clip quay nên NPCLocomotion không xoay): xoay thân từ từ
+    /// Con tin đang ở state Scared (đứng sợ tại chỗ, không có clip quay nên NPCLocomotion không xoay): bước chân quay
     /// về hướng tiếng súng.
     /// </summary>
     private void TurnWhileScared()
     {
         if (_animator == null && !TryGetComponent(out _animator)) return;
         if (_animator.IsInTransition(0) || !_animator.GetCurrentAnimatorStateInfo(0).IsName(ScaredState)) return;
-        Vector3 d = _locomotion.AttentionPoint - transform.position;
-        d.y = 0f;
-        if (d.sqrMagnitude < 0.0001f) return;
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), _scaredTurnSpeed * Time.deltaTime);
+        NPCStepTurn.Of(gameObject).Face(_locomotion.AttentionPoint - transform.position, _scaredTurnSpeed, 20f);
     }
 
     private void OnHeard(NPCHearing hearing, HeardNoise noise)

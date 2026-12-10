@@ -438,6 +438,7 @@ public static class TeammateSetupTool
             var agent = GetOrAdd<NavMeshAgent>(root);
             agent.avoidancePriority = 40; // nhường đường cho nhau ít hơn địch (50)
 
+            NPCStatsAssetTool.EnsureStats(root, "Teammate"); // thông số dùng chung (ScriptableObject)
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             EditorApplication.delayCall += AddBackHandcuff; // sau khi unload bản đang sửa
             Debug.Log($"[Teammate] Đã setup {PrefabPath}");

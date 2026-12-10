@@ -257,10 +257,8 @@ public class NPCGrenade : MonoBehaviour
     /// <summary>Mỗi người nhận chỉ trúng một lần: NPC / con tin / người chơi, vật khác theo root.</summary>
     private static Object ReceiverKey(GameObject go)
     {
-        NPC npc = go.GetComponentInParent<NPC>();
-        if (npc != null) return npc;
-        Hostage h = go.GetComponentInParent<Hostage>();
-        if (h != null) return h;
+        NPCAgentBase agent = go.GetComponentInParent<NPCAgentBase>(); // NPC hoặc Hostage
+        if (agent != null) return agent;
         SwatPlayerHealth p = SwatPlayerHealth.Of(go);
         if (p != null) return p;
         return go.transform.root;
