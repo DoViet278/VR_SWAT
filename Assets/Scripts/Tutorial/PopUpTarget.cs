@@ -8,10 +8,10 @@ namespace VRSwat.Tutorial
 {
     // Bia bật lên / hạ xuống cho phòng 3.
     // PopUp() -> chạy animation bật lên, đứng trong upTime giây -> chạy animation hạ xuống.
-    // Bắn trúng khi bia đang dựng = 1 điểm (phát Knocked cho TargetGroup) rồi bia hạ xuống luôn.
+    // Bắn trúng khi bia đang dựng = 1 điểm (phát Knocked cho PopUpSpawner) rồi bia hạ xuống luôn.
     // Cần: Animator có 2 state tên đúng như popUpState / popDownState (không cần transition, không cần parameter),
     //      Collider (nằm trong hittableLayers của Gun) trên object này hoặc object con.
-    public class PopUpTarget : MonoBehaviour, ITutorialTarget
+    public class PopUpTarget : MonoBehaviour
     {
         [Header("Animator")]
         [SerializeField] private Animator animator;
@@ -33,7 +33,7 @@ namespace VRSwat.Tutorial
         public UnityEvent onHit;
         public UnityEvent onPopDown;
 
-        public event Action<ITutorialTarget> Knocked;
+        public event Action Knocked;   // gọi khi bia bị bắn hạ
 
         public bool IsUp { get; private set; }      // đang dựng, bắn được
         public bool IsBusy { get; private set; }    // đang lên / đứng / đang xuống
@@ -167,7 +167,7 @@ namespace VRSwat.Tutorial
 
             scoredThisPop = true;
             onHit?.Invoke();
-            Knocked?.Invoke(this);
+            Knocked?.Invoke();
 
             if (dropOnHit)
             {
