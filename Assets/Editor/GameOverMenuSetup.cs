@@ -115,6 +115,11 @@ public static class GameOverMenuSetup
         var status = HubMenuSetup.Text("Status", rt, "", 20, Red, TextAlignmentOptions.Center,
             bottom, bottom, center, new Vector2(0f, 34f), new Vector2(720f, 28f), 3f);
 
+        var anchor = new GameObject("ResultsAnchor").AddComponent<ResultsAnchor>();
+        anchor.transform.SetParent(root.transform, false);
+        panel.transform.SetParent(anchor.transform, false);
+        HubMenuSetup.Set(menu, "anchor", anchor);
+        HubMenuSetup.Set(menu, "titleText", title);
         HubMenuSetup.Set(menu, "panel", panel);
         HubMenuSetup.Set(menu, "reasonText", reason);
         HubMenuSetup.Set(menu, "statusText", status);

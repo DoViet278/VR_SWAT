@@ -209,6 +209,13 @@ public class NPC : MonoBehaviour, IDamageable
     public bool IsDead => _health <= 0f;
     public GameObject Target => _target;
     public List<GameObject> WayPoints => _wayPoints;
+
+    private bool _hasSpawnRoute;
+    public void SetSpawnRoute(IEnumerable<GameObject> route)
+    {
+        _wayPoints = new List<GameObject>(route);
+        _hasSpawnRoute = true;
+    }
     public float AttackRange => _attackRange;
     public float Damage => _damage;
     public float ViewDistance => _viewDistance;
@@ -387,6 +394,7 @@ public class NPC : MonoBehaviour, IDamageable
     private void Awake()
     {
         if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
+        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
         _animator = GetComponentInChildren<Animator>();
         _weaponHolder = GetComponentInChildren<NPCWeaponHolder>();
         _morale = GetComponent<NPCMorale>();
@@ -836,7 +844,7 @@ public class NPC : MonoBehaviour, IDamageable
         if (!TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints)) missing.Add(WayPointsVar);
         else
         {
-            if (wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
+            if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
                 _wayPoints = list.FindAll(w => w != null);
             Set(WayPointsVar, new List<GameObject>(_wayPoints));
         }

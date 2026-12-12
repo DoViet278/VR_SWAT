@@ -118,7 +118,7 @@ public class Hostage : MonoBehaviour, IDamageable
     public UnityEvent OnDied;
 
     /// <summary>Một con tin bất kỳ vừa chết.</summary>
-    public static event System.Action<Hostage> AnyDied;
+    public static event System.Action<Hostage> AnyDied, AnyRestrained;
 
     [SerializeField] private BehaviorGraphAgent _behaviorAgent;
 
@@ -156,6 +156,13 @@ public class Hostage : MonoBehaviour, IDamageable
     public bool IsDead => _health <= 0f;
     public GameObject Target => _target;
     public List<GameObject> WayPoints => _wayPoints;
+
+    private bool _hasSpawnRoute;
+    public void SetSpawnRoute(IEnumerable<GameObject> route)
+    {
+        _wayPoints = new List<GameObject>(route);
+        _hasSpawnRoute = true;
+    }
     public float CallForHelpDuration => _callForHelpDuration;
 
     /// <summary>Waypoint đang đi tới (GetNextWayPoint ghi, MoveToWayPoint đọc khi ô chưa nối Blackboard).</summary>
@@ -263,6 +270,7 @@ public class Hostage : MonoBehaviour, IDamageable
     private void Awake()
     {
         if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
+        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
         _animator = GetComponentInChildren<Animator>();
         _body = GetComponent<CapsuleCollider>();
         if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<NPCVoice>();
@@ -477,6 +485,7 @@ public class Hostage : MonoBehaviour, IDamageable
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
         OnRestrained?.Invoke();
+        AnyRestrained?.Invoke(this);
         ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
         return true;
     }
@@ -616,7 +625,7 @@ public class Hostage : MonoBehaviour, IDamageable
         _wayPoints.RemoveAll(w => w == null);
         if (TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints))
         {
-            if (wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
+            if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
                 _wayPoints = list.FindAll(w => w != null);
             Set(WayPointsVar, new List<GameObject>(_wayPoints));
         }
