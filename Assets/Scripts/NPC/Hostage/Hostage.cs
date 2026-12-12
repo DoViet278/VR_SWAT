@@ -98,7 +98,7 @@ public class Hostage : NPCAgentBase
     public UnityEvent OnDied;
 
     /// <summary>Một con tin bất kỳ vừa chết.</summary>
-    public static event System.Action<Hostage> AnyDied;
+    public static event System.Action<Hostage> AnyDied, AnyRestrained;
 
     [SerializeField] private BehaviorGraphAgent _behaviorAgent;
 
@@ -129,6 +129,17 @@ public class Hostage : NPCAgentBase
     /// <summary>Mọi con tin đang bật trong scene.</summary>
     public static readonly List<Hostage> Active = new();
 
+    public float Health => _health;
+    public bool IsDead => _health <= 0f;
+    public GameObject Target => _target;
+    public List<GameObject> WayPoints => _wayPoints;
+
+    private bool _hasSpawnRoute;
+    public void SetSpawnRoute(IEnumerable<GameObject> route)
+    {
+        _wayPoints = new List<GameObject>(route);
+        _hasSpawnRoute = true;
+    }
     public float CallForHelpDuration => _callForHelpDuration;
 
 
@@ -264,8 +275,12 @@ public class Hostage : NPCAgentBase
 
     private void Awake()
     {
-        ApplyStats();
-        InitAgent(); // BehaviorGraphAgent, Animator, collider thân, máu đầy
+    	ApplyStats();
+        InitAgent();
+        if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
+        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
+        _animator = GetComponentInChildren<Animator>();
+        _body = GetComponent<CapsuleCollider>();
         if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<NPCVoice>();
         _shoutsNeeded = Random.Range(_shoutsToComply, Mathf.Max(_shoutsToComply, _shoutsToComplyMax) + 1);
         ScheduleNextHelp();
@@ -458,6 +473,10 @@ public class Hostage : NPCAgentBase
         _cuffFlinchAt = _cuffFlinchDelay < 0f ? -1f : Time.time + _cuffFlinchDelay;
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
+        OnRestrained?.Invoke();
+        AnyRestrained?.Invoke(this);
+        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
+        return true;
     }
 
     /// <summary>Giật mình (nổ gần) khi đang quỳ: kêu lên.</summary>
@@ -523,7 +542,13 @@ public class Hostage : NPCAgentBase
 
     private void SyncWithBlackboard()
     {
-        SyncWayPointsWithBlackboard();
+        _wayPoints.RemoveAll(w => w == null);
+        if (TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints))
+        {
+            if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
+                _wayPoints = list.FindAll(w => w != null);
+            Set(WayPointsVar, new List<GameObject>(_wayPoints));
+        }
 
         bool hasTargetVar = ReadTargetFromBlackboard();
         if (_target == null) _target = FindTargetByTag();

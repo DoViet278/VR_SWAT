@@ -1,21 +1,11 @@
 using System.Collections;
+using System.Text;
 using TMPro;
+using UnityEngine.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion;
-
 namespace VRSwat.Mission
 {
-    /// <summary>
-    /// Luồng thua của màn chơi: người chơi, đồng đội hoặc con tin chết (bất kể ai bắn / nổ) thì sau vài giây
-    /// hiện bảng MISSION FAILED trước mặt với ba nút Try Again, Return Hub, Quit.
-    ///
-    /// Lúc bảng hiện: người chơi bất tử, hết di chuyển, buông đồ đang cầm (đang cầm súng thì tia tay không bấm
-    /// được UI) và không nhặt lại được. Mọi thứ trở lại bình thường khi scene được tải lại.
-    ///
-    /// Dựng bằng Tools &gt; VR SWAT &gt; Main Scene &gt; Setup Game Over.
-    /// </summary>
     [AddComponentMenu("VR SWAT/Game Over Menu")]
     [DisallowMultipleComponent]
     public class GameOverMenu : MonoBehaviour
@@ -37,103 +27,96 @@ namespace VRSwat.Mission
         [Tooltip("Đồng đội / con tin chết: chờ để người chơi kịp thấy chuyện gì xảy ra.")]
         [SerializeField, Min(0f)] float allyDeathDelay = 2f;
 
-        [Header("Vị trí bảng")]
-        [SerializeField, Min(0.5f)] float distance = 1.8f;
-
+        [SerializeField] ResultsAnchor anchor;
+        [SerializeField] TMP_Text titleText;
         bool loading;
-
-        /// <summary>Màn đã thua (bảng đã hoặc sắp hiện).</summary>
+        bool finished;
         public bool IsFailed { get; private set; }
 
-        void OnEnable()
+        public void ShowResult(MissionOutcome outcome, int score, double seconds, MissionLeaderboard board, int rank)
         {
-            SwatPlayerHealth.Died += OnPlayerDied;
-            Teammate.Died += OnTeammateDied;
-            Hostage.AnyDied += OnHostageDied;
+            if (finished) return;
+            finished = true;
+            IsFailed = outcome != MissionOutcome.Won;
+            string playTime = FormatTime(seconds);
+            titleText.text = IsFailed
+                ? $"MISSION FAILED\n<size=28>PLAY TIME  {playTime}</size>"
+                : "MISSION COMPLETE";
+            if (!IsFailed) titleText.color = new Color(0.42f, 1f, 0.54f);
+            titleText.enableAutoSizing = true;
+            titleText.fontSizeMin = 44;
+            titleText.fontSizeMax = 72;
+            reasonText.text = outcome switch
+            {
+                MissionOutcome.PlayerDied => "YOU WERE KILLED IN ACTION",
+                MissionOutcome.HostageDied => "A HOSTAGE WAS KILLED",
+                MissionOutcome.OfficerDied => "OFFICER DOWN  //  TEAMMATE KILLED",
+                _ => "ALL OBJECTIVES COMPLETE"
+            };
+            statusText.color = Color.white;
+            statusText.text = IsFailed
+                ? $"TOTAL SCORE  {score}"
+                : $"TOTAL SCORE  {score}     TIME  {playTime}";
+            float delay = outcome == MissionOutcome.PlayerDied ? playerDeathDelay : IsFailed ? allyDeathDelay : 0f;
+            StartCoroutine(ShowAfter(delay, board, rank));
         }
 
-        void OnDisable()
+        IEnumerator ShowAfter(float delay, MissionLeaderboard board, int rank)
         {
-            SwatPlayerHealth.Died -= OnPlayerDied;
-            Teammate.Died -= OnTeammateDied;
-            Hostage.AnyDied -= OnHostageDied;
-        }
+            if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
+            Camera eye = Camera.main;
+            while (!eye)
+            {
+                yield return null;
+                eye = Camera.main;
+            }
 
-        void OnPlayerDied(SwatPlayerHealth player) => Fail("YOU WERE KILLED IN ACTION", playerDeathDelay);
-        void OnTeammateDied(Teammate teammate) => Fail("OFFICER DOWN  //  TEAMMATE KILLED", allyDeathDelay);
-        void OnHostageDied(Hostage hostage) => Fail("A HOSTAGE WAS KILLED", allyDeathDelay);
-
-        /// <summary>Thua màn. Chỉ lý do đầu tiên được tính.</summary>
-        public void Fail(string reason, float delay = 0f)
-        {
-            if (IsFailed) return;
-            IsFailed = true;
-            if (reasonText) reasonText.text = reason;
-            StartCoroutine(ShowAfter(delay));
-        }
-
-        IEnumerator ShowAfter(float delay)
-        {
-            yield return new WaitForSecondsRealtime(delay);
-            LockPlayer();
-            PlaceInFrontOfPlayer();
+            var leaderboard = BuildLeaderboard(board, rank);
+            anchor.Follow(eye.transform, panel.transform, leaderboard);
+            ResultsOverlay.Show(eye, anchor);
             panel.SetActive(true);
         }
 
-        static void LockPlayer()
+        RectTransform BuildLeaderboard(MissionLeaderboard board, int rank)
         {
-            if (SwatPlayerHealth.Instance) SwatPlayerHealth.Instance.Invulnerable = true;
+            var go = new GameObject("Top 5", typeof(RectTransform), typeof(Canvas), typeof(Image));
+            var rect = (RectTransform)go.transform;
+            rect.sizeDelta = new Vector2(410f, 320f);
+            rect.localScale = Vector3.one * 0.0012f;
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.sortingOrder = SortingOrder;
+            var background = go.GetComponent<Image>();
+            background.color = new Color(0.045f, 0.035f, 0.035f);
+            background.raycastTarget = false;
 
-            foreach (var move in FindObjectsByType<LocomotionProvider>(FindObjectsSortMode.None))
-                move.enabled = false;
-
-            foreach (var interactor in FindObjectsByType<XRBaseInteractor>(FindObjectsSortMode.None))
+            var label = new GameObject("Rankings", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+            label.rectTransform.SetParent(rect, false);
+            label.rectTransform.anchorMin = Vector2.zero;
+            label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(22f, 16f);
+            label.rectTransform.offsetMax = new Vector2(-22f, -16f);
+            label.raycastTarget = false;
+            label.font = reasonText.font;
+            label.fontSize = 28f;
+            label.lineSpacing = 8f;
+            var text = new StringBuilder("<b>TOP 5</b>\n<size=80%>RANK<pos=28%>SCORE<pos=63%>TIME</size>");
+            for (int i = 0; i < board.Runs.Count; i++)
             {
-                if (interactor is XRSocketInteractor) continue;     // đồ đang cài trên người thì để yên
-                if (interactor.interactionManager)
-                    interactor.interactionManager.CancelInteractorSelection((IXRSelectInteractor)interactor);
-                interactor.interactionLayers = 0;                   // không nhặt lại được, UI không bị ảnh hưởng
-                if (interactor is NearFarInteractor nearFar)
-                {
-                    nearFar.enableFarCasting = true;
-                    nearFar.enableUIInteraction = true;
-                }
+                var run = board.Runs[i];
+                text.Append('\n');
+                if (i == rank) text.Append("<color=#6BFF8A><b>");
+                text.Append($"{i + 1}<pos=28%>{run.score}<pos=63%>{FormatTime(run.seconds)}");
+                if (i == rank) text.Append("</b></color>");
             }
-
-            // Tia tay vẽ đè lên lớp phủ tối, không thì gần như không thấy
-            var player = SwatPlayerHealth.Instance;
-            if (!player) return;
-            foreach (var line in player.transform.root.GetComponentsInChildren<LineRenderer>(true))
-                line.sortingOrder = SortingOrder + 1;
+            label.text = text.ToString();
+            return rect;
         }
 
-        // Ngang tầm mắt, thẳng hướng đang nhìn. Có tường chắn thì kéo lại gần và thu nhỏ theo.
-        void PlaceInFrontOfPlayer()
+        static string FormatTime(double seconds)
         {
-            var cam = Camera.main;
-            if (!cam) return;
-
-            Transform eye = cam.transform;
-            Vector3 forward = Vector3.ProjectOnPlane(eye.forward, Vector3.up);
-            if (forward.sqrMagnitude < 0.01f) forward = Vector3.ProjectOnPlane(eye.up, Vector3.up);
-            forward.Normalize();
-
-            float d = distance;
-            Transform rig = eye.root;
-            foreach (var hit in Physics.SphereCastAll(eye.position, 0.15f, forward, distance,
-                         Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            {
-                if (hit.distance <= 0f || hit.transform.IsChildOf(rig)) continue;
-                d = Mathf.Min(d, hit.distance);
-            }
-            d = Mathf.Max(d, 0.6f);
-
-            Transform t = panel.transform;
-            t.SetPositionAndRotation(eye.position + forward * d, Quaternion.LookRotation(forward));
-            t.localScale *= d / distance;
-
-            var canvas = panel.GetComponent<Canvas>();
-            if (canvas) canvas.worldCamera = cam;
+            long tenths = (long)System.Math.Round(seconds * 10d);
+            return $"{tenths / 600}:{tenths / 10 % 60:00}.{tenths % 10}";
         }
 
         // ---------- Nút ----------

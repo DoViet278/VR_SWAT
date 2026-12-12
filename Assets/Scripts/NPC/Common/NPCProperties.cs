@@ -232,6 +232,18 @@ public class NPC : NPCAgentBase
         }
     }
 
+    public float Health => _health;
+    public float MaxHealth => _maxHealth;
+    public bool IsDead => _health <= 0f;
+    public GameObject Target => _target;
+    public List<GameObject> WayPoints => _wayPoints;
+
+    private bool _hasSpawnRoute;
+    public void SetSpawnRoute(IEnumerable<GameObject> route)
+    {
+        _wayPoints = new List<GameObject>(route);
+        _hasSpawnRoute = true;
+    }
     public float AttackRange => _attackRange;
     public float Damage => _damage;
     public float HideThreshold => _hideThreshold;
@@ -389,8 +401,11 @@ public class NPC : NPCAgentBase
 
     private void Awake()
     {
-        ApplyStats();
-        InitAgent(); // BehaviorGraphAgent, Animator, collider thân, máu đầy
+    	ApplyStats();
+        InitAgent(); 
+        if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
+        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
+        _animator = GetComponentInChildren<Animator>();
         _weaponHolder = GetComponentInChildren<NPCWeaponHolder>();
         _morale = GetComponent<NPCMorale>();
         if (_voice == null) _voice = GetComponent<NPCVoice>();
@@ -734,7 +749,17 @@ public class NPC : NPCAgentBase
         else if (_stats == null && coverTag.ObjectValue is string tag && !string.IsNullOrEmpty(tag)) _coverTag = tag;
         else Set(CoverTagVar, _coverTag);
 
-        if (!SyncWayPointsWithBlackboard()) missing.Add(WayPointsVar);
+        // WayPoints: Blackboard của prefab không giữ được object trong scene nên thường là list toàn phần tử None.
+        // Chỉ lấy list Blackboard khi có ít nhất 1 waypoint thật, không thì dùng list gán trong Inspector.
+        // Luôn bỏ phần tử None và ghi lại Blackboard để graph (ô WayPoints có nối biến) đọc đúng list.
+        _wayPoints.RemoveAll(w => w == null);
+        if (!TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints)) missing.Add(WayPointsVar);
+        else
+        {
+            if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
+                _wayPoints = list.FindAll(w => w != null);
+            Set(WayPointsVar, new List<GameObject>(_wayPoints));
+        }
 
         // Target: dùng object trong scene trên Blackboard; trống (hoặc là prefab asset) thì tìm theo tag rồi ghi lại.
         bool hasTargetVar = ReadTargetFromBlackboard();
