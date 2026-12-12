@@ -93,6 +93,14 @@ public class Hostage : NPCAgentBase
 
     [Header("Events (Hostage; OnSurrendered / OnRestrained / OnDied: NPCAgentBase)")]
     public UnityEvent OnScared;
+    public UnityEvent OnSurrendered;
+    public UnityEvent OnRestrained;
+    public UnityEvent OnDied;
+
+    /// <summary>Một con tin bất kỳ vừa chết.</summary>
+    public static event System.Action<Hostage> AnyDied;
+
+    [SerializeField] private BehaviorGraphAgent _behaviorAgent;
 
     private const float PerceptionInterval = 0.1f;
 
@@ -478,8 +486,9 @@ public class Hostage : NPCAgentBase
         StopMoving();
         Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
         OnDied?.Invoke();
-        bool waitHit = LastDamage.Type == DamageType.Bullet && _hitBeforeDeathMax > 0f && PlayHit(LastHitFromBack);
-        BeginDeath(waitHit);
+        AnyDied?.Invoke(this);
+        bool waitHit = bullet && _hitBeforeDeathMax > 0f && PlayHit(fromBack);
+        StartCoroutine(DieAfterHit(waitHit, fromBack));
     }
 
     /// <summary>

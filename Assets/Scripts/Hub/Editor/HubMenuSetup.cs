@@ -38,7 +38,7 @@ public static class HubMenuSetup
     static readonly Color TextMain = new Color(0.86f, 0.96f, 0.88f);
     static readonly Color ButtonInner = new Color(0.02f, 0.04f, 0.03f, 0.92f);
 
-    static TMP_FontAsset font;
+    internal static TMP_FontAsset font;
 
     [MenuItem("Tools/VR SWAT/Create Hub Menu")]
     public static void Create()
@@ -84,7 +84,7 @@ public static class HubMenuSetup
             Object.DestroyImmediate(defaultCam);
     }
 
-    static void EnsureEventSystem()
+    internal static void EnsureEventSystem()
     {
         var es = Object.FindFirstObjectByType<EventSystem>();
         if (!es) es = new GameObject("EventSystem", typeof(EventSystem)).GetComponent<EventSystem>();
@@ -204,7 +204,7 @@ public static class HubMenuSetup
         Undo.RegisterCreatedObjectUndo(root, "Create Hub Menu");
     }
 
-    static Button MakeButton(Transform parent, string name, string index, string labelText, string descText, Color accent)
+    internal static Button MakeButton(Transform parent, string name, string index, string labelText, string descText, Color accent)
     {
         var idleBorder = new Color(accent.r, accent.g, accent.b, 0.35f);
 
@@ -254,7 +254,7 @@ public static class HubMenuSetup
 
     // ---------- Helper dựng uGUI ----------
 
-    static void Place(RectTransform rt, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
+    internal static void Place(RectTransform rt, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
     {
         rt.anchorMin = aMin;
         rt.anchorMax = aMax;
@@ -263,7 +263,7 @@ public static class HubMenuSetup
         rt.sizeDelta = size;
     }
 
-    static Image Img(string name, Transform parent, Color color,
+    internal static Image Img(string name, Transform parent, Color color,
         Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -276,13 +276,13 @@ public static class HubMenuSetup
     }
 
     // Phủ kín parent, thụt vào inset ở cả bốn cạnh
-    static Image Stretch(string name, Transform parent, Color color, float inset)
+    internal static Image Stretch(string name, Transform parent, Color color, float inset)
     {
         return Img(name, parent, color, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
             Vector2.zero, new Vector2(-2f * inset, -2f * inset));
     }
 
-    static void Frame(string name, Transform parent, float inset, float thick, Color color)
+    internal static void Frame(string name, Transform parent, float inset, float thick, Color color)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
@@ -298,7 +298,7 @@ public static class HubMenuSetup
     }
 
     // Khung góc chữ L ở một góc: sx, sy = +-1 là góc phải/trái, trên/dưới
-    static void Corner(Transform parent, int sx, int sy, float inset, float length, float thick, Color color)
+    internal static void Corner(Transform parent, int sx, int sy, float inset, float length, float thick, Color color)
     {
         var a = new Vector2(sx > 0 ? 1f : 0f, sy > 0 ? 1f : 0f);
         var pos = new Vector2(-sx * inset, -sy * inset);
@@ -306,7 +306,7 @@ public static class HubMenuSetup
         Img("CornerV", parent, color, a, a, a, pos, new Vector2(thick, length));
     }
 
-    static TextMeshProUGUI Text(string name, Transform parent, string text, float size, Color color,
+    internal static TextMeshProUGUI Text(string name, Transform parent, string text, float size, Color color,
         TextAlignmentOptions align, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 box, float spacing)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -324,7 +324,7 @@ public static class HubMenuSetup
         return t;
     }
 
-    static void Set(Object target, string field, Object value)
+    internal static void Set(Object target, string field, Object value)
     {
         var so = new SerializedObject(target);
         so.FindProperty(field).objectReferenceValue = value;

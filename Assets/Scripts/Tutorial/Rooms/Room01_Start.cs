@@ -9,6 +9,8 @@ public class Room01_Start : TutorialRoomBase
     [SerializeField] TutorialArea doorArea;      // vạch trước cửa
     [SerializeField] DoorController firstDoor;   // cửa không khóa, cũng là lối ra (exitDoor để trống)
 
+    public override bool GuideDoorOnEnter => true;
+
     protected override IEnumerator Script()
     {
         SayIntro(CONST.TutorialLine.R1_WELCOME);

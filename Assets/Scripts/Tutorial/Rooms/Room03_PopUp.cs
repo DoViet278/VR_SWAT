@@ -13,6 +13,8 @@ public class Room03_PopUp : TutorialRoomBase
     [Tooltip("Số điểm cần để qua phòng")]
     [SerializeField, Min(1)] int required = 5;
 
+    public override TutorialArea GuideStartArea => spawner ? spawner.ShootingArea : null;
+
     protected override IEnumerator Script()
     {
         if (spawner == null)
@@ -31,7 +33,7 @@ public class Room03_PopUp : TutorialRoomBase
         spawner.ResetScore();
         spawner.Begin();
         Say(TutorialLine.R3_SHOOT);
-        yield return WaitFor(() => spawner.Hits >= required, () => spawner.Hits, required, "Targets");   // bảng hiện "Bia: x/8"
+        yield return WaitFor(() => spawner.Hits >= required, () => spawner.Hits, required, "Targets");   // bảng hiện "Targets x/required"
         spawner.Stop(true);
     }
 

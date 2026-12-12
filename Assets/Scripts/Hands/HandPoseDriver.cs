@@ -60,6 +60,13 @@ public class HandPoseDriver : MonoBehaviour
     private float targetWeight;
     private float blendRate;
 
+    // Chuyển thẳng từ dáng cầm này sang dáng cầm khác: nội suy từ dáng ngón đang hiển thị.
+    private readonly Quaternion[] fromRotations = new Quaternion[HandJoints.Count];
+    private readonly Quaternion[] lastRotations = new Quaternion[HandJoints.Count];
+    private bool hasOutput;          // lastRotations đã có dữ liệu của frame trước chưa
+    private float switchWeight = 1f; // 0 = dáng cũ, 1 = dáng mới
+    private float switchRate;
+
     private readonly List<Collider> disabledColliders = new List<Collider>();
     private float colliderRestoreTime = float.PositiveInfinity;
     private PhysicsHands physicsHands;
@@ -142,6 +149,8 @@ public class HandPoseDriver : MonoBehaviour
         pose = null;
         weight = 0f;
         targetWeight = 0f;
+        hasOutput = false;
+        switchWeight = 1f;
     }
 
     /// <summary>
@@ -178,6 +187,21 @@ public class HandPoseDriver : MonoBehaviour
         {
             ClearPose();
             return;
+        }
+
+        if (newPose != pose)
+        {
+            // Đang hiển thị một dáng khác thì chụp lại để nội suy, tay tự do thì weight đã lo.
+            if (hasOutput && weight > 0f && blendTime > 0f)
+            {
+                System.Array.Copy(lastRotations, fromRotations, HandJoints.Count);
+                switchWeight = 0f;
+                switchRate = 1f / blendTime;
+            }
+            else
+            {
+                switchWeight = 1f;
+            }
         }
 
         pose = newPose;
@@ -222,9 +246,19 @@ public class HandPoseDriver : MonoBehaviour
         UpdateColliderRestore();
 
         if (pose == null || weight <= 0.0001f || skeleton == null)
+        {
+            hasOutput = false;
             return;
+        }
 
         float trigger = pose.HasTriggerPose ? ReadTrigger() : 0f;
+
+        if (switchWeight < 1f)
+            switchWeight = Mathf.MoveTowards(switchWeight, 1f, switchRate * Time.deltaTime);
+
+        // Ease in/out cho cả hai phép blend, đỡ cứng hơn chạy đều.
+        float switchBlend = Mathf.SmoothStep(0f, 1f, switchWeight);
+        float poseBlend = Mathf.SmoothStep(0f, 1f, weight);
 
         for (int i = 0; i < HandJoints.Count; i++)
         {
@@ -244,12 +278,20 @@ public class HandPoseDriver : MonoBehaviour
                     target = Quaternion.Slerp(target, pose.GetTriggerIndexRotation(slot), trigger);
             }
 
+            if (switchWeight < 1f)
+                target = Quaternion.Slerp(fromRotations[i], target, switchBlend);
+
+            // Lưu dáng TRƯỚC khi trộn với Animator, kẻo lần đổi sau bị tính weight hai lần.
+            lastRotations[i] = target;
+
             // localRotation lúc này là output của Animator frame này, nên blend từ đó là blend từ
             // dáng tay tự do sang dáng cầm.
             bone.localRotation = weight >= 0.9999f
                 ? target
-                : Quaternion.Slerp(bone.localRotation, target, weight);
+                : Quaternion.Slerp(bone.localRotation, target, poseBlend);
         }
+
+        hasOutput = true;
     }
 
     private void UpdateWeight()

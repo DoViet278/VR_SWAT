@@ -6,7 +6,7 @@ namespace VRSwat.Tutorial
 {
     // Điều khiển cụm PopUpTarget: bật ngẫu nhiên từng bia (hoặc vài bia cùng lúc).
     // Chỉ bật bia mới khi người chơi đang đứng trong shootingArea. Ra khỏi vùng thì ngừng bật.
-    // Tự đếm điểm luôn (không cần TargetGroup): trúng bia địch +1.
+    // Tự đếm điểm luôn: trúng bia địch +1.
     public class PopUpSpawner : MonoBehaviour
     {
         [Tooltip("Để trống = tự lấy mọi PopUpTarget con")]
@@ -47,10 +47,9 @@ namespace VRSwat.Tutorial
                 if (t) t.Knocked -= OnKnocked;
         }
 
-        private void OnKnocked(ITutorialTarget t)
+        private void OnKnocked()
         {
-            if (!IsRunning) return;
-            else Hits++;
+            if (IsRunning) Hits++;
         }
 
         public void ResetScore() => Hits = 0;

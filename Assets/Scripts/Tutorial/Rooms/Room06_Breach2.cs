@@ -35,6 +35,9 @@ public class Room06_Breach2 : TutorialRoomBase
         Outline(lockedDoor, doorOn);
     }
 
+    public override bool GuideDoorOnEnter => true;
+    public override bool GuideHideNearDoor => true;
+
     protected override IEnumerator Script()
     {
         outlineSteps = true;
