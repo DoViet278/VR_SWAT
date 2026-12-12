@@ -476,7 +476,6 @@ public class Hostage : NPCAgentBase
         OnRestrained?.Invoke();
         AnyRestrained?.Invoke(this);
         ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
-        return true;
     }
 
     /// <summary>Giật mình (nổ gần) khi đang quỳ: kêu lên.</summary>
@@ -506,8 +505,8 @@ public class Hostage : NPCAgentBase
         Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
         OnDied?.Invoke();
         AnyDied?.Invoke(this);
-        bool waitHit = bullet && _hitBeforeDeathMax > 0f && PlayHit(fromBack);
-        StartCoroutine(DieAfterHit(waitHit, fromBack));
+        bool waitHit = LastDamage.Type == DamageType.Bullet && _hitBeforeDeathMax > 0f && PlayHit(LastHitFromBack);
+        BeginDeath(waitHit);
     }
 
     /// <summary>
