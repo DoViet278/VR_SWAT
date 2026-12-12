@@ -73,7 +73,7 @@ public static class EnemyCuffAttachPlayModeTests
     private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z).normalized;
 
     /// <summary>side = -1: nhìn từ sau lưng; 1: nhìn chéo từ bên phải-sau.</summary>
-    private static void Snapshot(Transform npc, float side, string tag)
+    internal static void Snapshot(Transform npc, float side, string tag, string prefix = "EnemyCuffAttach")
     {
         var go = new GameObject("CuffAttach Snapshot Camera");
         Camera cam = go.AddComponent<Camera>();
@@ -91,7 +91,7 @@ public static class EnemyCuffAttachPlayModeTests
         tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
         tex.Apply();
         RenderTexture.active = null;
-        string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath) ?? "", "Library", $"EnemyCuffAttach_{tag}.png");
+        string path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath) ?? "", "Library", $"{prefix}_{tag}.png");
         System.IO.File.WriteAllBytes(path, tex.EncodeToPNG());
         Object.Destroy(tex);
         cam.targetTexture = null;

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 329280ccda26b024a947b76287b2f962, type: 3}
+  m_Name: Teammate_NPCStats
+  m_EditorClassIdentifier: Assembly-CSharp::NPCStats
+  _maxHealth: 150
+  _regenPerSecond: 0
+  _regenDelay: 5
+  _damageTakenScale: 1
+  _bodyArmor: 0.5
+  _helmet: 0.35
+  _corpseLifetime: 60
+  _hitBeforeDeathMax: 2.6
+  _targetTag: Player
+  _playerPriority: 4
+  _targetHoldTime: 1.5
+  _attackRange: 10
+  _damage: 10
+  _viewDistance: 15
+  _viewAngle: 120
+  _hideThreshold: 50
+  _searchRadius: 10
+  _coverTag: Cover
+  _alertMemory: 2
+  _coverShots: {x: 2, y: 4}
+  _coverHideTime: {x: 3, y: 5}
+  _crouchSettleTime: 0.6
+  _standUpTime: 0.4
+  _dropWeaponTimeStanding: 1.5
+  _dropWeaponTimeCrouching: 1.2
+  _kneelColliderHeight: 1.1

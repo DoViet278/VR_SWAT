@@ -3,7 +3,6 @@ using Unity.Behavior;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
-using VRSwat.Tutorial;
 
 /// <summary>
 /// Con tin (Hostage): giữ trạng thái + đồng bộ với Behavior Graph "Hostage" (Assets/Behaviour Graphs/Hostage).
@@ -24,37 +23,21 @@ using VRSwat.Tutorial;
 /// (cùng quy ước với NPC). Animator: Assets/Animators/Hostage/Hostage.controller. Di chuyển dùng NPCLocomotion.
 /// </summary>
 [RequireComponent(typeof(BehaviorGraphAgent), typeof(NavMeshAgent), typeof(NPCLocomotion))]
-public class Hostage : MonoBehaviour, IDamageable
+public class Hostage : NPCAgentBase
 {
-    public const string TargetVar = "Target";
-    public const string WayPointsVar = "WayPoints";
-
     private static readonly int ScaredHash = Animator.StringToHash("Scared");
     private static readonly int CallHelpHash = Animator.StringToHash("CallHelp");
-    private static readonly int SurrenderHash = Animator.StringToHash("Surrender");
-    private static readonly int SurrenderedHash = Animator.StringToHash("Surrendered");
-    private static readonly int RestrainHash = Animator.StringToHash("Restrain");
-    private static readonly int FlinchHash = Animator.StringToHash("Flinch");
     private static readonly int DieFrontHash = Animator.StringToHash("DieFront");
     private static readonly int DieBackHash = Animator.StringToHash("DieBack");
-    private static readonly int MoveXHash = Animator.StringToHash("MoveX");
-    private static readonly int MoveYHash = Animator.StringToHash("MoveY");
 
-    [Header("Health")]
-    [SerializeField] private float _maxHealth = 50f;
+    [Header("Stats (ScriptableObject)")]
+    [Tooltip("Bộ thông số dùng chung (Assets/Scriptable Objects/NPC). Gán thì lúc vào màn chép mọi thông số từ đây " +
+             "(nguồn chính). Trống: dùng giá trị Inspector bên dưới như cũ.")]
+    [SerializeField] private HostageStats _stats;
 
-    [Header("Target")]
-    [Tooltip("Để trống: tự tìm object có tag TargetTag (người chơi).")]
-    [SerializeField] private GameObject _target;
-    [SerializeField] private string _targetTag = "Player";
-
-    [Header("Di chuyển (dùng khi WayPoints trên Blackboard trống)")]
-    [SerializeField] private List<GameObject> _wayPoints = new();
+    // _target, _targetTag, _viewDistance, _viewAngle, _wayPoints: NPCAgentBase (mặc định của con tin đặt trong Reset).
 
     [Header("Sợ hãi")]
-    [Tooltip("Nhìn thấy người chơi trong khoảng này (m).")]
-    [SerializeField] private float _viewDistance = 12f;
-    [SerializeField, Range(1f, 360f)] private float _viewAngle = 140f;
     [Tooltip("Người chơi lại gần trong khoảng này thì biết ngay, kể cả sau lưng.")]
     [SerializeField] private float _senseDistance = 3f;
     [Tooltip("Mất dấu người chơi bao lâu (giây) thì hết sợ.")]
@@ -76,8 +59,7 @@ public class Hostage : MonoBehaviour, IDamageable
     [SerializeField, Min(1)] private int _shoutsToComplyMax = 3;
     [Tooltip("Nhìn thấy người chơi liên tục bao lâu thì tự giơ tay (giây). 0 = chỉ giơ tay khi bị hô.")]
     [SerializeField] private float _autoComplyTime;
-    [Tooltip("Chiều cao collider thân khi quỳ.")]
-    [SerializeField] private float _kneelColliderHeight = 1.1f;
+    // Chiều cao collider thân khi quỳ (_kneelColliderHeight): NPCAgentBase.
 
     [Header("Còng")]
     [Tooltip("Còng xong bao lâu (giây) thì chạy tiếp anim cuffedFlinchGrenade (state CuffedFlinch). " +
@@ -105,13 +87,11 @@ public class Hostage : MonoBehaviour, IDamageable
     [Tooltip("Chạy tới chỗ khuất rồi thì nấp (ngồi ôm đầu) ngần này giây, không đi tuần tra quay lại; thấy cảnh sát thì thôi.")]
     [SerializeField] private float _hideAfterFleeTime = 30f;
 
-    [Header("Giọng nói (NPCVoice + bộ giọng Audios/NPC/Hostage/Hostage_Male_Voice)")]
-    [Tooltip("Trống: lấy NPCVoice trên object này (chưa có thì tự thêm).")]
-    [SerializeField] private NPCVoice _voice;
+    [Header("Giọng nói (NPCVoice ở NPCAgentBase, chưa có thì tự thêm; bộ giọng Audios/NPC/Hostage/Hostage_Male_Voice)")]
     [Tooltip("Đang sợ: rên / kêu lại sau mỗi khoảng này (giây, random trong khoảng).")]
     [SerializeField] private Vector2 _scaredVoiceInterval = new(5f, 9f);
 
-    [Header("Events")]
+    [Header("Events (Hostage; OnSurrendered / OnRestrained / OnDied: NPCAgentBase)")]
     public UnityEvent OnScared;
     public UnityEvent OnSurrendered;
     public UnityEvent OnRestrained;
@@ -124,9 +104,6 @@ public class Hostage : MonoBehaviour, IDamageable
 
     private const float PerceptionInterval = 0.1f;
 
-    private Animator _animator;
-    private CapsuleCollider _body;
-    private float _health;
     private float _lastSeenTime = float.NegativeInfinity;
     private float _seenSince = -1f;
     private float _nextPerception;
@@ -165,12 +142,6 @@ public class Hostage : MonoBehaviour, IDamageable
     }
     public float CallForHelpDuration => _callForHelpDuration;
 
-    /// <summary>Waypoint đang đi tới (GetNextWayPoint ghi, MoveToWayPoint đọc khi ô chưa nối Blackboard).</summary>
-    public GameObject CurrentWayPoint { get; set; }
-
-    public bool CanSeeTarget { get; private set; }
-    public bool IsSurrendered { get; private set; }
-    public bool IsRestrained { get; private set; }
 
     /// <summary>Đã bị hô đủ số lần (hoặc nhìn thấy đủ lâu): graph chuyển sang nhánh đầu hàng.</summary>
     public bool ComplyOrdered { get; private set; }
@@ -265,16 +236,52 @@ public class Hostage : MonoBehaviour, IDamageable
         _fleeNoiseTime = Time.time;
     }
 
-    private void Reset() => _behaviorAgent = GetComponent<BehaviorGraphAgent>();
+    protected override void Reset()
+    {
+        base.Reset();
+        _maxHealth = 50f; // con tin yếu hơn nghi phạm (mặc định cũ của Hostage)
+        _viewDistance = 12f;
+        _viewAngle = 140f;
+    }
+
+    /// <summary>Bộ thông số dùng chung đang gán (null = dùng giá trị Inspector).</summary>
+    public HostageStats Stats => _stats;
+
+    /// <summary>Chép thông số từ Stats vào con tin lúc vào màn. Chỉ đọc asset (mọi con tin dùng chung).</summary>
+    private void ApplyStats()
+    {
+        if (_stats == null) return;
+        ApplyAgentStats(_stats); // máu tối đa, chờ anim trúng đạn, TargetTag, tầm nhìn, chiều cao khi quỳ
+        _senseDistance = _stats.SenseDistance;
+        _scaredMemory = _stats.ScaredMemory;
+        _faceThreatSpeed = _stats.FaceThreatSpeed;
+        _callForHelp = _stats.CallForHelp;
+        _helpInterval = _stats.HelpInterval;
+        _callForHelpDuration = _stats.CallForHelpDuration;
+        _shoutsToComply = _stats.ShoutsToComply;
+        _shoutsToComplyMax = _stats.ShoutsToComplyMax;
+        _autoComplyTime = _stats.AutoComplyTime;
+        _cuffFlinchDelay = _stats.CuffFlinchDelay;
+        _fleeFromGunfire = _stats.FleeFromGunfire;
+        _fleeHearRadius = _stats.FleeHearRadius;
+        _fleeDistance = _stats.FleeDistance;
+        _fleeMemory = _stats.FleeMemory;
+        _cowerRadius = _stats.CowerRadius;
+        _explosionCowerRadius = _stats.ExplosionCowerRadius;
+        _cowerQuietTime = _stats.CowerQuietTime;
+        _hideAfterFleeTime = _stats.HideAfterFleeTime;
+        _scaredVoiceInterval = _stats.ScaredVoiceInterval;
+    }
 
     private void Awake()
     {
+    	ApplyStats();
+        InitAgent();
         if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
         if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
         _animator = GetComponentInChildren<Animator>();
         _body = GetComponent<CapsuleCollider>();
         if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<NPCVoice>();
-        _health = _maxHealth;
         _shoutsNeeded = Random.Range(_shoutsToComply, Mathf.Max(_shoutsToComply, _shoutsToComplyMax) + 1);
         ScheduleNextHelp();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
@@ -370,14 +377,14 @@ public class Hostage : MonoBehaviour, IDamageable
     }
 
     /// <summary>Bị đe dọa (nổ gần, đạn sượt qua...): sợ ngay như khi thấy người chơi.</summary>
-    public void NotifyThreat()
+    public override void NotifyThreat()
     {
         if (IsDead || IsSurrendered) return;
         _lastSeenTime = Time.time;
     }
 
     /// <summary>NPCStun báo vừa bị choáng: sợ, kêu lên.</summary>
-    public void NotifyStunned()
+    public override void NotifyStunned()
     {
         if (IsDead || IsSurrendered) return;
         _lastSeenTime = Time.time;
@@ -413,11 +420,11 @@ public class Hostage : MonoBehaviour, IDamageable
     private void FaceThreat()
     {
         GameObject threat = _seenPolice != null && _seenPolice.activeInHierarchy ? _seenPolice : _target;
-        if (threat == null || _faceThreatSpeed <= 0f) return;
-        Vector3 dir = threat.transform.position - transform.position;
-        dir.y = 0f;
-        if (dir.sqrMagnitude < 0.01f) return;
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), _faceThreatSpeed * Time.deltaTime);
+        if (threat == null) return;
+        // Đang quay nhìn tiếng súng (NPCNoiseAttention) thì thôi, kẻo hai bên giành nhau bước qua bước lại.
+        if (TryGetComponent(out NPCLocomotion locomotion) && locomotion.HasAttention) return;
+        // Quay bằng bước chân (không xoay trượt).
+        NPCStepTurn.Of(gameObject).Face(threat.transform.position - transform.position, _faceThreatSpeed, 20f);
     }
 
     // ---------- Các hành động (Action của graph gọi) ----------
@@ -446,42 +453,24 @@ public class Hostage : MonoBehaviour, IDamageable
     private void ScheduleScaredVoice() =>
         _nextScaredVoice = Time.time + Random.Range(_scaredVoiceInterval.x, Mathf.Max(_scaredVoiceInterval.x, _scaredVoiceInterval.y));
 
-    /// <summary>Giơ tay đầu hàng: dừng di chuyển, quỳ giơ tay, chờ còng. Trả false nếu đã chết / đã đầu hàng.</summary>
-    public bool Surrender()
+    // ---------- Đầu hàng / còng (khuôn chung ở NPCAgentBase.Surrender / Restrain / Flinch) ----------
+
+    /// <summary>Giơ tay: thôi sợ, không còn "thấy" người chơi (graph chuyển sang nhánh chờ còng).</summary>
+    protected override void BeforeSurrender()
     {
-        if (IsDead || IsSurrendered) return false;
-        IsSurrendered = true;
         ComplyOrdered = true;
         CanSeeTarget = false;
         SetScared(false);
-
-        StopMoving();
-        if (_animator != null)
-        {
-            _animator.SetFloat(MoveXHash, 0f);
-            _animator.SetFloat(MoveYHash, 0f);
-            _animator.SetBool(SurrenderedHash, true);
-            _animator.SetTrigger(SurrenderHash);
-        }
-        ShrinkBody();
-        Say(NPCVoiceLine.Comply);
-        OnSurrendered?.Invoke();
-        ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
-        return true;
     }
 
-    /// <summary>Còng tay con tin đã đầu hàng (HostageCuffable gọi). Trả false nếu chưa đầu hàng / đã còng / đã chết.</summary>
-    public bool Restrain()
+    /// <summary>
+    /// Chuỗi anim bị còng: Cuffed (cuffedHitFront) -> CuffedFlinch (cuffedFlinchGrenade) -> về lại Cuffed.
+    /// Hẹn nhịp thứ hai thay vì set cả 2 trigger trong cùng frame: trigger Flinch đặt cùng lúc với Restrain
+    /// sẽ bị tiêu ngay khi vừa vào Cuffed, cắt mất tư thế cuffedHitFront mà người chơi cần thấy.
+    /// </summary>
+    protected override void AfterRestrain()
     {
-        if (IsDead || !IsSurrendered || IsRestrained) return false;
-        IsRestrained = true;
-        if (_animator != null) _animator.SetTrigger(RestrainHash);
-
-        // Chuỗi anim bị còng: Cuffed (cuffedHitFront) -> CuffedFlinch (cuffedFlinchGrenade) -> về lại Cuffed.
-        // Hẹn nhịp thứ hai thay vì set cả 2 trigger trong cùng frame: trigger Flinch đặt cùng lúc với Restrain
-        // sẽ bị tiêu ngay khi vừa vào Cuffed, cắt mất tư thế cuffedHitFront mà người chơi cần thấy.
         _cuffFlinchAt = _cuffFlinchDelay < 0f ? -1f : Time.time + _cuffFlinchDelay;
-
         Say(NPCVoiceLine.Cuffed);
         _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
         OnRestrained?.Invoke();
@@ -490,85 +479,28 @@ public class Hostage : MonoBehaviour, IDamageable
         return true;
     }
 
-    /// <summary>Giật mình (nổ gần) khi đang quỳ.</summary>
-    public void Flinch()
+    /// <summary>Giật mình (nổ gần) khi đang quỳ: kêu lên.</summary>
+    protected override void OnFlinch() => Say(NPCVoiceLine.Scared);
+
+    // ---------- Sát thương (khuôn chung ở NPCAgentBase.ApplyDamage; con tin không có giáp) ----------
+
+    /// <summary>Không biết kẻ bắn và không có đầu người chơi: lấy hướng từ người chơi (Target).</summary>
+    protected override GameObject ShotFallbackOrigin => _target;
+
+    /// <summary>Bị bắn: sợ ngay.</summary>
+    protected override void HandleDamaged(DamageInfo info, float amount) => NotifyThreat();
+
+    protected override void OnHurt(DamageInfo info)
     {
-        if (IsDead || !IsSurrendered) return;
-        if (_animator != null) _animator.SetTrigger(FlinchHash);
-        Say(NPCVoiceLine.Scared);
+        Say(NPCVoiceLine.Hurt);
+        if (info.Type == DamageType.Bullet) PlayHit(LastHitFromBack);
     }
 
-    private void StopMoving()
+    /// <summary>Chết: tắt graph, đứng lại ngay. Trúng đạn: phát anim trúng đạn cho xong rồi mới phát anim chết.</summary>
+    protected override void Die()
     {
-        if (TryGetComponent(out NPCLocomotion locomotion)) locomotion.enabled = false;
-        if (NPCActionUtils.TryGetAgent(gameObject, out NavMeshAgent agent))
-        {
-            agent.ResetPath();
-            agent.velocity = Vector3.zero;
-            agent.isStopped = true;
-        }
-    }
-
-    private void ShrinkBody()
-    {
-        if (_body == null) return;
-        _body.height = Mathf.Min(_body.height, _kneelColliderHeight);
-        _body.center = new Vector3(_body.center.x, _body.height * 0.5f, _body.center.z);
-    }
-
-    /// <summary>Nói một câu (NPCVoice lo ưu tiên, cooldown, không lặp clip).</summary>
-    private bool Say(NPCVoiceLine line) => _voice != null && _voice.Play(line);
-
-    // ---------- Sát thương ----------
-
-    /// <summary>Hệ thống cũ: SendMessage("TakeDamage", float) (coi như đạn, vùng random).</summary>
-    public void TakeDamage(float amount) => ApplyDamage(new DamageInfo { Amount = amount, Type = DamageType.Bullet });
-
-    /// <summary>Súng / lựu đạn của người chơi (IDamageable): quả VRGrenade vừa nổ gần đó = nổ, không thì đạn (vùng trúng thật).</summary>
-    void IDamageable.ApplyDamage(float damage, RaycastHit hit)
-    {
-        if (DamageSources.TryFindExplodingGrenade(hit.point, out Vector3 center))
-        {
-            ApplyDamage(DamageInfo.Explosion(damage, center));
-            return;
-        }
-        Transform head = Teammate.PlayerHead;
-        Vector3 from = head != null ? head.position : _target != null ? _target.transform.position : hit.point + hit.normal;
-        ApplyDamage(DamageInfo.Bullet(damage, from).WithPoint(hit.point));
-    }
-
-    /// <summary>Nhận sát thương (hệ thống mới): vùng trúng (đầu x3, tay chân x0.6), con tin không có giáp.</summary>
-    public void ApplyDamage(DamageInfo info)
-    {
-        if (IsDead || info.Amount <= 0f) return;
-        if (!info.ZoneKnown)
-            info = info.WithZone(info.HasPoint && info.Type == DamageType.Bullet ? DamageModel.ZoneOf(gameObject, info.Point)
-                : info.Type == DamageType.Bullet ? DamageModel.RollAimedZone(0.5f) : HitZone.Torso);
-        LastDamage = info;
-        ApplyDamage(DamageModel.Resolve(info, 0f, 0f), info.HasFrom ? info.From : (Vector3?)null);
-    }
-
-    /// <summary>Lần trúng gần nhất.</summary>
-    public DamageInfo LastDamage { get; private set; }
-
-    private void ApplyDamage(float amount, Vector3? hitFrom)
-    {
-        if (IsDead || amount <= 0f) return;
-        _health = Mathf.Max(0f, _health - amount);
-        NotifyThreat();
-        bool fromBack = hitFrom.HasValue && transform.InverseTransformPoint(hitFrom.Value).z < 0f;
-        bool bullet = LastDamage.Type == DamageType.Bullet;
-        if (!IsDead)
-        {
-            Say(NPCVoiceLine.Hurt);
-            if (bullet) PlayHit(fromBack);
-            return;
-        }
-
-        // Chết: tắt graph, đứng lại ngay. Trúng đạn: phát anim trúng đạn cho xong rồi mới phát anim chết.
         Debug.Log($"[Hostage] {name} chết ({LastDamage}).", this);
-        if (_behaviorAgent != null && _behaviorAgent.enabled) _behaviorAgent.End();
-        if (_behaviorAgent != null) _behaviorAgent.enabled = false;
+        StopBehaviorGraph();
         SetScared(false);
         StopMoving();
         Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
@@ -578,16 +510,10 @@ public class Hostage : MonoBehaviour, IDamageable
         StartCoroutine(DieAfterHit(waitHit, fromBack));
     }
 
-    [Tooltip("Trúng đạn chết: chờ anim trúng đạn phát xong tối đa ngần này (giây) rồi mới phát anim chết. 0 = chết ngay.")]
-    [SerializeField] private float _hitBeforeDeathMax = 2.6f;
-
-    private static readonly int HitFrontHash = Animator.StringToHash("HitFront");
-    private static readonly int HitBackHash = Animator.StringToHash("HitBack");
-
-    /// <summary>Đang phát anim trúng đạn trước khi chết (đã IsDead nhưng chưa phát anim chết).</summary>
-    public bool IsDying { get; private set; }
-
-    /// <summary>Anim trúng đạn: đứng thì HitFront / HitBack, đang quỳ / bị còng thì giật mình (Flinch). false = không có anim.</summary>
+    /// <summary>
+    /// Anim trúng đạn: đứng thì HitFront / HitBack (con tin chỉ có 2 hướng; hash ở NPCAgentBase), đang quỳ / bị còng thì
+    /// giật mình (Flinch). false = không có anim.
+    /// </summary>
     private bool PlayHit(bool fromBack)
     {
         if (_animator == null) return false;
@@ -597,24 +523,18 @@ public class Hostage : MonoBehaviour, IDamageable
             return true;
         }
         int hash = fromBack ? HitBackHash : HitFrontHash;
-        foreach (AnimatorControllerParameter p in _animator.parameters)
-            if (p.nameHash == hash)
-            {
-                _animator.SetTrigger(hash);
-                return true;
-            }
-        return false;
+        if (!HasAnimatorParameter(hash)) return false;
+        _animator.SetTrigger(hash);
+        return true;
     }
 
-    private System.Collections.IEnumerator DieAfterHit(bool waitHit, bool fromBack)
+    /// <summary>Hết anim trúng đạn: tắt agent / collider, phát anim chết (đứng / quỳ), rồi ragdoll.</summary>
+    protected override void PlayDeath()
     {
-        IsDying = true;
-        if (waitHit) yield return NPCHitReaction.WaitForHit(_animator, _hitBeforeDeathMax);
-        IsDying = false;
         if (TryGetComponent(out NavMeshAgent agent)) agent.enabled = false;
         foreach (Collider col in GetComponentsInChildren<Collider>()) col.enabled = false;
         // Animator: Surrendered chọn anim chết đứng / quỳ.
-        if (_animator != null) _animator.SetTrigger(fromBack ? DieBackHash : DieFrontHash);
+        if (_animator != null) _animator.SetTrigger(LastHitFromBack ? DieBackHash : DieFrontHash);
         NPCRagdoll.Begin(gameObject); // hết anim chết thì ragdoll nằm hẳn xuống đất
     }
 
@@ -630,44 +550,25 @@ public class Hostage : MonoBehaviour, IDamageable
             Set(WayPointsVar, new List<GameObject>(_wayPoints));
         }
 
-        if (TryGetVariable(TargetVar, out BlackboardVariable target)
-            && target.ObjectValue is GameObject go && go != null && go.scene.IsValid())
-            _target = go;
-        if (_target == null && !string.IsNullOrEmpty(_targetTag)) _target = GameObject.FindWithTag(_targetTag);
-        if (target != null) Set(TargetVar, _target);
+        bool hasTargetVar = ReadTargetFromBlackboard();
+        if (_target == null) _target = FindTargetByTag();
+        if (hasTargetVar) Set(TargetVar, _target);
 
         if (_target == null)
             Debug.LogWarning($"[Hostage] {name}: chưa có Target (không tìm thấy object tag '{_targetTag}').", this);
-        if (TryGetComponent(out NavMeshAgent agent) && agent.enabled && !agent.isOnNavMesh)
-            Debug.LogWarning($"[Hostage] {name}: không đứng trên NavMesh nên không di chuyển được. Hãy bake NavMesh cho scene.", this);
-    }
-
-    private bool Set<T>(string variable, T value) => _behaviorAgent != null && _behaviorAgent.SetVariableValue(variable, value);
-
-    private bool TryGetVariable(string variable, out BlackboardVariable value)
-    {
-        value = null;
-        return _behaviorAgent != null && _behaviorAgent.GetVariable(variable, out value);
+        WarnIfOffNavMesh("Hostage");
     }
 
     private void OnDrawGizmosSelected()
     {
-        Vector3 pos = transform.position;
-        Gizmos.color = Color.yellow;
-        Vector3 eye = pos + Vector3.up * NPCConditionUtils.EyeHeight;
-        Vector3 left = Quaternion.Euler(0f, -_viewAngle * 0.5f, 0f) * transform.forward;
-        Vector3 right = Quaternion.Euler(0f, _viewAngle * 0.5f, 0f) * transform.forward;
-        Gizmos.DrawLine(eye, eye + left * _viewDistance);
-        Gizmos.DrawLine(eye, eye + right * _viewDistance);
-        Gizmos.DrawWireSphere(pos, _senseDistance);
+        // Ngoài Play: vẽ theo Stats (nếu có), vì bản sao trên Hostage chỉ được chép lúc vào màn.
+        HostageStats s = !Application.isPlaying ? _stats : null;
+        float viewAngle = s != null ? s.ViewAngle : _viewAngle;
+        float viewDistance = s != null ? s.ViewDistance : _viewDistance;
+        float senseDistance = s != null ? s.SenseDistance : _senseDistance;
 
-        Gizmos.color = Color.green;
-        for (int i = 0; i < _wayPoints.Count; i++)
-        {
-            if (_wayPoints[i] == null) continue;
-            GameObject next = _wayPoints[(i + 1) % _wayPoints.Count];
-            Gizmos.DrawSphere(_wayPoints[i].transform.position, 0.2f);
-            if (next != null) Gizmos.DrawLine(_wayPoints[i].transform.position, next.transform.position);
-        }
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, senseDistance);
+        DrawViewAndPatrolGizmos(viewDistance, viewAngle);
     }
 }

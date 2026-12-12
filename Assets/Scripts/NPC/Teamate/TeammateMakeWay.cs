@@ -81,6 +81,13 @@ public class TeammateMakeWay : MonoBehaviour
 
     public bool CanYieldNow => CommandAllowsYield(SquadController.Instance);
 
+    /// <summary>
+    /// Vào màn với Follow Player On Start tắt và người chơi chưa ra lệnh nào (còn nguyên lệnh HoldAim đầu tiên): đứng
+    /// yên tại chỗ chờ lệnh, không bước tránh khi người chơi đi lại gần (trước đây bị đẩy dạt vào tường).
+    /// </summary>
+    private bool HoldingStartPost =>
+        _teammate != null && _teammate.OrderId <= 1 && _teammate.Order == TeammateOrder.HoldAim;
+
     private void Awake()
     {
         _loco = GetComponent<NPCLocomotion>();
@@ -102,7 +109,7 @@ public class TeammateMakeWay : MonoBehaviour
             return;
         }
         // Đang làm lệnh của người chơi (trừ Follow Me / Move Forward / Cover Me): không tránh cho tới khi xong lệnh.
-        if (!CanYieldNow)
+        if (!CanYieldNow || HoldingStartPost)
         {
             Release();
             _returning = false;

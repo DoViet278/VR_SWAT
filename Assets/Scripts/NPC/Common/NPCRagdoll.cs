@@ -26,6 +26,12 @@ public class NPCRagdoll : MonoBehaviour
     [Tooltip("Vận tốc (m/s) đẩy thân trên theo hướng đang nghiêng lúc chuyển ragdoll, để xác ngã hẳn thay vì quỳ gập.")]
     [SerializeField] private float _topplePush = 1.6f;
 
+    [Tooltip("Vận tốc (m/s) đạn đẩy xác theo hướng bay của đạn (xương gần điểm trúng nhận đủ, xương khác nhận ít hơn).")]
+    [SerializeField] private float _bulletPush = 1.4f;
+    [Tooltip("Vận tốc (m/s) vụ nổ đẩy xác ở sát tâm nổ (giảm dần tới hết ở rìa 6 m), hất lên một chút.")]
+    [SerializeField] private float _explosionPush = 6f;
+    [SerializeField] private float _explosionRange = 6f;
+
     private const float MinAnimTime = 0.35f; // trigger Die* đã được Animator nhận + bắt đầu transition
     private const float RestSpeed = 0.08f;
     private const float MaxInheritSpeed = 4f;
@@ -69,7 +75,50 @@ public class NPCRagdoll : MonoBehaviour
             HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg,
             HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm,
         }.Select(b => _animator.GetBoneTransform(b)).Where(t => t != null).ToArray();
+        // Phát sát thương gây chết (đạn / nổ): ragdoll nhận xung lực từ đó khi được dựng.
+        if (TryGetComponent(out NPCAgentBase agent) && agent.LastDamage.HasFrom && agent.LastDamage.Type != DamageType.Flash)
+        {
+            _hit = agent.LastDamage;
+            _hasHit = true;
+        }
         State = Phase.Animating;
+    }
+
+    private DamageInfo _hit;
+    private bool _hasHit;
+    /// <summary>Vận tốc lớn nhất (m/s) xung lực sát thương đã cộng vào các xương lúc dựng ragdoll (0 = không có).</summary>
+    public float AppliedPush { get; private set; }
+
+    /// <summary>Đạn / vụ nổ gây chết đẩy xác: đạn theo hướng bay, nổ theo hướng từ tâm nổ ra và hất lên.</summary>
+    private void ApplyHitPush(Transform hips)
+    {
+        if (!_hasHit) return;
+        Vector3 center = hips.position;
+        Vector3 away = center - _hit.From;
+        float dist = away.magnitude;
+        Vector3 dir = dist > 0.01f ? away / dist : -transform.forward;
+        float speed;
+        if (_hit.Type == DamageType.Explosion)
+        {
+            speed = _explosionPush * Mathf.Clamp01(1f - dist / Mathf.Max(0.1f, _explosionRange));
+            dir = (Vector3.ProjectOnPlane(dir, Vector3.up).normalized + Vector3.up * 0.5f).normalized;
+        }
+        else
+        {
+            speed = _bulletPush;
+            dir = Vector3.ProjectOnPlane(dir, Vector3.up).sqrMagnitude > 1e-4f ? Vector3.ProjectOnPlane(dir, Vector3.up).normalized : dir;
+        }
+        if (speed <= 0f) return;
+        Vector3 point = _hit.HasPoint ? _hit.Point : center;
+        foreach (Rigidbody rb in _bodies)
+        {
+            if (rb == null) continue;
+            // Bom: cả thân. Đạn: xương càng gần điểm trúng càng nhận nhiều (1 m trở ra còn 30%).
+            float k = _hit.Type == DamageType.Explosion ? 1f : Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(Vector3.Distance(rb.position, point)));
+            Vector3 dv = dir * (speed * k);
+            rb.linearVelocity += dv;
+            AppliedPush = Mathf.Max(AppliedPush, dv.magnitude);
+        }
     }
 
     // Sau Animator: xương đã ở tư thế frame này -> đo vận tốc, quyết định chuyển ragdoll.
@@ -134,6 +183,7 @@ public class NPCRagdoll : MonoBehaviour
                 if (k > 0f) rb.linearVelocity += dir * (_topplePush * k);
             }
         }
+        if (hips != null) ApplyHitPush(hips);
     }
 
     /// <summary>

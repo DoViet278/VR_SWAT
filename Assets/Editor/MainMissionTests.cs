@@ -69,16 +69,16 @@ public class MainMissionTests
         enemies[2].Surrender();
         enemies[2].ApplyDamage(lethal); // -150
         enemies[3].Surrender();
-        enemies[3].Restrain(officer);
+        enemies[3].Restrain();
         var officerHit = lethal;
         officerHit.Source = officer.gameObject;
         enemies[4].ApplyDamage(officerHit);
         foreach (var hostage in hostages) hostage.Surrender();
-        hostages[0].Restrain(player); // +100
+        hostages[0].Restrain(); // +100
         var cuffs = hostages[1].GetComponent<HostageCuffable>();
         Assert.IsTrue(cuffs.BeginAICuff(officer));
         Assert.IsTrue(cuffs.TickAICuff(officer, 1f, 1f));
-        hostages[2].Restrain(officer);
+        hostages[2].Restrain();
         hostages[0].ApplyDamage(officerHit);
 
         yield return null;
@@ -88,7 +88,10 @@ public class MainMissionTests
         Assert.That(anchor.GetComponentsInChildren<Canvas>().Length, Is.EqualTo(2));
         var labels = anchor.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
         Assert.That(labels, Does.Contain("A HOSTAGE WAS KILLED"));
-        Assert.That(labels.Any(label => label.StartsWith("TOTAL SCORE  0 ")), Is.True);
+        Assert.That(labels, Does.Contain("TOTAL SCORE  350"));
+        var title = anchor.GetComponentsInChildren<TMP_Text>().Single(t => t.name == "Title");
+        title.ForceMeshUpdate();
+        Assert.That(title.GetParsedText(), Does.Match(@"^MISSION FAILED\nPLAY TIME  \d+:\d{2}\.\d$"));
         Assert.That(PlayerPrefs.GetString(BoardKey, ""), Is.EqualTo(previous));
         var overlay = Camera.main.GetUniversalAdditionalCameraData().cameraStack.Last();
         Assert.That(overlay.GetUniversalAdditionalCameraData().clearDepth, Is.True);
@@ -118,12 +121,12 @@ public class MainMissionTests
             foreach (var enemy in NPC.Active.Where(n => n.Team == Team.Suspect).ToArray())
             {
                 enemy.Surrender();
-                Assert.IsTrue(enemy.Restrain(SwatPlayerHealth.Instance));
+                Assert.IsTrue(enemy.Restrain());
             }
             foreach (var hostage in Hostage.Active.ToArray())
             {
                 hostage.Surrender();
-                Assert.IsTrue(hostage.Restrain(SwatPlayerHealth.Instance));
+                Assert.IsTrue(hostage.Restrain());
             }
 
             until = Time.realtimeSinceStartupAsDouble + 3d;

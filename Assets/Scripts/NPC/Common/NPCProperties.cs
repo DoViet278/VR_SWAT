@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
 using UnityEngine.Serialization;
-using VRSwat.Tutorial;
+
 
 /// <summary>Phe của NPC. Suspect = địch, Police = đồng đội của người chơi.</summary>
 public enum Team
@@ -18,10 +18,12 @@ public enum Team
 /// Thành phần chính của NPC: giữ máu và đồng bộ thông số với Blackboard của Behavior Graph
 /// để Conditions / Actions đọc chung một nguồn.
 ///
-/// Blackboard (giá trị gán trên BehaviorGraphAgent) là NGUỒN CHÍNH: khi chạy, NPC đọc AttackRange, Damage,
-/// ViewDistance, ViewAngle, HideThreshold, SearchRadius, CoverTag, WayPoints từ Blackboard.
-/// Giá trị trong Inspector của NPC chỉ dùng khi Blackboard thiếu biến đó (hoặc WayPoints không có phần tử nào khác None).
-/// NPC chỉ GHI vào Blackboard: Health (máu hiện tại) và Target (khi Blackboard chưa có object trong scene).
+/// Thông số (thứ tự ưu tiên):
+/// 1. Có gán Stats (NPCStats, ScriptableObject trong Assets/Scriptable Objects/NPC): Stats là NGUỒN CHÍNH. Lúc vào màn
+///    NPC chép thông số từ Stats rồi GHI AttackRange, Damage, ViewDistance, ViewAngle, HideThreshold, SearchRadius, CoverTag
+///    lên Blackboard để Conditions / Actions đọc đúng giá trị đó.
+/// 2. Không gán Stats (cách cũ): NPC ĐỌC các biến đó từ Blackboard (giá trị > 0); Inspector chỉ dùng khi Blackboard thiếu.
+/// WayPoints / Target là riêng từng NPC trong scene, không nằm trong Stats. NPC luôn GHI Health (máu hiện tại) lên Blackboard.
 ///
 /// Đầu hàng (Surrender): tắt Behavior Graph, thả súng, quỳ giơ tay (anim complyXXX). Khi đã đầu hàng, NPC tự xử lý
 /// trúng đạn / chết (graph đã tắt). Restrain = bị còng. Có NPCMorale thì morale quyết định khi nào đầu hàng
@@ -34,11 +36,9 @@ public enum Team
 /// - Police: Target là NPC phe Suspect gần nhất đang nhìn thấy, còn sống, chưa đầu hàng (không tìm tag Player).
 /// </summary>
 [RequireComponent(typeof(BehaviorGraphAgent), typeof(NavMeshAgent), typeof(NPCLocomotion))]
-public class NPC : MonoBehaviour, IDamageable
+public class NPC : NPCAgentBase
 {
     public const string HealthVar = "Health";
-    public const string TargetVar = "Target";
-    public const string WayPointsVar = "WayPoints";
     public const string IndexVar = "Index";
     public const string AttackRangeVar = "AttackRange";
     public const string DamageVar = "Damage";
@@ -48,14 +48,13 @@ public class NPC : MonoBehaviour, IDamageable
     public const string SearchRadiusVar = "SearchRadius";
     public const string CoverTagVar = "CoverTag";
 
-    private static readonly int HitFrontHash = Animator.StringToHash("HitFront");
-    private static readonly int HitBackHash = Animator.StringToHash("HitBack");
-    private static readonly int HitLeftHash = Animator.StringToHash("HitLeft");
-    private static readonly int HitRightHash = Animator.StringToHash("HitRight");
 
-    [Header("Health")]
-    [FormerlySerializedAs("_health")]
-    [SerializeField] private float _maxHealth = 100f;
+    [Header("Stats (ScriptableObject)")]
+    [Tooltip("Bộ thông số dùng chung (Assets/Scriptable Objects/NPC). Gán thì đây là NGUỒN CHÍNH: lúc vào màn chép các thông số " +
+             "vào NPC rồi ghi lên Blackboard. Trống: dùng giá trị Inspector bên dưới (Blackboard ưu tiên hơn) như cũ.")]
+    [SerializeField] private NPCStats _stats;
+
+    [Header("Health (máu tối đa: NPCAgentBase)")]
     [Tooltip("Máu hồi mỗi giây khi không bị bắn trong RegenDelay giây. 0 = không hồi.")]
     [SerializeField] private float _regenPerSecond;
     [SerializeField] private float _regenDelay = 5f;
@@ -72,23 +71,15 @@ public class NPC : MonoBehaviour, IDamageable
     [Header("Target")]
     [Tooltip("Suspect = địch (bắn người chơi và đồng đội). Police = đồng đội (bắn NPC phe Suspect).")]
     [SerializeField] private Team _team = Team.Suspect;
-    [Tooltip("Để trống: tự tìm object có tag TargetTag (vd. XR Origin của người chơi). Phe Police bỏ qua.")]
-    [SerializeField] private GameObject _target;
-    [SerializeField] private string _targetTag = "Player";
+    // _target, _targetTag, _viewDistance, _viewAngle, _wayPoints: NPCAgentBase.
     [Tooltip("Phe Suspect: khi chọn giữa người chơi và đồng đội đang thấy, người chơi được trừ ngần này mét.")]
     [SerializeField] private float _playerPriority = 4f;
     [Tooltip("Đã có mục tiêu thì giữ ít nhất ngần này giây rồi mới đổi (không quay qua quay lại).")]
     [SerializeField] private float _targetHoldTime = 1.5f;
 
-    [Header("Patrol (dùng khi WayPoints trên Blackboard rỗng)")]
-    [SerializeField] private List<GameObject> _wayPoints = new();
-
     [Header("Combat (dùng khi Blackboard thiếu biến)")]
     [SerializeField] private float _attackRange = 10f;
     [SerializeField] private float _damage = 10f;
-    [FormerlySerializedAs("_detectionRange")]
-    [SerializeField] private float _viewDistance = 15f;
-    [SerializeField, Range(1f, 360f)] private float _viewAngle = 120f;
 
     [Header("Cover (dùng khi Blackboard thiếu biến)")]
     [SerializeField] private float _hideThreshold = 50f;
@@ -114,36 +105,20 @@ public class NPC : MonoBehaviour, IDamageable
     [SerializeField] private float _dropWeaponTimeStanding = 1.5f;
     [Tooltip("Giây từ lúc bắt đầu anim đầu hàng (đang ngồi, cDropWeapon1) tới lúc súng rời tay.")]
     [SerializeField] private float _dropWeaponTimeCrouching = 1.2f;
-    [Tooltip("Chiều cao collider thân khi quỳ đầu hàng.")]
-    [SerializeField] private float _kneelColliderHeight = 1.1f;
+    // Chiều cao collider khi quỳ (_kneelColliderHeight), OnDied / OnSurrendered / OnRestrained: NPCAgentBase.
 
-    [Header("Events")]
+    [Header("Events (NPC)")]
     public UnityEvent<float> OnDamaged;
-    public UnityEvent OnDied;
-    public UnityEvent OnSurrendered;
-    public UnityEvent OnRestrained;
-
-    [SerializeField] private BehaviorGraphAgent _behaviorAgent;
 
     private const float PerceptionInterval = 0.1f;
     private const float InCoverDistance = 1f;
     private const float CoverProtectAngle = 110f;
     private static readonly int IsCrouchingHash = Animator.StringToHash("IsCrouching");
-    private static readonly int SurrenderHash = Animator.StringToHash("Surrender");
-    private static readonly int SurrenderedHash = Animator.StringToHash("Surrendered");
-    private static readonly int RestrainHash = Animator.StringToHash("Restrain");
-    private static readonly int FlinchHash = Animator.StringToHash("Flinch");
-    private static readonly int MoveXHash = Animator.StringToHash("MoveX");
-    private static readonly int MoveYHash = Animator.StringToHash("MoveY");
 
-    private Animator _animator;
     private NPCWeaponHolder _weaponHolder;
     private NPCMorale _morale;
-    private NPCVoice _voice;
     private bool _wasAlerted;
-    private CapsuleCollider _body;
     private bool _surrenderPending;
-    private float _health;
     private float _lastHitTime = float.NegativeInfinity;
     private float _lastSeenTime = float.NegativeInfinity;
     private float _nextPerception;
@@ -163,22 +138,70 @@ public class NPC : MonoBehaviour, IDamageable
     /// <summary>(NPC, sát thương thực nhận, thông tin) mỗi lần trúng.</summary>
     public static event System.Action<NPC, float, DamageInfo> AnyDamaged;
 
-    private bool _deathHandled;
+    private bool _statsApplied;
+
+    /// <summary>Bộ thông số dùng chung đang gán (null = dùng giá trị Inspector).</summary>
+    public NPCStats Stats => _stats;
+
+    /// <summary>
+    /// Chép thông số từ Stats vào NPC (một lần). Gọi đầu Awake và trước mọi setter công khai, vì Teammate có thể đặt
+    /// máu / giáp trước khi NPC.Awake chạy: chép sau sẽ ghi đè mất giá trị Teammate đặt (vd. bất tử).
+    /// Chỉ đọc asset, không bao giờ ghi trạng thái lúc chạy vào asset (mọi NPC dùng chung).
+    /// </summary>
+    private void ApplyStats()
+    {
+        if (_statsApplied) return;
+        _statsApplied = true;
+        if (_stats == null) return;
+
+        ApplyAgentStats(_stats); // máu tối đa, chờ anim trúng đạn, TargetTag, tầm nhìn, chiều cao khi quỳ
+        _regenPerSecond = _stats.RegenPerSecond;
+        _regenDelay = _stats.RegenDelay;
+        _damageTakenScale = _stats.DamageTakenScale;
+        _bodyArmor = _stats.BodyArmor;
+        _helmet = _stats.Helmet;
+        _corpseLifetime = _stats.CorpseLifetime;
+
+        _playerPriority = _stats.PlayerPriority;
+        _targetHoldTime = _stats.TargetHoldTime;
+
+        _attackRange = _stats.AttackRange;
+        _damage = _stats.Damage;
+
+        _hideThreshold = _stats.HideThreshold;
+        _searchRadius = _stats.SearchRadius;
+        _coverTag = _stats.CoverTag;
+
+        _alertMemory = _stats.AlertMemory;
+
+        _coverShots = _stats.CoverShots;
+        _coverHideTime = _stats.CoverHideTime;
+        _crouchSettleTime = _stats.CrouchSettleTime;
+        _standUpTime = _stats.StandUpTime;
+
+        _dropWeaponTimeStanding = _stats.DropWeaponTimeStanding;
+        _dropWeaponTimeCrouching = _stats.DropWeaponTimeCrouching;
+    }
 
     public float BodyArmor
     {
         get => _bodyArmor;
-        set => _bodyArmor = Mathf.Clamp01(value);
+        set
+        {
+            ApplyStats();
+            _bodyArmor = Mathf.Clamp01(value);
+        }
     }
 
     public float Helmet
     {
         get => _helmet;
-        set => _helmet = Mathf.Clamp01(value);
+        set
+        {
+            ApplyStats();
+            _helmet = Mathf.Clamp01(value);
+        }
     }
-
-    /// <summary>Lần trúng gần nhất (loại, vùng, hướng).</summary>
-    public DamageInfo LastDamage { get; private set; }
 
     /// <summary>
     /// Đặt máu tối đa (và hồi đầy) lúc khởi tạo, vd. Teammate. Gọi được cả trước NPC.Awake (lúc _health còn 0): không
@@ -189,8 +212,9 @@ public class NPC : MonoBehaviour, IDamageable
 
     public void SetMaxHealth(float max)
     {
+        ApplyStats();
         _maxHealth = Mathf.Max(1f, max);
-        if (!_deathHandled) _health = _maxHealth;
+        if (!DeathHandled) _health = _maxHealth;
         if (_health > 0f) Set(HealthVar, _health);
     }
 
@@ -201,7 +225,11 @@ public class NPC : MonoBehaviour, IDamageable
     public float DamageTakenScale
     {
         get => _damageTakenScale;
-        set => _damageTakenScale = Mathf.Max(0f, value);
+        set
+        {
+            ApplyStats();
+            _damageTakenScale = Mathf.Max(0f, value);
+        }
     }
 
     public float Health => _health;
@@ -218,14 +246,9 @@ public class NPC : MonoBehaviour, IDamageable
     }
     public float AttackRange => _attackRange;
     public float Damage => _damage;
-    public float ViewDistance => _viewDistance;
-    public float ViewAngle => _viewAngle;
     public float HideThreshold => _hideThreshold;
     public float SearchRadius => _searchRadius;
     public string CoverTag => _coverTag;
-
-    /// <summary>Waypoint đang đi tới, do GetNextWayPoint ghi và MoveToWayPoint đọc khi ô chưa nối Blackboard.</summary>
-    public GameObject CurrentWayPoint { get; set; }
 
     /// <summary>
     /// Chỉ số waypoint tuần tra kế tiếp (vòng lặp 0, 1, 2... 0). Chỉ tăng khi đã TỚI waypoint (MoveToWayPoint), nên bị ngắt
@@ -240,9 +263,6 @@ public class NPC : MonoBehaviour, IDamageable
     public string LastHitSide { get; private set; } = "Front";
 
     // ---------- Nhận biết Target ----------
-
-    /// <summary>Đang nhìn thấy Target (cập nhật mỗi 0.1s).</summary>
-    public bool CanSeeTarget { get; private set; }
 
     /// <summary>
     /// Đang giao chiến: vừa thấy Target (hoặc vừa bị bắn) trong AlertMemory giây. Mục tiêu đã chết / đầu hàng (người chơi
@@ -260,7 +280,7 @@ public class NPC : MonoBehaviour, IDamageable
     public Vector3 ThreatPosition => CanSeeTarget && _target != null ? _target.transform.position : LastKnownTargetPosition;
 
     /// <summary>Bị đe dọa (bị hô, đạn sượt qua, nổ gần): biết Target đang ở đâu và vào giao chiến.</summary>
-    public void NotifyThreat() => Alert();
+    public override void NotifyThreat() => Alert();
 
     /// <summary>
     /// Như NotifyThreat nhưng biết ai đe dọa (vd. người vừa hô hàng): đang không nhìn thấy mục tiêu nào thì quay sang
@@ -277,18 +297,11 @@ public class NPC : MonoBehaviour, IDamageable
     }
 
     /// <summary>NPCStun báo vừa bị choáng: kêu lên ("Ahh, my eyes!"), vẫn nhớ hướng mối đe dọa.</summary>
-    public void NotifyStunned()
+    public override void NotifyStunned()
     {
         if (IsDead || IsSurrendered) return;
         Alert();
         Say(NPCVoiceLine.Stunned);
-    }
-
-    /// <summary>Nói một câu qua NPCVoice (không có NPCVoice / chưa có clip thì bỏ qua).</summary>
-    public bool Say(NPCVoiceLine line)
-    {
-        if (_voice == null && !TryGetComponent(out _voice)) return false;
-        return _voice.Play(line);
     }
 
     // ---------- Morale / đầu hàng ----------
@@ -303,9 +316,6 @@ public class NPC : MonoBehaviour, IDamageable
 
     /// <summary>Hệ số độ chính xác theo morale (AttackAction nhân vào Accuracy).</summary>
     public float AccuracyScale => _morale != null ? _morale.AccuracyScale : 1f;
-
-    public bool IsSurrendered { get; private set; }
-    public bool IsRestrained { get; private set; }
 
     public void ForgetTarget()
     {
@@ -389,18 +399,16 @@ public class NPC : MonoBehaviour, IDamageable
     private void OnEnable() => Active.Add(this);
     private void OnDisable() => Active.Remove(this);
 
-    private void Reset() => _behaviorAgent = GetComponent<BehaviorGraphAgent>();
-
     private void Awake()
     {
+    	ApplyStats();
+        InitAgent(); 
         if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
         if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
         _animator = GetComponentInChildren<Animator>();
         _weaponHolder = GetComponentInChildren<NPCWeaponHolder>();
         _morale = GetComponent<NPCMorale>();
-        _voice = GetComponent<NPCVoice>();
-        _body = GetComponent<CapsuleCollider>();
-        _health = _maxHealth;
+        if (_voice == null) _voice = GetComponent<NPCVoice>();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         if (!TryGetComponent(out Teammate _)) NPCDoorPassage.Ensure(gameObject); // Teammate tự thêm TeammateDoorPassage
         NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
@@ -483,7 +491,7 @@ public class NPC : MonoBehaviour, IDamageable
         float bestScore = float.PositiveInfinity;
         if (_team == Team.Suspect)
         {
-            if (_player == null && !string.IsNullOrEmpty(_targetTag)) _player = GameObject.FindWithTag(_targetTag);
+            if (_player == null) _player = FindTargetByTag();
             if (_player != null && IsValidTarget(_player)) Consider(_player, -_playerPriority, ref best, ref bestScore); // người chơi chết thì thôi
         }
         foreach (NPC npc in Active)
@@ -509,8 +517,7 @@ public class NPC : MonoBehaviour, IDamageable
     public static bool IsAliveTarget(GameObject go)
     {
         if (go == null || !go.activeInHierarchy) return false;
-        if (go.TryGetComponent(out NPC npc)) return !npc.IsDead;
-        if (go.TryGetComponent(out Hostage hostage)) return !hostage.IsDead;
+        if (go.TryGetComponent(out NPCAgentBase agent)) return !agent.IsDead; // NPC hoặc Hostage
         return !SwatPlayerHealth.IsPlayerDead(go);
     }
 
@@ -542,7 +549,7 @@ public class NPC : MonoBehaviour, IDamageable
         if (attacker == gameObject) return false;
         if (shooter == null && _team == Team.Suspect)
         {
-            if (_player == null && !string.IsNullOrEmpty(_targetTag)) _player = GameObject.FindWithTag(_targetTag);
+            if (_player == null) _player = FindTargetByTag();
             if (_player != null && (attacker.transform.IsChildOf(_player.transform) || _player.transform.IsChildOf(attacker.transform)))
                 attacker = _player;
         }
@@ -588,105 +595,49 @@ public class NPC : MonoBehaviour, IDamageable
         return Vector3.Distance(a, b);
     }
 
-    /// <summary>Hệ thống cũ: SendMessage("TakeDamage", float) khi không biết hướng bắn (coi như đạn, vùng random).</summary>
-    public void TakeDamage(float amount) => ApplyDamage(new DamageInfo { Amount = amount, Type = DamageType.Bullet });
-
     /// <summary>Đạn bắn từ hitFrom (vùng trúng random theo thống kê nhắm thân).</summary>
     /// <remarks>Đặt tên khác TakeDamage để SendMessage("TakeDamage") không bị nhầm overload.</remarks>
     public void TakeDamageFrom(float amount, Vector3 hitFrom) => ApplyDamage(DamageInfo.Bullet(amount, hitFrom));
 
-    /// <summary>
-    /// Súng / lựu đạn của người chơi (IDamageable, Gun.cs / VRGrenade.cs không sửa). Phân biệt: có quả VRGrenade vừa nổ
-    /// gần đó = nổ; không thì đạn, vùng trúng tính từ điểm trúng thật (headshot của người chơi x3).
-    /// </summary>
-    void IDamageable.ApplyDamage(float damage, RaycastHit hit)
+    /// <summary>Súng / lựu đạn của người chơi trúng NPC: người chơi là kẻ tấn công (bắn trả ngay), nguồn sát thương.</summary>
+    protected override GameObject OnPlayerWeaponHit()
     {
-        if (_player == null && !string.IsNullOrEmpty(_targetTag)) _player = GameObject.FindWithTag(_targetTag);
+        if (_player == null) _player = FindTargetByTag();
         NotifyAttackedBy(_player);
-        if (DamageSources.TryFindExplodingGrenade(hit.point, out Vector3 center))
-        {
-            ApplyDamage(DamageInfo.Explosion(damage, center, _player));
-            return;
-        }
-        Transform head = Teammate.PlayerHead;
-        Vector3 from = head != null ? head.position : _player != null ? _player.transform.position : hit.point + hit.normal;
-        ApplyDamage(DamageInfo.Bullet(damage, from, _player).WithPoint(hit.point));
+        return _player;
     }
 
-    // ---------- Đầu hàng ----------
+    // ---------- Đầu hàng (khuôn chung ở NPCAgentBase.Surrender / Restrain / Flinch; đây là phần riêng của NPC) ----------
 
-    /// <summary>
-    /// Đầu hàng: dừng Behavior Graph, đứng yên, thả súng, quỳ giơ tay.
-    /// Trả false nếu đã chết / đã đầu hàng. Đang ném bom thì hoãn tới khi ném xong (vẫn trả true).
-    /// </summary>
-    public bool Surrender()
+    /// <summary>Đang rút / ném bom: hoãn đầu hàng tới khi ném xong (Update gọi lại Surrender).</summary>
+    protected override bool DeferSurrender()
     {
-        if (IsDead || IsSurrendered) return false;
-        if (_weaponHolder != null && _weaponHolder.IsThrowing)
-        {
-            _surrenderPending = true;
-            return true;
-        }
-        _surrenderPending = false;
-        IsSurrendered = true;
+        _surrenderPending = _weaponHolder != null && _weaponHolder.IsThrowing;
+        return _surrenderPending;
+    }
 
-        // Tắt graph: từ giờ NPC tự lo anim trúng đạn / chết.
+    private bool _surrenderCrouched;
+
+    /// <summary>Tắt graph (từ giờ NPC tự lo anim trúng đạn / chết), rời chỗ nấp, chuẩn bị thả súng.</summary>
+    protected override void BeforeSurrender()
+    {
         if (_behaviorAgent != null) _behaviorAgent.enabled = false;
-
-        if (TryGetComponent(out NPCLocomotion locomotion)) locomotion.enabled = false;
-        if (NPCActionUtils.TryGetAgent(gameObject, out NavMeshAgent agent))
-        {
-            agent.ResetPath();
-            agent.velocity = Vector3.zero;
-            agent.isStopped = true;
-        }
-
-        bool crouched = _crouching;
+        _surrenderCrouched = _crouching; // IsCrouching chọn anim đứng (sDropWeapon1) hay ngồi (cDropWeapon1)
         _cover = default;
         _crouchInPlace = false;
-
         if (_weaponHolder != null) _weaponHolder.PrepareSurrender();
+    }
 
-        if (_animator != null)
-        {
-            _animator.SetFloat(MoveXHash, 0f);
-            _animator.SetFloat(MoveYHash, 0f);
-            _animator.SetBool(SurrenderedHash, true);
-            _animator.SetTrigger(SurrenderHash); // IsCrouching chọn anim đứng (sDropWeapon1) hay ngồi (cDropWeapon1)
-        }
-        StartCoroutine(DropWeaponAfter(crouched ? _dropWeaponTimeCrouching : _dropWeaponTimeStanding));
+    protected override void AfterSurrenderAnim() =>
+        StartCoroutine(DropWeaponAfter(_surrenderCrouched ? _dropWeaponTimeCrouching : _dropWeaponTimeStanding));
 
-        if (_body != null)
-        {
-            _body.height = Mathf.Min(_body.height, _kneelColliderHeight);
-            _body.center = new Vector3(_body.center.x, _body.height * 0.5f, _body.center.z);
-        }
-
-        Say(NPCVoiceLine.Comply); // "Don't shoot! I give up!"
-        OnSurrendered?.Invoke();
+    protected override void AfterSurrender()
+    {
         AnySurrendered?.Invoke(this);
-        ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
         NPCMorale.ReportAllyDown(this, false);
-        return true;
     }
 
-    /// <summary>Còng tay NPC đã đầu hàng. Trả false nếu chưa đầu hàng / đã còng / đã chết.</summary>
-    public bool Restrain()
-    {
-        if (IsDead || !IsSurrendered || IsRestrained) return false;
-        IsRestrained = true;
-        if (_animator != null) _animator.SetTrigger(RestrainHash);
-        OnRestrained?.Invoke();
-        AnyRestrained?.Invoke(this);
-        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
-        return true;
-    }
-
-    /// <summary>Giật mình (nổ gần) khi đang quỳ đầu hàng.</summary>
-    public void Flinch()
-    {
-        if (!IsDead && IsSurrendered && _animator != null) _animator.SetTrigger(FlinchHash);
-    }
+    protected override void AfterRestrained() => AnyRestrained?.Invoke(this);
 
     private IEnumerator DropWeaponAfter(float delay)
     {
@@ -701,36 +652,29 @@ public class NPC : MonoBehaviour, IDamageable
         Set(TargetVar, _target);
     }
 
-    /// <summary>
-    /// Nhận sát thương (hệ thống mới): vùng trúng (từ điểm trúng, không có thì random theo thống kê) -> hệ số vùng +
-    /// giáp (DamageModel.Resolve) -> DamageTakenScale. Hết máu: chết NGAY (Die), không chờ Behavior Graph.
-    /// </summary>
-    public void ApplyDamage(DamageInfo info)
-    {
-        if (IsDead || info.Amount <= 0f) return;
-        if (!info.ZoneKnown)
-            info = info.WithZone(info.HasPoint && info.Type == DamageType.Bullet ? DamageModel.ZoneOf(gameObject, info.Point)
-                : info.Type == DamageType.Bullet ? DamageModel.RollAimedZone(0.5f) : HitZone.Torso);
-        float amount = DamageModel.Resolve(info, _bodyArmor, _helmet) * _damageTakenScale;
-        LastDamage = info;
-        // Bắn trả ngay kẻ vừa bắn mình, kể cả khi giáp / bất tử chặn hết sát thương (vẫn biết mình bị bắn).
-        if (ReactToAttacker(info.Source)) Alert();
-        if (amount <= 0f) return;
+    // ---------- Sát thương (khuôn chung ở NPCAgentBase.ApplyDamage; đây là phần riêng của NPC) ----------
 
-        _health = Mathf.Max(0f, _health - amount);
+    /// <summary>Hệ số vùng + giáp (DamageModel.Resolve) -> DamageTakenScale (độ khó / bất tử).</summary>
+    protected override float ResolveDamage(DamageInfo info) => DamageModel.Resolve(info, _bodyArmor, _helmet) * _damageTakenScale;
+
+    /// <summary>Bắn trả ngay kẻ vừa bắn mình, kể cả khi giáp / bất tử chặn hết sát thương (vẫn biết mình bị bắn).</summary>
+    protected override void OnHit(DamageInfo info)
+    {
+        if (ReactToAttacker(info.Source)) Alert();
+    }
+
+    protected override void HandleDamaged(DamageInfo info, float amount)
+    {
         _lastHitTime = Time.time;
         Alert(); // bị bắn thì biết Target ở đâu, kể cả khi đang không nhìn thấy
         LastHitSide = info.HasFrom ? SideOf(info.From) : "Front";
         Set(HealthVar, _health);
         OnDamaged?.Invoke(amount);
         AnyDamaged?.Invoke(this, amount, info);
+    }
 
-        if (IsDead)
-        {
-            Die();
-            return;
-        }
-
+    protected override void OnHurt(DamageInfo info)
+    {
         // Đang thay đạn / rút, ném bom thì không phát anim trúng đạn (cùng layer UpperBody) để anim và model không bị ngắt.
         // Đã đầu hàng: trigger Hit* chạy anim complyHit* / cuffedHit* ở Base Layer (UpperBody bỏ qua khi Surrendered).
         if (_team == Team.Suspect) Say(NPCVoiceLine.Hurt); // đồng đội nói "I'm hit!" qua Teammate
@@ -743,31 +687,19 @@ public class NPC : MonoBehaviour, IDamageable
     /// (UpperBody không đè lên anim chết), phát anim chết theo hướng trúng đòn (đang quỳ: complyDie*), tắt collider /
     /// agent, giữ xác CorpseLifetime giây. Chỉ chạy một lần.
     /// </summary>
-    private void Die()
+    protected override void Die()
     {
-        if (_deathHandled) return;
-        _deathHandled = true;
         Say(NPCVoiceLine.Death); // ưu tiên cao nhất, sau đó NPCVoice im hẳn
         Debug.Log($"[NPC] {name} chết ({LastDamage}, hướng {LastHitSide}).", this);
 
-        if (_behaviorAgent != null && _behaviorAgent.enabled)
-        {
-            _behaviorAgent.End(); // node đang chạy dọn dẹp (thả cửa, hạ tay...)
-            _behaviorAgent.enabled = false;
-        }
+        StopBehaviorGraph(); // node đang chạy dọn dẹp (thả cửa, hạ tay...)
         if (_weaponHolder != null)
         {
             _weaponHolder.StopAiming();
             _weaponHolder.ReleaseLeftHand();
         }
         // Đứng lại ngay: không đi tiếp trong lúc phát anim trúng đạn.
-        if (TryGetComponent(out NPCLocomotion locomotion)) locomotion.enabled = false;
-        if (NPCActionUtils.TryGetAgent(gameObject, out NavMeshAgent agent))
-        {
-            agent.ResetPath();
-            agent.velocity = Vector3.zero;
-            agent.isStopped = true;
-        }
+        StopMoving();
         if (_animator != null)
         {
             _animator.SetFloat(MoveXHash, 0f);
@@ -785,20 +717,12 @@ public class NPC : MonoBehaviour, IDamageable
         // Trúng đạn chết: phát anim trúng đạn cho xong (HitX ở UpperBody; đang quỳ: complyHitX / cuffedHitX) rồi mới chết.
         bool bullet = LastDamage.Type == DamageType.Bullet && _animator != null && _hitBeforeDeathMax > 0f;
         if (bullet) _animator.SetTrigger(HitTrigger(LastHitSide));
-        StartCoroutine(DieAfterHit(bullet));
+        BeginDeath(bullet);
     }
 
-    [Tooltip("Trúng đạn chết: chờ anim trúng đạn phát xong tối đa ngần này (giây) rồi mới phát anim chết. 0 = chết ngay.")]
-    [SerializeField] private float _hitBeforeDeathMax = 2.6f;
-
-    /// <summary>Đang phát anim trúng đạn trước khi chết (đã IsDead nhưng chưa phát anim chết).</summary>
-    public bool IsDying { get; private set; }
-
-    private IEnumerator DieAfterHit(bool waitHit)
+    /// <summary>Hết anim trúng đạn: thả súng, tắt layer thân trên, phát anim chết, giữ xác CorpseLifetime giây.</summary>
+    protected override void PlayDeath()
     {
-        IsDying = true;
-        if (waitHit) yield return NPCHitReaction.WaitForHit(_animator, _hitBeforeDeathMax);
-        IsDying = false;
         if (_weaponHolder != null && !IsSurrendered) _weaponHolder.DropWeapon(); // súng rơi xuống đất
         if (_animator != null)
             for (int i = 1; i < _animator.layerCount; i++) _animator.SetLayerWeight(i, 0f); // UpperBody không đè anim chết
@@ -806,35 +730,23 @@ public class NPC : MonoBehaviour, IDamageable
         DieAction.Kill(gameObject, _corpseLifetime);
     }
 
-    private string SideOf(Vector3 hitFrom)
-    {
-        Vector3 local = transform.InverseTransformPoint(hitFrom);
-        if (Mathf.Abs(local.x) > Mathf.Abs(local.z)) return local.x > 0f ? "Right" : "Left";
-        return local.z >= 0f ? "Front" : "Back";
-    }
-
-    private static int HitTrigger(string side) => side switch
-    {
-        "Back" => HitBackHash,
-        "Left" => HitLeftHash,
-        "Right" => HitRightHash,
-        _ => HitFrontHash,
-    };
+    // SideOf / HitTrigger (hướng trúng đạn -> trigger Hit*): NPCAgentBase.
 
     private void SyncWithBlackboard()
     {
         var missing = new List<string>();
 
-        // Thông số: lấy từ Blackboard. Giá trị <= 0 hoặc chuỗi rỗng coi như chưa gán, giữ giá trị của NPC.
-        PullFloat(AttackRangeVar, ref _attackRange, missing);
-        PullFloat(DamageVar, ref _damage, missing);
-        PullFloat(ViewDistanceVar, ref _viewDistance, missing);
-        PullFloat(ViewAngleVar, ref _viewAngle, missing);
-        PullFloat(HideThresholdVar, ref _hideThreshold, missing);
-        PullFloat(SearchRadiusVar, ref _searchRadius, missing);
+        // Thông số: có Stats thì Stats là nguồn chính, ghi đè lên Blackboard. Không có Stats thì lấy từ Blackboard
+        // (giá trị <= 0 hoặc chuỗi rỗng coi như chưa gán, giữ giá trị của NPC).
+        SyncFloat(AttackRangeVar, ref _attackRange, missing);
+        SyncFloat(DamageVar, ref _damage, missing);
+        SyncFloat(ViewDistanceVar, ref _viewDistance, missing);
+        SyncFloat(ViewAngleVar, ref _viewAngle, missing);
+        SyncFloat(HideThresholdVar, ref _hideThreshold, missing);
+        SyncFloat(SearchRadiusVar, ref _searchRadius, missing);
 
         if (!TryGetVariable(CoverTagVar, out BlackboardVariable coverTag)) missing.Add(CoverTagVar);
-        else if (coverTag.ObjectValue is string tag && !string.IsNullOrEmpty(tag)) _coverTag = tag;
+        else if (_stats == null && coverTag.ObjectValue is string tag && !string.IsNullOrEmpty(tag)) _coverTag = tag;
         else Set(CoverTagVar, _coverTag);
 
         // WayPoints: Blackboard của prefab không giữ được object trong scene nên thường là list toàn phần tử None.
@@ -850,12 +762,12 @@ public class NPC : MonoBehaviour, IDamageable
         }
 
         // Target: dùng object trong scene trên Blackboard; trống (hoặc là prefab asset) thì tìm theo tag rồi ghi lại.
-        if (!TryGetVariable(TargetVar, out BlackboardVariable target)) missing.Add(TargetVar);
-        else if (target.ObjectValue is GameObject go && go != null && go.scene.IsValid()) _target = go;
+        bool hasTargetVar = ReadTargetFromBlackboard();
+        if (!hasTargetVar) missing.Add(TargetVar);
         // Phe Police không bắn người chơi: Target chỉ là NPC phe Suspect, tự chọn lúc chạy.
         if (_team == Team.Police && !IsValidTarget(_target)) _target = null;
-        if (_target == null && _team == Team.Suspect && !string.IsNullOrEmpty(_targetTag)) _target = GameObject.FindWithTag(_targetTag);
-        if (target != null) Set(TargetVar, _target);
+        if (_target == null && _team == Team.Suspect) _target = FindTargetByTag();
+        if (hasTargetVar) Set(TargetVar, _target);
 
         // Trạng thái lúc chạy: NPC là nguồn.
         if (!Set(HealthVar, _health)) missing.Add(HealthVar);
@@ -864,48 +776,31 @@ public class NPC : MonoBehaviour, IDamageable
             Debug.LogWarning($"[NPC] {name}: Blackboard thiếu biến (hoặc sai kiểu): {string.Join(", ", missing)}", this);
         if (_target == null && _team == Team.Suspect)
             Debug.LogWarning($"[NPC] {name}: chưa có Target (không tìm thấy object tag '{_targetTag}').", this);
-        if (TryGetComponent(out NavMeshAgent agent) && agent.enabled && !agent.isOnNavMesh)
-            Debug.LogWarning($"[NPC] {name}: không đứng trên NavMesh nên không di chuyển được. Hãy bake NavMesh cho scene.", this);
+        WarnIfOffNavMesh("NPC");
     }
 
-    private bool Set<T>(string variable, T value) => _behaviorAgent != null && _behaviorAgent.SetVariableValue(variable, value);
-
-    // Dùng bản không generic: bản generic không hỗ trợ kiểu UnityEngine.Object (theo tài liệu của BehaviorGraphAgent).
-    private bool TryGetVariable(string variable, out BlackboardVariable value)
-    {
-        value = null;
-        return _behaviorAgent != null && _behaviorAgent.GetVariable(variable, out value);
-    }
-
-    private void PullFloat(string variable, ref float field, List<string> missing)
+    private void SyncFloat(string variable, ref float field, List<string> missing)
     {
         if (!TryGetVariable(variable, out BlackboardVariable v)) missing.Add(variable);
-        else if (v.ObjectValue is float value && value > 0f) field = value;
+        else if (_stats == null && v.ObjectValue is float value && value > 0f) field = value;
         else Set(variable, field);
     }
 
     private void OnDrawGizmosSelected()
     {
+        // Ngoài Play: vẽ theo Stats (nếu có), vì bản sao trên NPC chỉ được chép lúc vào màn.
+        NPCStats s = !Application.isPlaying ? _stats : null;
+        float attackRange = s != null ? s.AttackRange : _attackRange;
+        float searchRadius = s != null ? s.SearchRadius : _searchRadius;
+        float viewAngle = s != null ? s.ViewAngle : _viewAngle;
+        float viewDistance = s != null ? s.ViewDistance : _viewDistance;
+
         Vector3 pos = transform.position;
         Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(pos, _attackRange);
+        Gizmos.DrawWireSphere(pos, attackRange);
         Gizmos.color = Color.cyan;
-        Gizmos.DrawWireSphere(pos, _searchRadius);
+        Gizmos.DrawWireSphere(pos, searchRadius);
 
-        Gizmos.color = Color.yellow;
-        Vector3 eye = pos + Vector3.up * NPCConditionUtils.EyeHeight;
-        Vector3 left = Quaternion.Euler(0f, -_viewAngle * 0.5f, 0f) * transform.forward;
-        Vector3 right = Quaternion.Euler(0f, _viewAngle * 0.5f, 0f) * transform.forward;
-        Gizmos.DrawLine(eye, eye + left * _viewDistance);
-        Gizmos.DrawLine(eye, eye + right * _viewDistance);
-
-        Gizmos.color = Color.green;
-        for (int i = 0; i < _wayPoints.Count; i++)
-        {
-            if (_wayPoints[i] == null) continue;
-            GameObject next = _wayPoints[(i + 1) % _wayPoints.Count];
-            Gizmos.DrawSphere(_wayPoints[i].transform.position, 0.2f);
-            if (next != null) Gizmos.DrawLine(_wayPoints[i].transform.position, next.transform.position);
-        }
+        DrawViewAndPatrolGizmos(viewDistance, viewAngle);
     }
 }

@@ -18,14 +18,63 @@ public static class HostagePlayModeTests
 {
     private static readonly int ScaredHash = Animator.StringToHash("Scared");
 
-    static HostagePlayModeTests() => T.Register("Phase2.Hostage", HostageTest, 90f, true);
+    static HostagePlayModeTests()
+    {
+        T.Register("Phase2.Hostage", HostageTest, 90f, true);
+        T.Register("Cuff.HostageFit", CuffFitTest, 40f, true);
+    }
 
     [MenuItem("Tools/VR SWAT/Tests/Phase 2 - Hostage")]
     private static void RunHostage() => T.Run("Phase2.Hostage");
 
+    [MenuItem("Tools/VR SWAT/Tests/Hostage - Còng khớp cổ tay")]
+    private static void RunCuffFit() => T.Run("Cuff.HostageFit");
+
+    /// <summary>Còng con tin rồi đo: mỗi vòng còng phải ôm đúng cổ tay của nó (tâm trên trục cẳng tay).</summary>
+    private static IEnumerator<float> CuffFitTest()
+    {
+        Hostage h = T.EnsureHostage();
+        if (!T.Check(h != null, "scene có con tin")) yield break;
+        Animator anim = h.GetComponentInChildren<Animator>();
+        HostageCuffable cuff = h.GetComponent<HostageCuffable>();
+        bool done = false;
+        cuff.CuffAnimFinished += _ => done = true;
+        yield return 1f;
+
+        T.Check(cuff.CuffNow(forceSurrender: true), "còng: CuffNow nhận lệnh");
+        for (float t = 0f; t < 10f && !done; t += 0.25f) yield return 0.25f;
+        if (!T.Check(done && h.IsRestrained, "còng: chạy xong anim bị còng")) yield break;
+        yield return 0.5f;
+
+        Transform lh = anim.GetBoneTransform(HumanBodyBones.LeftHand), rh = anim.GetBoneTransform(HumanBodyBones.RightHand);
+        T.Log($"      2 cổ tay cách nhau {Vector3.Distance(lh.position, rh.position):0.000} m");
+        EnemyCuffAttachPlayModeTests.Snapshot(h.transform, -1f, "Sau", "HostageCuffAttach");
+        EnemyCuffAttachPlayModeTests.Snapshot(h.transform, 1f, "Ben", "HostageCuffAttach");
+
+        // Cả cặp còng là một khối (hai vòng và mắt nối không bị tách ra), gắn trên cổ tay trái.
+        Transform cuffs = lh.GetComponentsInChildren<Transform>().FirstOrDefault(c => c.name.StartsWith("Handcuff"));
+        if (!T.Check(cuffs != null, "model còng là con của xương cổ tay trái")) yield break;
+        Transform leftRing = cuffs.Find("body5719068"), rightRing = cuffs.Find("body5726719");
+        T.Check(leftRing != null && rightRing != null, "hai vòng còng vẫn nằm chung trong một cặp (không tách rời)");
+
+        // Tâm lỗ vòng trong toạ độ model (khớp số đo của HostageCuffable).
+        CheckRings(cuffs, lh, rh, "đang bị còng");
+        h.Flinch(); // giật mình: còng vẫn phải dính theo cổ tay
+        yield return 0.4f;
+        CheckRings(cuffs, lh, rh, "đang giật mình");
+    }
+
+    private static void CheckRings(Transform cuffs, Transform leftWrist, Transform rightWrist, string when)
+    {
+        float left = Vector3.Distance(cuffs.TransformPoint(new Vector3(-770f, 769f, 760f)), leftWrist.position);
+        float right = Vector3.Distance(cuffs.TransformPoint(new Vector3(-2445f, 681f, 760f)), rightWrist.position);
+        T.Check(left < 0.04f && right < 0.04f,
+            $"{when}: vòng còng ở cổ tay (trái {left * 100f:0.0} cm, phải {right * 100f:0.0} cm)");
+    }
+
     private static IEnumerator<float> HostageTest()
     {
-        Hostage h = T.FirstHostage();
+        Hostage h = T.EnsureHostage();
         if (!T.Check(h != null, "scene có con tin")) yield break;
         if (!T.Check(NPCActionUtils.TryGetAgent(h.gameObject, out NavMeshAgent agent), "con tin có NavMeshAgent trên NavMesh")) yield break;
         Animator anim = h.GetComponentInChildren<Animator>();

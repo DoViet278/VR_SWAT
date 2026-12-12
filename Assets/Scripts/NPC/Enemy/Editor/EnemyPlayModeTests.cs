@@ -22,8 +22,8 @@ public static class EnemyPlayModeTests
 
     private static IEnumerator<float> EnemyTest()
     {
-        NPC enemy = T.FirstSuspect();
-        if (!T.Check(enemy != null, "scene có nghi phạm")) yield break;
+        NPC enemy = T.EnsureSuspect();
+        if (!T.Check(enemy != null, "có nghi phạm (scene hoặc sinh tạm)")) yield break;
         EnemyTactics tactics = enemy.GetComponent<EnemyTactics>();
         if (!T.Check(tactics != null, "Enemy có EnemyTactics (EnemySetupTool đã chạy)")) yield break;
         if (!T.Check(NPCActionUtils.TryGetAgent(enemy.gameObject, out NavMeshAgent agent), "Enemy có NavMeshAgent")) yield break;
@@ -99,7 +99,7 @@ public static class EnemyPlayModeTests
         T.Check(enemy.CanSeeTarget && enemy.IsAlerted, $"setup: Enemy thấy {cop.name} tại {copPos}");
 
         // ---------- 3. Threaten hostage ----------
-        Hostage hostage = T.FirstHostage();
+        Hostage hostage = T.EnsureHostage(enemy.transform.position);
         if (hostage == null || hostage.IsSurrendered) T.Log("   (bỏ qua Threaten: không có con tin rảnh)");
         else
         {
@@ -138,6 +138,13 @@ public static class EnemyPlayModeTests
         T.Check(morale.State == MoraleState.Panicked, $"Flee: morale Panicked ({morale.Morale:0.00})");
         enemy.NotifyThreat();
         float fleeStart = Time.time;
+        var fleeLog = new List<string>();
+        void OnLog(string msg, string st, LogType type)
+        {
+            if (enemy != null && msg.Contains(enemy.name) && (msg.StartsWith("[Enemy]") || msg.StartsWith("[Morale]") || msg.StartsWith("[NPC]")))
+                fleeLog.Add($"{Time.time - fleeStart:0.0}s {msg}");
+        }
+        Application.logMessageReceived += OnLog;
         float d0 = Flat(enemy.transform.position - copPos);
         // Không Restart graph: kiểm tra đúng như lúc chơi (action đang chạy phải nhường cho Flee).
         float dMax = d0;
@@ -149,12 +156,15 @@ public static class EnemyPlayModeTests
         }
         bool tried = tactics.LastFleeTime >= fleeStart;
         T.Check(tried || enemy.IsSurrendered, $"Flee: nhánh Flee được chọn trong lúc chơi (sau {(tried ? tactics.LastFleeTime - fleeStart : -1f):0.0} s, đầu hàng = {enemy.IsSurrendered})");
-        if (!tried || enemy.IsSurrendered) yield break;
+        if (!tried || enemy.IsSurrendered) { Application.logMessageReceived -= OnLog; yield break; }
         T.Check(dMax >= d0 + 3f, $"Flee: Enemy chạy xa cảnh sát ({d0:0.0} -> {dMax:0.0} m)");
 
         // Chạy tới nơi: cố thủ ở chỗ mới, không quay về chỗ cảnh sát.
         for (float t = 0f; t < 12f && !tactics.Barricaded && !enemy.IsSurrendered; t += 0.25f) yield return 0.25f;
         T.Check(tactics.Barricaded, "Flee: tới nơi thì cố thủ (Barricaded)");
+        if (!tactics.Barricaded)
+            foreach (string l in fleeLog.Take(15)) T.Log($"   (log) {l}");
+        Application.logMessageReceived -= OnLog;
         if (!tactics.Barricaded && enemy.TryGetComponent(out UnityEngine.AI.NavMeshAgent fa))
         {
             NPCDoorPassage fp = enemy.GetComponent<NPCDoorPassage>();

@@ -122,6 +122,8 @@ public class NPCIdleVariety : MonoBehaviour
 
         if (!free || current != LocomotionHash || _animator.IsInTransition(0))
         {
+            // Animator còn kẹt ở clip idle mà component đã mất dấu: vẫn phải cắt, không thì NPC không quay người được.
+            if (!free && _states.Contains(current)) _animator.CrossFadeInFixedTime(LocomotionHash, _blendOut, 0);
             _idleSince = -1f;
             return;
         }

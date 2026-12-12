@@ -1546,6 +1546,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02ef7b01154b0ff4a84469752c72b915, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC
+  _stats: {fileID: 11400000, guid: 3c9b987b69633d343bc73a60a326a182, type: 2}
   _maxHealth: 100
   _regenPerSecond: 0
   _regenDelay: 5
@@ -1758,6 +1759,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e44ec7d0a9aab446ae4b44f0759e84b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCMorale
+  _stats: {fileID: 11400000, guid: 7967ba0ff489bed4d83370ad0074e20b, type: 2}
   _morale: 0.7
   _randomStartMorale: 0
   _startMorale: {x: 0.5, y: 0.9}
@@ -1814,6 +1816,11 @@ MonoBehaviour:
   _cuffClip: {fileID: 0}
   _sayWhenCuffed: 1
   _cuffFlinchDelay: 0.6
+  _fitCuffsToWrists: 1
+  _cuffRingLeft: {x: -916.5, y: 768.9, z: 673.1}
+  _cuffRingRight: {x: -2300.5, y: 681, z: 673.1}
+  _cuffRingAxis: {x: 0, y: 1, z: 0}
+  _cuffRingBackOffset: 0.03
   _cuffsLocalPosition: {x: 0.1543, y: 0.0081, z: -0.0948}
   _cuffsLocalEuler: {x: 52.909, y: 0, z: 0}
   _cuffsLocalScale: {x: 0.0001, y: 0.0001, z: 0.0001}

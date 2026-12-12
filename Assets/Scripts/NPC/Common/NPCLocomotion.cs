@@ -282,6 +282,7 @@ public class NPCLocomotion : MonoBehaviour
         _capsule = GetComponent<CapsuleCollider>();
         _npcStats = GetComponent<NPC>();
         _hostage = GetComponent<Hostage>();
+        if (GetComponent<Teammate>() == null) _stepTurn = NPCStepTurn.Of(gameObject);
         _lastPos = transform.position;
         // Vẫn là "thân" khi component bị tắt (đầu hàng, bị còng): người khác không đi xuyên qua.
         NPCBodies.Register(this);
@@ -291,6 +292,9 @@ public class NPCLocomotion : MonoBehaviour
 
     private NPC _npcStats;
     private Hostage _hostage;
+    private NPCStepTurn _stepTurn; // null = đồng đội (giữ cách xoay cũ)
+    private const float _idleStepSpeed = 150f;
+    private const float IdleStepDeadZone = 12f; // nhỏ hơn dung sai ngắm bắn của nghi phạm (15°)
 
     /// <summary>Còn chiếm chỗ (GameObject bật, chưa chết).</summary>
     public bool IsBody => gameObject.activeInHierarchy && !(_npcStats != null && _npcStats.IsDead) && !(_hostage != null && _hostage.IsDead);
@@ -347,6 +351,7 @@ public class NPCLocomotion : MonoBehaviour
 
     private void Update()
     {
+        SettleAgainstSolids();
         UpdateBlocking();
         if (_turning)
         {
@@ -375,9 +380,25 @@ public class NPCLocomotion : MonoBehaviour
         else if (_lookTarget != null && Blocking == BlockState.Free) faceDir = _lookTarget.position - transform.position;
         faceDir.y = 0f;
 
+        // Nghi phạm / con tin đứng yên: góc clip quay không lo (góc nhỏ, đang khom) thì bước chân, không xoay trượt.
+        if (_isMoving && _stepTurn != null) _stepTurn.Cancel();
+        if (_stepTurn != null && _stepTurn.IsStepping)
+        {
+            _yawVelocity = 0f;
+            UpdateMovement(Vector3.zero, false);
+            return;
+        }
+
         if (faceDir.sqrMagnitude > 0.0001f)
         {
             float angle = Vector3.SignedAngle(transform.forward, faceDir, Vector3.up);
+            if (!_isMoving && _stepTurn != null && (Crouching || Mathf.Abs(angle) < _turnAngleThreshold))
+            {
+                _yawVelocity = 0f;
+                _stepTurn.Face(faceDir, _idleStepSpeed, IdleStepDeadZone);
+                UpdateMovement(Vector3.zero, true);
+                return;
+            }
             if (Mathf.Abs(angle) >= _turnAngleThreshold && !(_yieldQuickTurn && _yieldPoint.HasValue))
             {
                 if (CanStartTurnClip())
@@ -980,6 +1001,86 @@ public class NPCLocomotion : MonoBehaviour
         return len > remaining && len > 0f ? delta * (remaining / len) : delta;
     }
 
+    private const float SolidFootClearance = 0.35f;  // bỏ qua vật thấp hơn mức này (sàn, bậc cửa)
+    private const float SolidMaxPushPerStep = 0.3f;  // đẩy ra tối đa mỗi frame, tránh bật vọt
+    private static readonly Collider[] s_solidBuffer = new Collider[16];
+
+    /// <summary>Tắt để so sánh trong test (mặc định bật).</summary>
+    public static bool SolidPushEnabled = true;
+
+    /// <summary>
+    /// NPC di chuyển bằng transform nên không tự va chạm với vật lý như người chơi (CharacterController): NavMesh bỏ qua
+    /// cánh cửa và chỉ cách tường ~0.3 m nên vai / súng cắt vào. Sau bước đi, nếu thân (capsule) lấn vào cánh cửa hoặc
+    /// vật tĩnh (tường, vách, bao cát) thì đẩy ngang ra ngoài, giữ phần trượt dọc bề mặt. Không xét người / NPC khác
+    /// (NPCBodies lo), vật cầm được, vật rơi, và phần thấp hơn SolidFootClearance.
+    /// </summary>
+    private Vector3 PushOutOfSolids(Vector3 from, Vector3 delta)
+    {
+        if (!SolidPushEnabled || _capsule == null || !_capsule.enabled) return delta;
+        Vector3 pos = from + delta;
+        float scaleY = transform.lossyScale.y;
+        float radius = BodyRadius;
+        float top = Mathf.Max(_capsule.height * scaleY, radius * 2f + SolidFootClearance + 0.1f) - radius;
+        Quaternion rot = transform.rotation;
+        Vector3 start = pos;
+
+        for (int iter = 0; iter < 3; iter++)
+        {
+            Vector3 p0 = pos + Vector3.up * (SolidFootClearance + radius);
+            Vector3 p1 = pos + Vector3.up * top;
+            int n = Physics.OverlapCapsuleNonAlloc(p0, p1, radius, s_solidBuffer, ~0, QueryTriggerInteraction.Ignore);
+            Vector3 push = Vector3.zero;
+            for (int i = 0; i < n; i++)
+            {
+                Collider col = s_solidBuffer[i];
+                if (col == null || col == _capsule || !IsSolidObstacle(col)) continue;
+                if (!Physics.ComputePenetration(_capsule, pos, rot, col, col.transform.position, col.transform.rotation,
+                        out Vector3 dir, out float dist)) continue;
+                if (Mathf.Abs(dir.y) > 0.5f) continue; // đỡ từ dưới lên (sàn, mép bậc): không phải tường
+                dir.y = 0f;
+                if (dir.sqrMagnitude < 1e-6f) continue;
+                push += dir.normalized * dist;
+            }
+            if (push.sqrMagnitude < 1e-8f) break;
+            pos += push;
+        }
+
+        Vector3 total = pos - start;
+        total.y = 0f;
+        if (total.magnitude > SolidMaxPushPerStep) total = total.normalized * SolidMaxPushPerStep;
+        return delta + total;
+    }
+
+    private int _lastBodyMoveFrame = -10;
+
+    /// <summary>
+    /// NPC đứng yên (chờ mở cửa, canh gác...) mà cánh cửa quét vào người: MoveBody không chạy nên không ai đẩy ra.
+    /// Frame trước không di chuyển thì kiểm tra lấn vào vật rắn và đẩy ngang ra ngoài.
+    /// </summary>
+    private void SettleAgainstSolids()
+    {
+        if (!SolidPushEnabled || _lastBodyMoveFrame >= Time.frameCount - 1 || !IsBody) return;
+        Vector3 fix = PushOutOfSolids(transform.position, Vector3.zero);
+        if (new Vector2(fix.x, fix.z).sqrMagnitude < 1e-8f) return;
+        if (AgentReady && !_agent.updatePosition)
+        {
+            _agent.nextPosition = transform.position + fix;
+            transform.position = _agent.nextPosition;
+        }
+        else if (!AgentReady) transform.position += fix;
+    }
+
+    /// <summary>Collider tĩnh (tường, vật cản đã đánh dấu static) hoặc phần của cánh cửa; loại thân NPC / người chơi / vật động.</summary>
+    private bool IsSolidObstacle(Collider col)
+    {
+        if (col.transform.IsChildOf(transform)) return false;
+        if (col is CharacterController || col.GetComponentInParent<CharacterController>() != null) return false;
+        if (col.GetComponentInParent<NPCLocomotion>() != null) return false;
+        if (col.GetComponentInParent<VRSwat.Doors.DoorController>() != null) return true;
+        Rigidbody rb = col.attachedRigidbody;
+        return rb == null && col.gameObject.isStatic;
+    }
+
     /// <summary>Di chuyển thân và giữ agent đồng bộ (vị trí bị giới hạn trên NavMesh).</summary>
     private void MoveBody(Vector3 delta)
     {
@@ -992,6 +1093,9 @@ public class NPCLocomotion : MonoBehaviour
             _blockedThisFrame = true;
             _lastBlocker = blocker;
         }
+
+        if (new Vector2(wanted.x, wanted.z).sqrMagnitude > 1e-10f) _lastBodyMoveFrame = Time.frameCount;
+        delta = PushOutOfSolids(transform.position, delta);
 
         if (AgentReady && !_agent.updatePosition)
         {

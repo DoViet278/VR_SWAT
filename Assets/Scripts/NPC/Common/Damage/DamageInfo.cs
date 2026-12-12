@@ -151,10 +151,8 @@ public static class Damage
     public static bool Apply(GameObject target, DamageInfo info)
     {
         if (target == null) return false;
-        NPC npc = target.GetComponentInParent<NPC>();
-        if (npc != null) { npc.ApplyDamage(info); return true; }
-        Hostage hostage = target.GetComponentInParent<Hostage>();
-        if (hostage != null) { hostage.ApplyDamage(info); return true; }
+        NPCAgentBase agent = target.GetComponentInParent<NPCAgentBase>(); // NPC (Enemy / Teammate) hoặc Hostage
+        if (agent != null) { agent.ApplyDamage(info); return true; }
         SwatPlayerHealth player = SwatPlayerHealth.Of(target);
         if (player != null) { player.ApplyDamage(info); return true; }
         target.SendMessageUpwards("TakeDamage", info.Amount, SendMessageOptions.DontRequireReceiver);

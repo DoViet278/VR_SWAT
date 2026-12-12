@@ -6,7 +6,7 @@ using UnityEngine.AI;
 public static class EnemyNodeUtils
 {
     public static NPC NpcOf(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
-        NPCConditionUtils.StatsOf(NPCConditionUtils.ResolveSelf(self, graphOwner));
+        NPCConditionUtils.ComponentOf<NPC>(self, graphOwner);
 
     /// <summary>EnemyTactics của npc; prefab chưa gắn thì thêm lúc chạy (thông số mặc định).</summary>
     public static EnemyTactics TacticsOf(NPC npc) =>

@@ -16,6 +16,7 @@ using UnityEngine;
 ///     Chạy lại không tạo trùng (nhánh đã có thì bỏ qua).
 ///  2. Setup Prefab        : gắn EnemyTactics (+ NPCStun, NPCHearing nếu thiếu) vào Prefabs/NPC/Enemy.prefab.
 ///  3. Setup Animator      : thêm bool + state "Stunned" vào Enemy.controller (khi đã có clip choáng).
+///  4. Hit While Surrendering: bị bắn lúc đang thả súng / quỳ xuống thì vẫn có anim trúng đạn (SurrenderX -> ComplyHitX).
 ///  Check Setup            : in thứ tự nhánh của graph.
 /// Choáng (NPCStun) không cần nhánh: NPCStun tự dừng / chạy lại graph.
 /// </summary>
@@ -32,6 +33,7 @@ public static class EnemySetupTool
         AddSwat4Branches();
         SetupPrefab();
         SetupAnimator();
+        SetupSurrenderHits();
     }
 
     // ---------------- 1. Graph ----------------
@@ -105,6 +107,17 @@ public static class EnemySetupTool
             npc.ApplyModifiedPropertiesWithoutUndo();
             if (root.TryGetComponent(out BehaviorGraphAgent agent)) agent.SetVariableValue(NPC.DamageVar, BulletDamage);
 
+            // Thông số dùng chung (ScriptableObject, nguồn chính khi đã gán): tạo nếu chưa có, ghi sát thương vào Stats.
+            NPCStatsAssetTool.EnsureStats(root, "Enemy");
+            NPCStats stats = root.GetComponent<NPC>().Stats;
+            if (stats != null)
+            {
+                var sso = new SerializedObject(stats);
+                sso.FindProperty("_damage").floatValue = BulletDamage;
+                sso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(stats);
+            }
+
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Debug.Log($"[Enemy] Đã setup {PrefabPath} (EnemyTactics, NPCStun, NPCHearing, sát thương {BulletDamage}/viên).");
         }
@@ -161,6 +174,50 @@ public static class EnemySetupTool
         EditorUtility.SetDirty(ac);
         AssetDatabase.SaveAssets();
         Debug.Log($"[Enemy] Đã thêm state Stunned ({clip.name}) vào {ControllerPath}.");
+    }
+
+    private static readonly string[] HitSides = { "Front", "Back", "Left", "Right" };
+
+    /// <summary>
+    /// Bị bắn khi đang đầu hàng (anim thả súng SurrenderStand 2.9 s / SurrenderCrouch 2.1 s, rồi chuyển 0.6 s sang Comply):
+    /// trước đây không có transition nào cho HitX nên trigger chờ tới lúc vào Comply; chết trong lúc đó thì không có anim
+    /// trúng đạn (NPCHitReaction hết 0.3 s chờ là phát anim chết luôn). Thêm:
+    /// - SurrenderStand / SurrenderCrouch -> ComplyHitX khi trigger HitX (không chờ exit time).
+    /// - Transition SurrenderX -> Comply cho phép bị ngắt bởi transition của state nguồn rồi đích (trúng đạn giữa lúc quỳ xuống).
+    /// Chạy lại không tạo trùng.
+    /// </summary>
+    [MenuItem("Tools/VR SWAT/Enemy/4. Setup Animator (Hit While Surrendering)")]
+    public static void SetupSurrenderHits()
+    {
+        var ac = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(ControllerPath);
+        if (ac == null) { Debug.LogError($"[Enemy] Không tìm thấy {ControllerPath}"); return; }
+        var sm = ac.layers[0].stateMachine;
+        UnityEditor.Animations.AnimatorState Find(string n) => sm.states.Select(s => s.state).FirstOrDefault(s => s.name == n);
+        int added = 0;
+        foreach (string source in new[] { "SurrenderStand", "SurrenderCrouch" })
+        {
+            var from = Find(source);
+            if (from == null) { Debug.LogWarning($"[Enemy] {ControllerPath} không có state {source}."); continue; }
+            foreach (var t in from.transitions)
+                if (t.destinationState != null && t.destinationState.name == "Comply")
+                    t.interruptionSource = UnityEditor.Animations.TransitionInterruptionSource.SourceThenDestination;
+            foreach (string side in HitSides)
+            {
+                var to = Find("ComplyHit" + side);
+                if (to == null) continue;
+                bool exists = from.transitions.Any(t => t.destinationState == to);
+                if (exists) continue;
+                var hit = from.AddTransition(to);
+                hit.AddCondition(UnityEditor.Animations.AnimatorConditionMode.If, 0f, "Hit" + side);
+                hit.hasExitTime = false;
+                hit.hasFixedDuration = true;
+                hit.duration = 0.15f;
+                added++;
+            }
+        }
+        EditorUtility.SetDirty(ac);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[Enemy] Hit khi đang đầu hàng: thêm {added} transition SurrenderX -> ComplyHitX vào {ControllerPath}.");
     }
 
     private static AnimationClip FindStunClip()

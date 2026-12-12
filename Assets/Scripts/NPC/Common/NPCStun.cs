@@ -54,6 +54,7 @@ public class NPCStun : MonoBehaviour
 
     private NPC _npc;
     private Hostage _hostage;
+    private NPCAgentBase _agentBase; // NPC hoặc Hostage: phần chung (chết, đầu hàng, giật mình, đe dọa)
     private BehaviorGraphAgent _graph;
     private NavMeshAgent _agent;
     private Animator _animator;
@@ -102,6 +103,7 @@ public class NPCStun : MonoBehaviour
     {
         _npc = GetComponent<NPC>();
         _hostage = GetComponent<Hostage>();
+        _agentBase = GetComponent<NPCAgentBase>();
         _graph = GetComponent<BehaviorGraphAgent>();
         _agent = GetComponent<NavMeshAgent>();
         _animator = GetComponentInChildren<Animator>();
@@ -213,8 +215,7 @@ public class NPCStun : MonoBehaviour
         }
         if (_hostage != null) _hostage.SetScared(true);
 
-        if (_npc != null) _npc.NotifyStunned();
-        if (_hostage != null) _hostage.NotifyStunned();
+        if (_agentBase != null) _agentBase.NotifyStunned();
     }
 
     private void EndStun()
@@ -249,18 +250,16 @@ public class NPCStun : MonoBehaviour
 
     // ---------- Tiện ích ----------
 
-    private bool IsDead => (_npc != null && _npc.IsDead) || (_hostage != null && _hostage.IsDead);
-    private bool Surrendered => (_npc != null && _npc.IsSurrendered) || (_hostage != null && _hostage.IsSurrendered);
+    private bool IsDead => _agentBase != null && _agentBase.IsDead;
+    private bool Surrendered => _agentBase != null && _agentBase.IsSurrendered;
 
     private void Flinch()
     {
-        if (_npc != null) _npc.Flinch();
-        if (_hostage != null) _hostage.Flinch();
+        if (_agentBase != null) _agentBase.Flinch();
     }
 
     private void NotifyThreat()
     {
-        if (_npc != null) _npc.NotifyThreat();
-        if (_hostage != null) _hostage.NotifyThreat();
+        if (_agentBase != null) _agentBase.NotifyThreat();
     }
 }

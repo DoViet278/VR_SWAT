@@ -14,10 +14,10 @@ public static class TeammateNodeUtils
     /// <summary>Mỗi bước di chuyển tối đa ngần này giây, để lệnh không bị treo.</summary>
     public const float MoveTimeout = 10f;
 
-    public static Teammate Of(GameObject go) => go != null && go.TryGetComponent(out Teammate t) ? t : null;
+    public static Teammate Of(GameObject go) => NPCConditionUtils.ComponentOf<Teammate>(go);
 
     public static Teammate Of(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
-        Of(NPCConditionUtils.ResolveSelf(self, graphOwner));
+        NPCConditionUtils.ComponentOf<Teammate>(self, graphOwner);
 
     /// <summary>Đi tới destination: chạy nếu xa hơn RunDistance, không thì đi bộ. Trả false nếu không có đường.</summary>
     public static bool MoveTo(Teammate t, NavMeshAgent agent, Vector3 destination, float stoppingDistance = 0.15f)

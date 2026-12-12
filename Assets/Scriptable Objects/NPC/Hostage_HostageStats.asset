@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 065d614896ecc924c9a330bc17964042, type: 3}
+  m_Name: Hostage_HostageStats
+  m_EditorClassIdentifier: Assembly-CSharp::HostageStats
+  _maxHealth: 50
+  _hitBeforeDeathMax: 2.6
+  _targetTag: Player
+  _viewDistance: 12
+  _viewAngle: 140
+  _senseDistance: 3
+  _scaredMemory: 6
+  _faceThreatSpeed: 120
+  _callForHelp: 1
+  _helpInterval: {x: 8, y: 15}
+  _callForHelpDuration: 4
+  _shoutsToComply: 1
+  _shoutsToComplyMax: 3
+  _autoComplyTime: 0
+  _kneelColliderHeight: 1.1
+  _cuffFlinchDelay: 0.6
+  _fleeFromGunfire: 1
+  _fleeHearRadius: 15
+  _fleeDistance: 8
+  _fleeMemory: 4
+  _cowerRadius: 5
+  _explosionCowerRadius: 10
+  _cowerQuietTime: 3
+  _hideAfterFleeTime: 30
+  _scaredVoiceInterval: {x: 5, y: 9}
