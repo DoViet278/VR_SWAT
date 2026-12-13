@@ -8,10 +8,14 @@ using VRSwat.Doors;
 /// Kiểm tra NavMesh cho NPC sau khi bấm Bake trên NavMeshSurface: mọi cửa (DoorController) đi từ stackLeft vào
 /// clearLeft được, và đường đi của NPC không cắt qua tường static.
 ///
-/// Bấm Bake trên NavMeshSurface (Plane) là ra NavMesh đúng nhờ 3 thiết lập (đừng đổi lại):
-/// - Agent type Humanoid (Window > AI > Navigation > Agents): cao 1.8 m, bán kính 0.3 m. Cao 2 m thì không đứng được trên
-///   bậc cửa 0.23 m của mesh WallInt_0_door_0 (khoảng trống tới đỉnh ô cửa thấp hơn 2 m) nên mọi cửa bị bịt.
-/// - Prefab Door Standard có NavMeshModifier Ignore From Build: cánh cửa đang đóng không bịt lối qua cửa.
+/// Main Scene chỉ có MỘT NavMeshSurface (GameObject "NavMesh", Physics Colliders). Đừng gắn thêm Surface lên từng ô sàn:
+/// mỗi Surface bake cả scene thành một lớp NavMesh riêng, các lớp chồng nhau không nối với nhau.
+/// Bấm Bake trên Surface đó là ra NavMesh đúng nhờ các thiết lập sau (đừng đổi lại):
+/// - Agent type Humanoid (Window > AI > Navigation > Agents): cao 1.7 m, bán kính 0.3 m. Cao 2 m thì không đứng được trên
+///   bậc cửa 0.23 m của mesh WallInt_0_door_0 nên mọi cửa bị bịt; cao 1.8 m thì đứt ở chân cầu thang Floor2/Stairs_1-5m
+///   (mép Ceiling_3m chỉ cách mặt dốc 1.87 m), NPC không lên/xuống tầng 2 được. Cầu thang là dốc liền, không cần NavMeshLink.
+/// - Mỗi cửa (GameObject có DoorController, prefab Door_0_Base) có NavMeshModifier Ignore From Build: cánh cửa đang đóng
+///   không bịt lối qua cửa. Cửa mới đặt vào scene cũng phải gắn.
 /// - Đồ cầm được trong scene (súng, đồ vật) có NavMeshModifier Ignore From Build. KHÔNG gắn lên sàn Plane (nó cũng là
 ///   TeleportationArea), không thì NavMesh trống trơn.
 /// Đồ cầm được đặt thêm vào scene sau này: gắn NavMeshModifier (Ignore From Build) cho nó, không thì nó khoét lỗ NavMesh.

@@ -65,8 +65,7 @@ public class NPC : NPCAgentBase
     [SerializeField, Range(0f, 1f)] private float _bodyArmor;
     [Tooltip("Mũ: chặn ngần này phần sát thương đạn trúng đầu (trúng đầu x3).")]
     [SerializeField, Range(0f, 1f)] private float _helmet;
-    [Tooltip("Chết xong giữ xác ngần này giây rồi mới xóa (SWAT 4: xác nằm lại).")]
-    [SerializeField] private float _corpseLifetime = 60f;
+    // Xác nằm lại mãi (ragdoll vật lý, NPCRagdoll), không xóa.
 
     [Header("Target")]
     [Tooltip("Suspect = địch (bắn người chơi và đồng đội). Police = đồng đội (bắn NPC phe Suspect).")]
@@ -160,7 +159,6 @@ public class NPC : NPCAgentBase
         _damageTakenScale = _stats.DamageTakenScale;
         _bodyArmor = _stats.BodyArmor;
         _helmet = _stats.Helmet;
-        _corpseLifetime = _stats.CorpseLifetime;
 
         _playerPriority = _stats.PlayerPriority;
         _targetHoldTime = _stats.TargetHoldTime;
@@ -685,7 +683,7 @@ public class NPC : NPCAgentBase
     /// <summary>
     /// Chết: dừng Behavior Graph ngay (không chờ action đang chạy kết thúc), hạ súng / thả súng, tắt các layer thân trên
     /// (UpperBody không đè lên anim chết), phát anim chết theo hướng trúng đòn (đang quỳ: complyDie*), tắt collider /
-    /// agent, giữ xác CorpseLifetime giây. Chỉ chạy một lần.
+    /// agent, xác nằm lại mãi (ragdoll). Chỉ chạy một lần.
     /// </summary>
     protected override void Die()
     {
@@ -720,14 +718,14 @@ public class NPC : NPCAgentBase
         BeginDeath(bullet);
     }
 
-    /// <summary>Hết anim trúng đạn: thả súng, tắt layer thân trên, phát anim chết, giữ xác CorpseLifetime giây.</summary>
+    /// <summary>Hết anim trúng đạn: thả súng, tắt layer thân trên, phát anim chết, xác nằm lại mãi.</summary>
     protected override void PlayDeath()
     {
         if (_weaponHolder != null && !IsSurrendered) _weaponHolder.DropWeapon(); // súng rơi xuống đất
         if (_animator != null)
             for (int i = 1; i < _animator.layerCount; i++) _animator.SetLayerWeight(i, 0f); // UpperBody không đè anim chết
         // Animator: Surrendered = true thì trigger Die* chuyển sang anim complyDie* (chết khi đang quỳ).
-        DieAction.Kill(gameObject, _corpseLifetime);
+        DieAction.Kill(gameObject, 0f); // 0 = không xóa xác
     }
 
     // SideOf / HitTrigger (hướng trúng đạn -> trigger Hit*): NPCAgentBase.

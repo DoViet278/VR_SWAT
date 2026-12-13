@@ -47,7 +47,10 @@ public static class CuffHandsPlayModeTests
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             yield return 1f;
             T.Check(agent.Surrender(), $"{kind}: đầu hàng");
-            yield return 3f;
+            // Chuỗi đầu hàng (đứng giơ tay > quỳ xuống > giơ tay) dài vài giây: chờ quỳ giơ tay hẳn (Comply).
+            for (float w = 0f; w < 10f && (anim.IsInTransition(0) || !anim.GetCurrentAnimatorStateInfo(0).IsName("Comply")); w += 0.1f)
+                yield return 0.1f;
+            yield return 0.5f;
 
             // Người chơi đứng sát (đầu cách 1.2 m theo mặt phẳng ngang).
             Vector3 head = cam.transform.position;

@@ -1119,8 +1119,13 @@ public partial class TeammateEngageAction : Action
         }
 
         bool hit = Random.value <= _t.Accuracy;
-        if (_holder != null && !_holder.Fire(enemy.gameObject, hit)) return Status.Running;
-        if (hit) Damage.Apply(enemy.gameObject, DamageInfo.Bullet(_t.Damage, muzzle, _t.gameObject).WithZone(DamageModel.RollAimedZone(_t.Accuracy)));
+        // Có súng: viên đạn thật (NPCBullet) gây sát thương khi trúng. Không súng: trừ máu tức thời như trước.
+        if (_holder != null)
+        {
+            var payload = new BulletPayload { Damage = _t.Damage, Accuracy = _t.Accuracy, Shooter = _t.gameObject };
+            if (!_holder.Fire(enemy.gameObject, hit, payload)) return Status.Running;
+        }
+        else if (hit) Damage.Apply(enemy.gameObject, DamageInfo.Bullet(_t.Damage, muzzle, _t.gameObject).WithZone(DamageModel.RollAimedZone(_t.Accuracy)));
 
         _nextShot = Time.time + _t.FireInterval;
         if (--_shotsLeft <= 0) _nextBurst = Time.time + Random.Range(_t.BurstPause.x, Mathf.Max(_t.BurstPause.x, _t.BurstPause.y));

@@ -23,8 +23,7 @@ public class NPCStats : AgentStats
     [SerializeField, Range(0f, 1f)] private float _bodyArmor;
     [Tooltip("Mũ: chặn ngần này phần sát thương đạn trúng đầu (trúng đầu x3).")]
     [SerializeField, Range(0f, 1f)] private float _helmet;
-    [Tooltip("Chết xong giữ xác ngần này giây rồi mới xóa.")]
-    [SerializeField, Min(0f)] private float _corpseLifetime = 60f;
+    // Xác giữ mãi (ragdoll vật lý, NPCRagdoll): không còn thời gian xóa xác.
 
     [Header("Target (NPC)")]
     [Tooltip("Phe Suspect: khi chọn giữa người chơi và đồng đội đang thấy, người chơi được trừ ngần này mét.")]
@@ -66,7 +65,6 @@ public class NPCStats : AgentStats
     public float DamageTakenScale => _damageTakenScale;
     public float BodyArmor => _bodyArmor;
     public float Helmet => _helmet;
-    public float CorpseLifetime => _corpseLifetime;
 
     public float PlayerPriority => _playerPriority;
     public float TargetHoldTime => _targetHoldTime;

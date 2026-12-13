@@ -99,8 +99,7 @@ public static class DeathPosePlayModeTests
         foreach (var v in victims)
         {
             NPCRagdoll r = v.go != null ? v.go.GetComponent<NPCRagdoll>() : null;
-            T.Check(r != null && r.IsFrozen, $"{v.label}: ragdoll đã nằm yên và đóng băng ({(r != null ? r.State.ToString() : "-")})");
-            T.Check(r == null || r.GetComponentsInChildren<Collider>().All(c => !c.enabled), $"{v.label}: xác không còn collider chặn đường");
+            T.Check(r != null && r.IsSettled, $"{v.label}: ragdoll đã nằm yên và ngủ ({(r != null ? r.State.ToString() : "-")})");
         }
 
         foreach (var v in victims)

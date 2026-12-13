@@ -7,7 +7,9 @@ using UnityEngine.AI;
 /// Xác nằm xuống đất: anim chết của bộ SWAT (sDie* / complyDie*) chỉ đưa người quỵ xuống (hông còn ~0.45 m), phần đổ
 /// nằm hẳn vốn giao cho ragdoll. Component này (tự gắn khi chết qua <see cref="Begin"/>) chờ anim chết chạy gần hết,
 /// dựng ragdoll từ xương humanoid ngay lúc đó (11 xương như Ragdoll Wizard), tắt Animator, giữ vận tốc của xương
-/// để thân đổ tiếp tự nhiên, rồi khi nằm yên thì đóng băng (kinematic, tắt collider) để không tốn physics.
+/// để thân đổ tiếp tự nhiên, rồi khi nằm yên thì cho ngủ (Rigidbody.Sleep, không tốn physics) nhưng VẪN là vật lý:
+/// collider còn bật nên bắn trúng xác thì xác giật theo hướng đạn (<see cref="OnCorpseHit"/>), lựu đạn nổ gần thì
+/// AddExplosionForce của quả lựu đạn hất xác đi. Xác bỏ va chạm với người chơi và NPC còn sống (không chặn đường).
 /// Khớp được tạo từ tư thế lúc chuyển nên giới hạn khớp đặt đối xứng quanh tư thế đó.
 /// </summary>
 [DisallowMultipleComponent]
@@ -19,10 +21,12 @@ public class NPCRagdoll : MonoBehaviour
     [SerializeField, Range(0.3f, 1f)] private float _switchAt = 0.9f;
     [Tooltip("Chậm nhất (giây sau khi chết) thì chuyển ragdoll, kể cả khi anim chưa xong / Animator không chạy.")]
     [SerializeField] private float _maxAnimTime = 3.5f;
-    [Tooltip("Ragdoll nằm yên (mọi xương chậm hơn ngưỡng) trong ngần này giây thì đóng băng.")]
+    [Tooltip("Ragdoll nằm yên (mọi xương chậm hơn ngưỡng) trong ngần này giây thì cho ngủ.")]
     [SerializeField] private float _restTime = 0.6f;
-    [Tooltip("Đóng băng chậm nhất sau ngần này giây ragdoll.")]
+    [Tooltip("Cho ngủ chậm nhất sau ngần này giây chuyển động (lúc đổ hoặc sau mỗi lần bị bắn / nổ).")]
     [SerializeField] private float _maxRagdollTime = 6f;
+    [Tooltip("Vận tốc (m/s) một viên đạn bắn trúng xác cộng vào xương trúng đạn (theo hướng đạn trên mặt sàn, hất lên nhẹ).")]
+    [SerializeField] private float _corpseBulletPush = 2f;
     [Tooltip("Vận tốc (m/s) đẩy thân trên theo hướng đang nghiêng lúc chuyển ragdoll, để xác ngã hẳn thay vì quỳ gập.")]
     [SerializeField] private float _topplePush = 1.6f;
 
@@ -36,10 +40,13 @@ public class NPCRagdoll : MonoBehaviour
     private const float RestSpeed = 0.08f;
     private const float MaxInheritSpeed = 4f;
 
-    public enum Phase { None, Animating, Ragdoll, Frozen }
+    /// <summary>Settled = nằm yên, các xương đang ngủ (vẫn là vật lý, bị bắn / nổ thì quay lại Ragdoll).</summary>
+    public enum Phase { None, Animating, Ragdoll, Settled }
     public Phase State { get; private set; }
-    public bool IsRagdoll => State == Phase.Ragdoll || State == Phase.Frozen;
-    public bool IsFrozen => State == Phase.Frozen;
+    public bool IsRagdoll => State == Phase.Ragdoll || State == Phase.Settled;
+    public bool IsSettled => State == Phase.Settled;
+    /// <summary>Số lần xác (đã ragdoll) bị bắn trúng và nhận xung lực.</summary>
+    public int CorpseHits { get; private set; }
 
     private Animator _animator;
     private float _deathTime, _ragdollTime, _restSince = -1f;
@@ -136,6 +143,13 @@ public class NPCRagdoll : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (State == Phase.Settled)
+        {
+            // Bị vật khác đánh thức (lựu đạn AddExplosionForce, vật rơi trúng...): theo dõi lại tới khi nằm yên.
+            foreach (Rigidbody rb in _bodies)
+                if (rb != null && !rb.IsSleeping()) { WakeUp(); break; }
+            return;
+        }
         if (State != Phase.Ragdoll) return;
         float maxSpeed = 0f;
         foreach (Rigidbody rb in _bodies)
@@ -144,7 +158,55 @@ public class NPCRagdoll : MonoBehaviour
         if (maxSpeed < RestSpeed) { if (_restSince < 0f) _restSince = Time.time; }
         else _restSince = -1f;
 
-        if ((_restSince >= 0f && Time.time - _restSince >= _restTime) || Time.time - _ragdollTime >= _maxRagdollTime) Freeze();
+        if ((_restSince >= 0f && Time.time - _restSince >= _restTime) || Time.time - _ragdollTime >= _maxRagdollTime) Settle();
+    }
+
+    private void WakeUp()
+    {
+        if (State != Phase.Settled) return;
+        State = Phase.Ragdoll;
+        _ragdollTime = Time.time;
+        _restSince = -1f;
+    }
+
+    /// <summary>
+    /// Xác (đã ragdoll) bị trúng đòn: NPCAgentBase.ApplyDamage chuyển sang đây khi NPC đã chết. Đạn đẩy xương gần điểm
+    /// trúng nhất theo hướng bay (có mô-men nên xác giật / lật). Nổ: lựu đạn đã tự AddExplosionForce lên Rigidbody,
+    /// ở đây chỉ đánh thức để theo dõi lại. Chưa ragdoll (đang phát anim chết, collider tắt): bỏ qua.
+    /// </summary>
+    public void OnCorpseHit(DamageInfo info)
+    {
+        if (!IsRagdoll || _bodies.Count == 0) return;
+        if (info.Type == DamageType.Explosion) { WakeUp(); return; }
+        if (info.Type != DamageType.Bullet || _corpseBulletPush <= 0f) return;
+
+        Transform hipsT = _animator.GetBoneTransform(HumanBodyBones.Hips);
+        Vector3 point = info.HasPoint ? info.Point : hipsT.position;
+        Rigidbody nearest = null;
+        float best = float.MaxValue;
+        foreach (Rigidbody rb in _bodies)
+        {
+            if (rb == null) continue;
+            float d = (rb.worldCenterOfMass - point).sqrMagnitude;
+            if (d < best) { best = d; nearest = rb; }
+        }
+        if (nearest == null) return;
+        // Xác nằm trên sàn: đạn bắn chếch xuống chỉ ép vào sàn (không thấy gì) -> lấy hướng đạn trên mặt sàn, hất lên nhẹ.
+        Vector3 dir = info.HasFrom ? Vector3.ProjectOnPlane(point - info.From, Vector3.up) : Vector3.zero;
+        if (dir.sqrMagnitude < 1e-4f) dir = -transform.forward; // bắn thẳng từ trên xuống
+        dir = (dir.normalized + Vector3.up * 0.35f).normalized;
+        WakeUp();
+        // Xương trúng đạn nhận đủ (đặt tại điểm trúng: có mô-men, xác lật / xoay), xương khác giảm dần theo khoảng cách
+        // (0.8 m trở ra còn 25%): đẩy riêng một xương thì lực bị cả thân 75 kg chia mất, chỉ nhúc nhích vài mm.
+        foreach (Rigidbody rb in _bodies)
+        {
+            if (rb == null) continue;
+            rb.WakeUp();
+            if (rb == nearest) { rb.AddForceAtPosition(dir * _corpseBulletPush, point, ForceMode.VelocityChange); continue; }
+            float k = Mathf.Lerp(0.8f, 0.25f, Mathf.Clamp01(Vector3.Distance(rb.worldCenterOfMass, point) / 0.8f));
+            rb.linearVelocity += dir * (_corpseBulletPush * k);
+        }
+        CorpseHits++;
     }
 
     private void Activate()
@@ -161,6 +223,7 @@ public class NPCRagdoll : MonoBehaviour
         Build();
         _animator.enabled = false;
         IgnoreLooseProps();
+        IgnoreActors();
 
         float dt = Mathf.Max(Time.deltaTime, 0.005f);
         foreach (Rigidbody rb in _bodies)
@@ -207,16 +270,38 @@ public class NPCRagdoll : MonoBehaviour
         return spine != null && (t == spine || t.IsChildOf(spine));
     }
 
-    private void Freeze()
+    /// <summary>Nằm yên: cho mọi xương ngủ (PhysX không mô phỏng vật ngủ), vẫn dynamic + collider bật để bắn / nổ được.</summary>
+    private void Settle()
     {
-        State = Phase.Frozen;
+        State = Phase.Settled;
         foreach (Rigidbody rb in _bodies)
         {
             if (rb == null) continue;
-            rb.isKinematic = true;
-            rb.interpolation = RigidbodyInterpolation.None;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.Sleep();
         }
-        foreach (Collider c in _colliders) if (c != null) c.enabled = false; // xác không chặn người chơi / đồng đội
+    }
+
+    /// <summary>
+    /// Xác không chặn / không bị đẩy bởi người chơi (thân, tay VR) và NPC còn sống (đồng đội, nghi phạm, con tin đi
+    /// qua): bỏ va chạm giữa collider xác và collider của họ. Xác vẫn va với sàn, tường, đồ vật và xác khác.
+    /// </summary>
+    private void IgnoreActors()
+    {
+        var roots = new HashSet<Transform>();
+        if (SwatPlayerHealth.Instance != null) roots.Add(SwatPlayerHealth.Instance.transform.root);
+        if (Camera.main != null) roots.Add(Camera.main.transform.root); // XR Origin
+        foreach (NPC n in NPC.Active) if (n != null && !n.IsDead) roots.Add(n.transform);
+        foreach (Hostage h in Hostage.Active) if (h != null && !h.IsDead) roots.Add(h.transform);
+        roots.Remove(transform);
+
+        foreach (Transform root in roots)
+        foreach (Collider other in root.GetComponentsInChildren<Collider>(true))
+        {
+            if (other == null || other.isTrigger || _colliders.Contains(other)) continue;
+            foreach (Collider mine in _colliders) Physics.IgnoreCollision(mine, other, true);
+        }
     }
 
     // ---------- Dựng ragdoll (theo Ragdoll Wizard của Unity) ----------
@@ -306,6 +391,7 @@ public class NPCRagdoll : MonoBehaviour
         rb.solverIterations = 12;
         rb.solverVelocityIterations = 4;
         rb.maxDepenetrationVelocity = 1.5f; // tư thế quỵ có thể chạm sàn: đẩy ra nhẹ, không văng
+        rb.sleepThreshold = 0.02f; // xác nằm lâu: ngủ dễ hơn mặc định (0.005), không rung lắc nhẹ mãi
         _bodies.Add(rb);
         return rb;
     }

@@ -233,10 +233,18 @@ public class NPCWeaponHolder : MonoBehaviour
     /// Bắn 1 phát vào target. Anim Fire, chớp lửa, tiếng súng, vỏ đạn chạy cùng một frame.
     /// Trả false nếu đang thay đạn / hết đạn.
     /// </summary>
-    public bool Fire(GameObject target, bool hit)
+    public bool Fire(GameObject target, bool hit) => Fire(target, hit, new BulletPayload { Accuracy = 0.5f });
+
+    /// <summary>
+    /// Bắn 1 viên đạn thật vào target: hit = true thì ngắm vào một chỗ trên người (đầu / ngực / tay chân theo độ chính xác),
+    /// false thì lệch đi. Sát thương do viên đạn gây ra khi trúng thật (payload.Damage), không trừ máu tức thời.
+    /// </summary>
+    public bool Fire(GameObject target, bool hit, BulletPayload payload)
     {
         if (!CanFire || target == null) return false;
-        if (!_weapon.Fire(NPCConditionUtils.CenterOf(target), hit)) return false;
+        if (payload.Shooter == null) payload.Shooter = gameObject;
+        Vector3 aim = hit ? NPCBullet.AimPointOn(target, DamageModel.RollAimedZone(payload.Accuracy)) : NPCConditionUtils.CenterOf(target);
+        if (!_weapon.Fire(aim, hit, payload)) return false;
         _animator.SetTrigger(FireHash);
         LastFireTime = Time.time;
         KeepAiming();
@@ -293,18 +301,7 @@ public class NPCWeaponHolder : MonoBehaviour
         weapon.StopReloadSound();
         weapon.transform.SetParent(null, true);
 
-        if (weapon.GetComponentInChildren<Collider>() == null)
-        {
-            Bounds bounds = new(weapon.transform.position, Vector3.zero);
-            foreach (Renderer r in weapon.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
-            BoxCollider box = weapon.gameObject.AddComponent<BoxCollider>();
-            box.center = weapon.transform.InverseTransformPoint(bounds.center);
-            Vector3 scale = weapon.transform.lossyScale;
-            box.size = new Vector3(
-                bounds.size.x / Mathf.Max(0.0001f, Mathf.Abs(scale.x)),
-                bounds.size.y / Mathf.Max(0.0001f, Mathf.Abs(scale.y)),
-                bounds.size.z / Mathf.Max(0.0001f, Mathf.Abs(scale.z)));
-        }
+        if (!HasSolidCollider(weapon)) AddFittedColliders(weapon);
         // Không va vào thân NPC đang quỳ.
         foreach (Collider own in GetComponentsInChildren<Collider>())
             foreach (Collider c in weapon.GetComponentsInChildren<Collider>())
@@ -315,8 +312,56 @@ public class NPCWeaponHolder : MonoBehaviour
         body.mass = 3.5f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        body.AddForce(transform.forward * 0.6f, ForceMode.VelocityChange);
+        body.constraints = RigidbodyConstraints.None;
+        body.useGravity = true;
+        body.linearDamping = 0.05f;
+        body.angularDamping = 0.3f;
+        body.maxAngularVelocity = 20f;
+        body.ResetCenterOfMass();
+        body.ResetInertiaTensor();
+        // Văng nhẹ ra trước + xoay ngẫu nhiên để súng đổ nghiêng / nằm ngang khi chạm đất, không đứng thẳng.
+        body.AddForce(transform.forward * 0.6f + Vector3.up * 0.3f, ForceMode.VelocityChange);
+        Vector3 spin = weapon.transform.right * Random.Range(-1f, 1f) + weapon.transform.forward * Random.Range(-1f, 1f);
+        body.AddTorque(spin.normalized * Random.Range(2f, 4f) + transform.right * 1.5f, ForceMode.VelocityChange);
         weapon.enabled = false;
+    }
+
+    private static bool HasSolidCollider(NPCWeapon weapon)
+    {
+        foreach (Collider c in weapon.GetComponentsInChildren<Collider>())
+            if (c.enabled && !c.isTrigger) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Collider ghép: mỗi mesh của súng (thân, báng, băng đạn...) một BoxCollider ôm sát theo bounds cục bộ của mesh,
+    /// nên hình dạng collider dài-dẹt giống khẩu súng thật, không bị phình thành khối lập phương như khi dùng AABB thế giới.
+    /// </summary>
+    private static void AddFittedColliders(NPCWeapon weapon)
+    {
+        bool added = false;
+        foreach (MeshFilter mf in weapon.GetComponentsInChildren<MeshFilter>())
+        {
+            if (mf.sharedMesh == null || !mf.TryGetComponent(out Renderer r) || !r.enabled) continue;
+            Bounds b = mf.sharedMesh.bounds;
+            BoxCollider box = mf.gameObject.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size, Vector3.one * 0.01f);
+            added = true;
+        }
+        foreach (SkinnedMeshRenderer smr in weapon.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            Bounds b = smr.localBounds;
+            BoxCollider box = smr.gameObject.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size, Vector3.one * 0.01f);
+            added = true;
+        }
+        if (!added)
+        {
+            BoxCollider box = weapon.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.06f, 0.2f, 0.8f);
+        }
     }
 
     private void Update()
