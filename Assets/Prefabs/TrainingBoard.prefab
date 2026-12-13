@@ -320,7 +320,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "PH\xD2NG 1 \xB7 C\u1EA6M S\xDANG"
+  m_text: "ROOM 1 \xB7 WEAPON HANDLING"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -2794,8 +2794,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u01B0u \xFD: gi\u1EEF ng\xF3n tay ngo\xE0i c\xF2 khi ch\u01B0a ng\u1EAFm
-    b\u1EAFn."
+  m_text: "Note: keep your finger off the trigger until you are aiming."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -4630,7 +4629,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "TI\u1EBEN \u0110\u1ED8"
+  m_text: "PROGRESS"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -4842,8 +4841,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Nh\u1EB7t kh\u1EA9u s\xFAng tr\xEAn b\xE0n b\u1EB1ng n\xFAt Grip, sau
-    \u0111\xF3 b\u1EAFn v\xE0o c\xE1c bia ph\xEDa tr\u01B0\u1EDBc."
+  m_text: "Pick up the weapon from the table with the Grip button, then shoot the targets ahead."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -5398,7 +5396,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u1EAFn bia  <color=#E0A93A>3</color><color=#9AA07A>/8</color>"
+  m_text: "Targets hit  <color=#E0A93A>3</color><color=#9AA07A>/8</color>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
