@@ -14,7 +14,7 @@ namespace VRSwat.Doors
     ///
     /// 1. Lại gần cửa → ổ khóa sáng lên, báo "chỗ này tương tác được"
     ///    (<see cref="DoorActionMenu.SetPrompt"/>).
-    /// 2. GIỮ nút phụ (B/Y) → panel hiện ra cạnh ổ khóa, đứng yên tại chỗ.
+    /// 2. GIỮ nút phụ của tay mở menu (mặc định Y — tay trái) → panel hiện ra cạnh ổ khóa, đứng yên tại chỗ.
     /// 3. Kéo tay lên xuống → dòng đang sáng chạy theo, kèm một nhịp rung nhẹ.
     /// 4. NHẢ nút → thực thi dòng đang sáng. Dòng trên cùng luôn là THOÁT, và đó cũng là dòng
     ///    sáng sẵn lúc panel vừa hiện, nên giữ rồi nhả mà không kéo gì = hủy.
@@ -26,13 +26,22 @@ namespace VRSwat.Doors
     /// mỗi cửa tự poll nút là vài chục <c>Update</c> làm cùng một việc. Cửa chỉ giữ phần cấu
     /// hình (xem <see cref="DoorActionMenu"/>), còn vòng lặp thì một chỗ lo hết.
     ///
-    /// Nút phụ dùng mặc định là <c>secondaryButton</c> của tay cầm, không cần bind gì thêm. Muốn
-    /// đổi nút thì gán action vào hai ô Left / Right Menu Button.
+    /// Nút phụ dùng mặc định là <c>secondaryButton</c> của tay cầm, không cần bind gì thêm, và chỉ
+    /// nhận TAY TRÁI (Y) — nút B tay phải dành cho hô hàng (<see cref="PlayerShout"/>). Đổi tay bằng ô
+    /// Menu Hand, đổi nút thì gán action vào hai ô Left / Right Menu Button.
     /// </summary>
     [AddComponentMenu("VR SWAT/Door Action Menu Input")]
     [DisallowMultipleComponent]
     public class DoorActionMenuInput : MonoBehaviour
     {
+        /// <summary>Tay nào giữ nút phụ để mở menu cửa.</summary>
+        public enum MenuHand
+        {
+            [InspectorName("Tay trái (Y)")] Left,
+            [InspectorName("Tay phải (B)")] Right,
+            [InspectorName("Cả hai tay (Y / B)")] Both,
+        }
+
         public enum SelectMode
         {
             /// <summary>
@@ -72,10 +81,15 @@ namespace VRSwat.Doors
         [SerializeField] private Transform head;
 
         [Header("Nút mở menu")]
+        [Tooltip("Tay nào giữ nút phụ để mở menu. Mặc định CHỈ tay trái (Y) — nút B tay phải để dành " +
+                 "cho hô hàng (PlayerShout). Tay không được chọn thì ổ khóa cũng không sáng theo tay đó.")]
+        [SerializeField] private MenuHand menuHand = MenuHand.Left;
+
         [Tooltip("Action nút phụ tay trái. Để trống thì tự bind <XRController>{LeftHand}/secondaryButton.")]
         [SerializeField] private InputActionProperty leftMenuButton;
 
-        [Tooltip("Action nút phụ tay phải. Để trống thì tự bind <XRController>{RightHand}/secondaryButton.")]
+        [Tooltip("Action nút phụ tay phải. Chỉ dùng khi Menu Hand cho phép tay phải. Để trống thì tự bind " +
+                 "<XRController>{RightHand}/secondaryButton.")]
         [SerializeField] private InputActionProperty rightMenuButton;
 
         [Tooltip("Cho phép giữ phím Tab để mở menu (test trên màn hình, không cần đeo kính).")]
@@ -165,10 +179,10 @@ namespace VRSwat.Doors
             leftMenuButton.action?.Enable();
             rightMenuButton.action?.Enable();
 
-            if (!HasBinding(leftMenuButton))
+            if (Allows(InteractorHandedness.Left) && !HasBinding(leftMenuButton))
                 fallbackLeft = MakeFallback("DoorMenuLeft", "<XRController>{LeftHand}/secondaryButton");
 
-            if (!HasBinding(rightMenuButton))
+            if (Allows(InteractorHandedness.Right) && !HasBinding(rightMenuButton))
                 fallbackRight = MakeFallback("DoorMenuRight", "<XRController>{RightHand}/secondaryButton");
         }
 
@@ -208,7 +222,7 @@ namespace VRSwat.Doors
             {
                 XRBaseInteractor hand = hands[h];
 
-                if (hand == null || !hand.isActiveAndEnabled)
+                if (hand == null || !hand.isActiveAndEnabled || !Allows(hand.handedness))
                     continue;
 
                 DoorActionMenu menu = NearestMenu(hand.transform.position, promptRange, out float distance);
@@ -257,6 +271,12 @@ namespace VRSwat.Doors
             return best;
         }
 
+        /// <summary>
+        /// Ổ khóa đang sáng vì tay người chơi ở gần (null = không có). Nút phụ B/Y lúc này là của menu mở cửa,
+        /// nên những thứ khác cũng dùng nút đó (vd. <see cref="PlayerShout"/>) phải nhường.
+        /// </summary>
+        public static DoorActionMenu PromptedDoor { get; private set; }
+
         private void SetPrompt(DoorActionMenu menu)
         {
             if (prompted == menu)
@@ -266,6 +286,7 @@ namespace VRSwat.Doors
                 prompted.SetPrompt(false);
 
             prompted = menu;
+            PromptedDoor = menu;
 
             if (prompted != null)
                 prompted.SetPrompt(true);
@@ -553,16 +574,28 @@ namespace VRSwat.Doors
 
         private InputAction ActionFor(XRBaseInteractor hand)
         {
-            if (hand == null)
+            if (hand == null || !Allows(hand.handedness))
                 return null;
 
-            bool left = hand.handedness == InteractorHandedness.Left;
+            // Rig không khai bên tay nào (handedness None, HandItemSpawner.Hands mới trả về) thì
+            // dùng ô của bên đang được phép, kẻo không còn nút nào mở được menu.
+            bool left = hand.handedness == InteractorHandedness.Left
+                        || (hand.handedness != InteractorHandedness.Right && menuHand != MenuHand.Right);
 
             if (left)
                 return HasBinding(leftMenuButton) ? leftMenuButton.action : fallbackLeft;
 
             return HasBinding(rightMenuButton) ? rightMenuButton.action : fallbackRight;
         }
+
+        /// <summary>Tay này có được mở menu không (xem <see cref="menuHand"/>).</summary>
+        private bool Allows(InteractorHandedness handedness) => handedness switch
+        {
+            InteractorHandedness.Left => menuHand != MenuHand.Right,
+            InteractorHandedness.Right => menuHand != MenuHand.Left,
+            // Rig chỉ có một interactor không khai bên nào: đó là bàn tay duy nhất, cấm nốt thì mất hẳn menu.
+            _ => true,
+        };
 
         /// <summary>
         /// InputActionProperty để trống trong Inspector vẫn trả về một action rỗng chứ không phải
