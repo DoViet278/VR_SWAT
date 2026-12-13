@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8375000488255268861}
   - component: {fileID: 4477327799800318328}
   - component: {fileID: 4702534003728942168}
+  - component: {fileID: 5167091264345407187}
   m_Layer: 5
   m_Name: BottomRight_V
   m_TagString: Untagged
@@ -75,6 +76,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5167091264345407187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 202247394347746640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: -74.99998, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 36}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &223471965356975085
 GameObject:
   m_ObjectHideFlags: 0
@@ -86,6 +106,8 @@ GameObject:
   - component: {fileID: 5697624439510142012}
   - component: {fileID: 4627191714377848505}
   - component: {fileID: 8388964792741691989}
+  - component: {fileID: 7402040383682149949}
+  - component: {fileID: 1307653303773956079}
   m_Layer: 5
   m_Name: Instruction
   m_TagString: Untagged
@@ -140,8 +162,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Nh\u1EB7t kh\u1EA9u s\xFAng tr\xEAn b\xE0n b\u1EB1ng n\xFAt Grip, sau
-    \u0111\xF3 b\u1EAFn v\xE0o c\xE1c bia ph\xEDa tr\u01B0\u1EDBc."
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -168,7 +189,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 46
+  m_fontSize: 44
   m_fontSizeBase: 44
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -213,6 +234,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7402040383682149949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 223471965356975085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &1307653303773956079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 223471965356975085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &341482209690791015
 GameObject:
   m_ObjectHideFlags: 0
@@ -224,6 +277,7 @@ GameObject:
   - component: {fileID: 2964318587814368585}
   - component: {fileID: 2779094064937733362}
   - component: {fileID: 6346612829170949608}
+  - component: {fileID: 1598273215643409729}
   m_Layer: 5
   m_Name: Tick7
   m_TagString: Untagged
@@ -288,6 +342,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1598273215643409729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 341482209690791015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 296.00003, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &379751745058171710
 GameObject:
   m_ObjectHideFlags: 0
@@ -299,6 +372,7 @@ GameObject:
   - component: {fileID: 3874425254800032260}
   - component: {fileID: 8174124776368048423}
   - component: {fileID: 7871811591004474862}
+  - component: {fileID: 6300159413149601584}
   m_Layer: 5
   m_Name: Left
   m_TagString: Untagged
@@ -363,6 +437,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6300159413149601584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 379751745058171710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -592, y: 0.00007247925, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 134}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &415418389421097527
 GameObject:
   m_ObjectHideFlags: 0
@@ -374,6 +467,7 @@ GameObject:
   - component: {fileID: 6200129004210712650}
   - component: {fileID: 5921390074192084270}
   - component: {fileID: 4682305842412379438}
+  - component: {fileID: 1797207735455590172}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -438,6 +532,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1797207735455590172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 415418389421097527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -472, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &472842712986185430
 GameObject:
   m_ObjectHideFlags: 0
@@ -449,6 +562,7 @@ GameObject:
   - component: {fileID: 4951351246879925602}
   - component: {fileID: 4395260668244171229}
   - component: {fileID: 1795401510889973347}
+  - component: {fileID: 2353154331014062121}
   m_Layer: 5
   m_Name: Tick5
   m_TagString: Untagged
@@ -513,6 +627,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &2353154331014062121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 472842712986185430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 119.9999, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &505838445647250068
 GameObject:
   m_ObjectHideFlags: 0
@@ -524,6 +657,7 @@ GameObject:
   - component: {fileID: 9078136551514724340}
   - component: {fileID: 6370234401414572309}
   - component: {fileID: 8467019919517300082}
+  - component: {fileID: 6372802912501585788}
   m_Layer: 5
   m_Name: Right
   m_TagString: Untagged
@@ -588,6 +722,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6372802912501585788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505838445647250068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 592, y: 0.00007247925, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 134}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &953776305053917600
 GameObject:
   m_ObjectHideFlags: 0
@@ -599,6 +752,7 @@ GameObject:
   - component: {fileID: 3388939245070423361}
   - component: {fileID: 6191547618446754237}
   - component: {fileID: 2813224469344709250}
+  - component: {fileID: 9168224583545707632}
   m_Layer: 5
   m_Name: TopLeft_V
   m_TagString: Untagged
@@ -663,6 +817,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &9168224583545707632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 953776305053917600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: 350.00003, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 8, y: 70}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &1019128298297954863
 GameObject:
   m_ObjectHideFlags: 0
@@ -713,6 +886,7 @@ GameObject:
   - component: {fileID: 7071431985955595139}
   - component: {fileID: 4220857309011705385}
   - component: {fileID: 8338791329667848327}
+  - component: {fileID: 791975478999464946}
   m_Layer: 5
   m_Name: Tick3
   m_TagString: Untagged
@@ -777,6 +951,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &791975478999464946
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1318992945024340047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -55.99998, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &1389544531177228341
 GameObject:
   m_ObjectHideFlags: 0
@@ -788,6 +981,7 @@ GameObject:
   - component: {fileID: 4586242876503467391}
   - component: {fileID: 3819745002918917410}
   - component: {fileID: 892843096418997438}
+  - component: {fileID: 5342780792795678185}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -852,6 +1046,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5342780792795678185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1389544531177228341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -32.000053, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &1519558722192893316
 GameObject:
   m_ObjectHideFlags: 0
@@ -863,6 +1076,7 @@ GameObject:
   - component: {fileID: 3470764076654186068}
   - component: {fileID: 5867034301224202352}
   - component: {fileID: 6107981844940048258}
+  - component: {fileID: 1369483497762978140}
   m_Layer: 5
   m_Name: Left
   m_TagString: Untagged
@@ -927,6 +1141,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1369483497762978140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1519558722192893316}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -589.9999, y: 0.000012397766, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 680}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &1583646398438305499
 GameObject:
   m_ObjectHideFlags: 0
@@ -938,6 +1171,7 @@ GameObject:
   - component: {fileID: 811427590614965473}
   - component: {fileID: 8629036235662331305}
   - component: {fileID: 4744534650456628399}
+  - component: {fileID: 829960964521909111}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1002,6 +1236,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &829960964521909111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1583646398438305499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 187.99997, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &1734465399100305029
 GameObject:
   m_ObjectHideFlags: 0
@@ -1013,6 +1266,7 @@ GameObject:
   - component: {fileID: 5959775085957015035}
   - component: {fileID: 4850993818584321924}
   - component: {fileID: 6694169167793606206}
+  - component: {fileID: 5436107305559565116}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1077,6 +1331,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5436107305559565116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1734465399100305029}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -119.99999, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2170743839199580814
 GameObject:
   m_ObjectHideFlags: 0
@@ -1088,6 +1361,7 @@ GameObject:
   - component: {fileID: 5432813087805460518}
   - component: {fileID: 811372185151762160}
   - component: {fileID: 9135594867027010878}
+  - component: {fileID: 7080609859116754132}
   m_Layer: 5
   m_Name: Tick2
   m_TagString: Untagged
@@ -1152,6 +1426,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7080609859116754132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2170743839199580814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -144.00005, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2387626721193088594
 GameObject:
   m_ObjectHideFlags: 0
@@ -1163,6 +1456,7 @@ GameObject:
   - component: {fileID: 15358121139803834}
   - component: {fileID: 1084664249257333910}
   - component: {fileID: 8759416193666820691}
+  - component: {fileID: 4695516152029058436}
   m_Layer: 5
   m_Name: Tick6
   m_TagString: Untagged
@@ -1227,6 +1521,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4695516152029058436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2387626721193088594}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 207.99995, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2411632605810248766
 GameObject:
   m_ObjectHideFlags: 0
@@ -1238,6 +1551,7 @@ GameObject:
   - component: {fileID: 1410788364436541855}
   - component: {fileID: 7831214036616109627}
   - component: {fileID: 1057406173744542579}
+  - component: {fileID: 6376780633149943587}
   m_Layer: 5
   m_Name: Bottom
   m_TagString: Untagged
@@ -1302,6 +1616,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6376780633149943587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2411632605810248766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1180, y: 3}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2594239997479877270
 GameObject:
   m_ObjectHideFlags: 0
@@ -1313,6 +1646,7 @@ GameObject:
   - component: {fileID: 6725021572059009812}
   - component: {fileID: 1582732584432928644}
   - component: {fileID: 2359244861991710083}
+  - component: {fileID: 54545653094216632}
   m_Layer: 5
   m_Name: BottomRight_H
   m_TagString: Untagged
@@ -1377,6 +1711,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &54545653094216632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2594239997479877270}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: -350, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 70, y: 8}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2628134589546218601
 GameObject:
   m_ObjectHideFlags: 0
@@ -1388,6 +1741,7 @@ GameObject:
   - component: {fileID: 2557561455324511634}
   - component: {fileID: 4602590270481286761}
   - component: {fileID: 8601603541090471436}
+  - component: {fileID: 3090567067641496424}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1452,6 +1806,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3090567067641496424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2628134589546218601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -559.99994, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2657542930709859024
 GameObject:
   m_ObjectHideFlags: 0
@@ -1463,6 +1836,7 @@ GameObject:
   - component: {fileID: 4936173407367955353}
   - component: {fileID: 3513473566026569749}
   - component: {fileID: 1478106443613338040}
+  - component: {fileID: 8673128229963052551}
   m_Layer: 5
   m_Name: Bottom
   m_TagString: Untagged
@@ -1527,6 +1901,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8673128229963052551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2657542930709859024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1184, y: 3}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2705568562496889114
 GameObject:
   m_ObjectHideFlags: 0
@@ -1538,6 +1931,7 @@ GameObject:
   - component: {fileID: 2221609993730749483}
   - component: {fileID: 931180120974264404}
   - component: {fileID: 6307339502647802666}
+  - component: {fileID: 525890826391454387}
   m_Layer: 5
   m_Name: Tick8
   m_TagString: Untagged
@@ -1602,6 +1996,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &525890826391454387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2705568562496889114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 384.00006, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2877880284358034714
 GameObject:
   m_ObjectHideFlags: 0
@@ -1613,6 +2026,7 @@ GameObject:
   - component: {fileID: 4275100167185795614}
   - component: {fileID: 4125745802923143125}
   - component: {fileID: 4801870276808268707}
+  - component: {fileID: 6209945667553376176}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1677,6 +2091,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6209945667553376176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2877880284358034714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -383.99994, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &2908456860474590337
 GameObject:
   m_ObjectHideFlags: 0
@@ -1688,6 +2121,8 @@ GameObject:
   - component: {fileID: 257525412574274986}
   - component: {fileID: 6801281709459296303}
   - component: {fileID: 137111797516367511}
+  - component: {fileID: 1856060021225303711}
+  - component: {fileID: 2040181293523826172}
   m_Layer: 5
   m_Name: UnitTag
   m_TagString: Untagged
@@ -1814,6 +2249,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1856060021225303711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2908456860474590337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &2040181293523826172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2908456860474590337}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &2930090390495419097
 GameObject:
   m_ObjectHideFlags: 0
@@ -1825,6 +2292,7 @@ GameObject:
   - component: {fileID: 147541364530270676}
   - component: {fileID: 4063077090520228817}
   - component: {fileID: 5797141198219370655}
+  - component: {fileID: 5012040264441055431}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1889,6 +2357,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5012040264441055431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2930090390495419097}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -427.99997, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3050853732921491127
 GameObject:
   m_ObjectHideFlags: 0
@@ -1900,6 +2387,7 @@ GameObject:
   - component: {fileID: 1993359285041501021}
   - component: {fileID: 4760458154639693195}
   - component: {fileID: 7978244588166756191}
+  - component: {fileID: 5725760671904577027}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -1964,6 +2452,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5725760671904577027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3050853732921491127}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 540, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3054530361792372533
 GameObject:
   m_ObjectHideFlags: 0
@@ -2018,6 +2525,7 @@ GameObject:
   - component: {fileID: 6611615044338228728}
   - component: {fileID: 5809867222270460852}
   - component: {fileID: 3848471436636604521}
+  - component: {fileID: 7134951994983940621}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -2082,6 +2590,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7134951994983940621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3153874583720589516}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 56.000008, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3257905918728419944
 GameObject:
   m_ObjectHideFlags: 0
@@ -2093,6 +2620,8 @@ GameObject:
   - component: {fileID: 1918868909060461220}
   - component: {fileID: 3602431522826789967}
   - component: {fileID: 4537483301529441868}
+  - component: {fileID: 8129233940693796040}
+  - component: {fileID: 7989434411327908040}
   m_Layer: 5
   m_Name: Mark
   m_TagString: Untagged
@@ -2219,6 +2748,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8129233940693796040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3257905918728419944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &7989434411327908040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3257905918728419944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &3327405167368622701
 GameObject:
   m_ObjectHideFlags: 0
@@ -2230,6 +2791,7 @@ GameObject:
   - component: {fileID: 119342630340950932}
   - component: {fileID: 3813268411120882336}
   - component: {fileID: 2911112111235089225}
+  - component: {fileID: 7357624898535232819}
   m_Layer: 5
   m_Name: TopRight_V
   m_TagString: Untagged
@@ -2294,6 +2856,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7357624898535232819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3327405167368622701}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: 350.00003, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 8, y: 70}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3393894454061123706
 GameObject:
   m_ObjectHideFlags: 0
@@ -2305,6 +2886,7 @@ GameObject:
   - component: {fileID: 4988992619238928944}
   - component: {fileID: 6627835846733297163}
   - component: {fileID: 2056836284003627424}
+  - component: {fileID: 499302260438811587}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -2369,6 +2951,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &499302260438811587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3393894454061123706}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -207.99994, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3428964184683003095
 GameObject:
   m_ObjectHideFlags: 0
@@ -2380,6 +2981,7 @@ GameObject:
   - component: {fileID: 2344097446640878279}
   - component: {fileID: 6296220333966971575}
   - component: {fileID: 7955831894688994756}
+  - component: {fileID: 6577972856755600394}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -2444,6 +3046,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6577972856755600394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3428964184683003095}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -516, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3521200034134029050
 GameObject:
   m_ObjectHideFlags: 0
@@ -2455,6 +3076,7 @@ GameObject:
   - component: {fileID: 5286656488618814277}
   - component: {fileID: 6604195525652760699}
   - component: {fileID: 3164401752041429467}
+  - component: {fileID: 5215540776146654228}
   m_Layer: 5
   m_Name: NotePanel
   m_TagString: Untagged
@@ -2521,6 +3143,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5215540776146654228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3521200034134029050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1120, y: 100}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3528565204429731738
 GameObject:
   m_ObjectHideFlags: 0
@@ -2532,6 +3173,7 @@ GameObject:
   - component: {fileID: 6816069829572465633}
   - component: {fileID: 1463264039368868176}
   - component: {fileID: 9043559500863097529}
+  - component: {fileID: 6486000340015194770}
   m_Layer: 5
   m_Name: Background
   m_TagString: Untagged
@@ -2596,6 +3238,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6486000340015194770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3528565204429731738}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1200, y: 150}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3674742317068656550
 GameObject:
   m_ObjectHideFlags: 0
@@ -2607,6 +3268,7 @@ GameObject:
   - component: {fileID: 3065858281655026259}
   - component: {fileID: 6484713769560925286}
   - component: {fileID: 3056799928458288658}
+  - component: {fileID: 913088321067856815}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -2671,6 +3333,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &913088321067856815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3674742317068656550}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 408, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3799292023451324243
 GameObject:
   m_ObjectHideFlags: 0
@@ -2682,6 +3363,7 @@ GameObject:
   - component: {fileID: 2202448439048676607}
   - component: {fileID: 6305220658231708028}
   - component: {fileID: 2812801483706099657}
+  - component: {fileID: 7675798281979537037}
   m_Layer: 5
   m_Name: TopLeft_V
   m_TagString: Untagged
@@ -2746,6 +3428,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7675798281979537037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3799292023451324243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: 75, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 36}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &3836359734232645090
 GameObject:
   m_ObjectHideFlags: 0
@@ -2757,6 +3458,7 @@ GameObject:
   - component: {fileID: 916588958638534781}
   - component: {fileID: 7688912978300736068}
   - component: {fileID: 8354233460243109642}
+  - component: {fileID: 8153258703357613475}
   m_Layer: 5
   m_Name: Tick4
   m_TagString: Untagged
@@ -2821,6 +3523,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8153258703357613475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3836359734232645090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 32.000076, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4110159845582100014
 GameObject:
   m_ObjectHideFlags: 0
@@ -2832,6 +3553,7 @@ GameObject:
   - component: {fileID: 3654733592243781991}
   - component: {fileID: 4775770922858714009}
   - component: {fileID: 1923029289384048952}
+  - component: {fileID: 8701554258103653159}
   m_Layer: 5
   m_Name: TopRight_H
   m_TagString: Untagged
@@ -2896,6 +3618,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8701554258103653159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4110159845582100014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: 75, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 36, y: 6}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4145181768015018767
 GameObject:
   m_ObjectHideFlags: 0
@@ -2907,6 +3648,7 @@ GameObject:
   - component: {fileID: 2768373003883247346}
   - component: {fileID: 5949573497541395788}
   - component: {fileID: 1871397949691622702}
+  - component: {fileID: 3916245410878392575}
   m_Layer: 5
   m_Name: BoardCanvas
   m_TagString: Untagged
@@ -2987,6 +3729,30 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 1
+--- !u!114 &3916245410878392575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4145181768015018767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a783f671592674b589cfc4953e28656b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUISettings
+  shape: 0
+  quality: 1
+  interactable: 1
+  blocksRaycasts: 1
+  raycastMyLayerOnly: 1
+  forceUseBoxCollider: 0
+  angle: 50
+  preserveAspect: 1
+  vertAngle: 90
+  ringFill: 0.5
+  ringExternalDiamater: 1000
+  ringFlipVertical: 0
 --- !u!1 &4165974424542167060
 GameObject:
   m_ObjectHideFlags: 0
@@ -2998,6 +3764,7 @@ GameObject:
   - component: {fileID: 6768715355279840308}
   - component: {fileID: 6656274518527283095}
   - component: {fileID: 6589706956907394750}
+  - component: {fileID: 3097144820284229394}
   m_Layer: 5
   m_Name: BottomLeft_V
   m_TagString: Untagged
@@ -3062,6 +3829,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3097144820284229394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4165974424542167060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: -74.99998, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 36}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4168614311582862245
 GameObject:
   m_ObjectHideFlags: 0
@@ -3073,6 +3859,7 @@ GameObject:
   - component: {fileID: 6879971016571994822}
   - component: {fileID: 7875619215780389724}
   - component: {fileID: 2678591363249759542}
+  - component: {fileID: 968177483265208778}
   m_Layer: 5
   m_Name: SectionRule
   m_TagString: Untagged
@@ -3137,6 +3924,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &968177483265208778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4168614311582862245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1080, y: 2}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 0.6}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4242506717022246136
 GameObject:
   m_ObjectHideFlags: 0
@@ -3148,6 +3954,7 @@ GameObject:
   - component: {fileID: 3260331722507348972}
   - component: {fileID: 4642699751512851506}
   - component: {fileID: 4246520372609123581}
+  - component: {fileID: 8982487994215803727}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -3212,6 +4019,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8982487994215803727
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4242506717022246136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 144.00006, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4337513343262149340
 GameObject:
   m_ObjectHideFlags: 0
@@ -3223,6 +4049,7 @@ GameObject:
   - component: {fileID: 3064069058795946928}
   - component: {fileID: 2001063914840289801}
   - component: {fileID: 5547784781479459633}
+  - component: {fileID: 94207515640307004}
   m_Layer: 5
   m_Name: TopLeft_H
   m_TagString: Untagged
@@ -3287,6 +4114,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &94207515640307004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4337513343262149340}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: 75, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 36, y: 6}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4750385485531851941
 GameObject:
   m_ObjectHideFlags: 0
@@ -3298,6 +4144,7 @@ GameObject:
   - component: {fileID: 1542796483050859049}
   - component: {fileID: 806041440266522287}
   - component: {fileID: 327012842458631272}
+  - component: {fileID: 6004192930762080617}
   m_Layer: 5
   m_Name: Track
   m_TagString: Untagged
@@ -3372,6 +4219,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6004192930762080617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4750385485531851941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 119.9999, y: -48.999954, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 880, y: 22}
+  savedColor: {r: 0.14901961, g: 0.1764706, b: 0.08627451, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4772775865549176880
 GameObject:
   m_ObjectHideFlags: 0
@@ -3383,6 +4249,7 @@ GameObject:
   - component: {fileID: 2679592646465629685}
   - component: {fileID: 4304278429135734122}
   - component: {fileID: 4966872845069408100}
+  - component: {fileID: 3685438149639534203}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -3447,6 +4314,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3685438149639534203
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4772775865549176880}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -75.99996, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4844471972649031396
 GameObject:
   m_ObjectHideFlags: 0
@@ -3458,6 +4344,7 @@ GameObject:
   - component: {fileID: 9063499704121528244}
   - component: {fileID: 4974575840840020973}
   - component: {fileID: 5823203816117006469}
+  - component: {fileID: 7739107523380466981}
   m_Layer: 5
   m_Name: TopRight_H
   m_TagString: Untagged
@@ -3522,6 +4409,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7739107523380466981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4844471972649031396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: 350.00003, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 70, y: 8}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4884595347412647085
 GameObject:
   m_ObjectHideFlags: 0
@@ -3533,6 +4439,7 @@ GameObject:
   - component: {fileID: 6882454053374619662}
   - component: {fileID: 2674313493066279657}
   - component: {fileID: 2946467455740229272}
+  - component: {fileID: 8142674571045409282}
   m_Layer: 5
   m_Name: TopRight_V
   m_TagString: Untagged
@@ -3597,6 +4504,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8142674571045409282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4884595347412647085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: 75, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 36}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &4916316075255694280
 GameObject:
   m_ObjectHideFlags: 0
@@ -3608,6 +4534,7 @@ GameObject:
   - component: {fileID: 2627257002469048127}
   - component: {fileID: 8927296415636638397}
   - component: {fileID: 108078485987202328}
+  - component: {fileID: 4675981681521227339}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -3672,6 +4599,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4675981681521227339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4916316075255694280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -251.99995, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5034851688198369145
 GameObject:
   m_ObjectHideFlags: 0
@@ -3683,6 +4629,7 @@ GameObject:
   - component: {fileID: 1113825798919815619}
   - component: {fileID: 1170591755513843366}
   - component: {fileID: 4891086015592720247}
+  - component: {fileID: 7574711917826344210}
   m_Layer: 5
   m_Name: TitleTag
   m_TagString: Untagged
@@ -3747,6 +4694,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7574711917826344210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5034851688198369145}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -562, y: 284.99997, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 14, y: 70}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5085971640772408130
 GameObject:
   m_ObjectHideFlags: 0
@@ -3800,6 +4766,8 @@ MonoBehaviour:
   noteSeconds: 4
   progressPanel: {fileID: 7357533683334291278}
   progressFill: {fileID: 6244877252128152567}
+  progressTicks: {fileID: 0}
+  maxCells: 20
   notePanel: {fileID: 3521200034134029050}
   progressCountColor: {r: 0.88, g: 0.66, b: 0.23, a: 1}
   progressGoalColor: {r: 0.55, g: 0.58, b: 0.44, a: 1}
@@ -3814,6 +4782,7 @@ GameObject:
   - component: {fileID: 3334886609949822586}
   - component: {fileID: 1181250222376424374}
   - component: {fileID: 495983696531025907}
+  - component: {fileID: 9102490207622551619}
   m_Layer: 5
   m_Name: Tick9
   m_TagString: Untagged
@@ -3878,6 +4847,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &9102490207622551619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5234888988800053156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 471.9999, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5451560203435352243
 GameObject:
   m_ObjectHideFlags: 0
@@ -3889,6 +4877,8 @@ GameObject:
   - component: {fileID: 6002010670903745190}
   - component: {fileID: 5523787804880810144}
   - component: {fileID: 876592803470554315}
+  - component: {fileID: 4972423202311056538}
+  - component: {fileID: 3020356261012974526}
   m_Layer: 5
   m_Name: Title
   m_TagString: Untagged
@@ -3943,7 +4933,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "PH\xD2NG 1 \xB7 C\u1EA6M S\xDANG"
+  m_text: Room
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -4015,6 +5005,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &4972423202311056538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5451560203435352243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &3020356261012974526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5451560203435352243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &5487421599659133803
 GameObject:
   m_ObjectHideFlags: 0
@@ -4026,6 +5048,7 @@ GameObject:
   - component: {fileID: 1349977579881066174}
   - component: {fileID: 2466126877744107563}
   - component: {fileID: 3791672675384613510}
+  - component: {fileID: 1819485456488715005}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -4090,6 +5113,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1819485456488715005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5487421599659133803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 319.99994, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5957686060267366782
 GameObject:
   m_ObjectHideFlags: 0
@@ -4101,6 +5143,7 @@ GameObject:
   - component: {fileID: 5393635306677679511}
   - component: {fileID: 3100928578872801690}
   - component: {fileID: 7711432492686784900}
+  - component: {fileID: 8590319854921282791}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -4165,6 +5208,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8590319854921282791
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5957686060267366782}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 496.00006, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5965507460009539379
 GameObject:
   m_ObjectHideFlags: 0
@@ -4176,6 +5238,7 @@ GameObject:
   - component: {fileID: 3924216424409552475}
   - component: {fileID: 8183810413775551256}
   - component: {fileID: 3793364673847175251}
+  - component: {fileID: 4252602973838255160}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -4240,6 +5303,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4252602973838255160
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5965507460009539379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -296, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5985477082916422871
 GameObject:
   m_ObjectHideFlags: 0
@@ -4251,6 +5333,7 @@ GameObject:
   - component: {fileID: 4518791342929961721}
   - component: {fileID: 4595981973986562387}
   - component: {fileID: 2914846083842917964}
+  - component: {fileID: 5661335366732536638}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -4315,6 +5398,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5661335366732536638
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5985477082916422871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -603.99994, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6050715290591154258
 GameObject:
   m_ObjectHideFlags: 0
@@ -4326,6 +5428,7 @@ GameObject:
   - component: {fileID: 1282235343243251282}
   - component: {fileID: 6391973116159047082}
   - component: {fileID: 1212134401411367942}
+  - component: {fileID: 8539169539456551364}
   m_Layer: 5
   m_Name: Tick1
   m_TagString: Untagged
@@ -4390,6 +5493,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8539169539456551364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6050715290591154258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -231.99998, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 22}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6056305640541391665
 GameObject:
   m_ObjectHideFlags: 0
@@ -4401,6 +5523,7 @@ GameObject:
   - component: {fileID: 141377854304724097}
   - component: {fileID: 7405408769273049184}
   - component: {fileID: 8566967632935423325}
+  - component: {fileID: 6717993443328158697}
   m_Layer: 5
   m_Name: LabelBlock
   m_TagString: Untagged
@@ -4466,6 +5589,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6717993443328158697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6056305640541391665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -592, y: 0.00007247925, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 240, y: 134}
+  savedColor: {r: 0.21960784, g: 0.2627451, b: 0.12156863, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6328238519565088282
 GameObject:
   m_ObjectHideFlags: 0
@@ -4478,6 +5620,7 @@ GameObject:
   - component: {fileID: 860900492469834029}
   - component: {fileID: 6875232118478109141}
   - component: {fileID: 8471329230136988779}
+  - component: {fileID: 3805474090189100629}
   m_Layer: 5
   m_Name: HazardStripe
   m_TagString: Untagged
@@ -4584,6 +5727,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
   m_Padding: {x: 0, y: 0, z: 0, w: 0}
   m_Softness: {x: 0, y: 0}
+--- !u!114 &3805474090189100629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6328238519565088282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1180, y: 14}
+  savedColor: {r: 0.08627451, g: 0.09411765, b: 0.05882353, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6359302326456503974
 GameObject:
   m_ObjectHideFlags: 0
@@ -4595,6 +5757,7 @@ GameObject:
   - component: {fileID: 2406114385027054334}
   - component: {fileID: 2800734137629801176}
   - component: {fileID: 8592056769610113864}
+  - component: {fileID: 6263774096965173015}
   m_Layer: 5
   m_Name: NoteIcon
   m_TagString: Untagged
@@ -4660,6 +5823,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6263774096965173015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6359302326456503974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -559.99994, y: -259.99997, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 100, y: 100}
+  savedColor: {r: 0.08627451, g: 0.09411765, b: 0.05882353, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6693618809637703753
 GameObject:
   m_ObjectHideFlags: 0
@@ -4671,6 +5853,7 @@ GameObject:
   - component: {fileID: 8341387457981795143}
   - component: {fileID: 3957989480270992058}
   - component: {fileID: 2527006055164567752}
+  - component: {fileID: 8952205570798468316}
   m_Layer: 5
   m_Name: TopLeft_H
   m_TagString: Untagged
@@ -4735,6 +5918,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8952205570798468316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693618809637703753}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: 350.00003, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 70, y: 8}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6865554080020435059
 GameObject:
   m_ObjectHideFlags: 0
@@ -4746,6 +5948,7 @@ GameObject:
   - component: {fileID: 6424056214107619890}
   - component: {fileID: 6263427898042544474}
   - component: {fileID: 1475224934680169196}
+  - component: {fileID: 3766325280246167815}
   m_Layer: 5
   m_Name: Top
   m_TagString: Untagged
@@ -4810,6 +6013,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3766325280246167815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6865554080020435059}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1184, y: 3}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6989772544369002331
 GameObject:
   m_ObjectHideFlags: 0
@@ -4821,6 +6043,7 @@ GameObject:
   - component: {fileID: 4497641927377298977}
   - component: {fileID: 330481684729535169}
   - component: {fileID: 3980481091231789470}
+  - component: {fileID: 3391950611356403002}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -4885,6 +6108,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3391950611356403002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6989772544369002331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 364.0001, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7058855914831008617
 GameObject:
   m_ObjectHideFlags: 0
@@ -4896,6 +6138,7 @@ GameObject:
   - component: {fileID: 6244877252128152567}
   - component: {fileID: 8530734073773581647}
   - component: {fileID: 4044422029128815416}
+  - component: {fileID: 1444060551737343295}
   m_Layer: 5
   m_Name: Fill
   m_TagString: Untagged
@@ -4960,6 +6203,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1444060551737343295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7058855914831008617}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -154.99995, y: -38.000034, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 330, y: 22}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7085373542926431593
 GameObject:
   m_ObjectHideFlags: 0
@@ -5010,6 +6272,7 @@ GameObject:
   - component: {fileID: 1092951996129526815}
   - component: {fileID: 3714696598672579855}
   - component: {fileID: 6113975239287830702}
+  - component: {fileID: 244741813380316661}
   m_Layer: 5
   m_Name: BottomRight_V
   m_TagString: Untagged
@@ -5074,6 +6337,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &244741813380316661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7173594901628560092}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: -350, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 8, y: 70}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7300520794192926228
 GameObject:
   m_ObjectHideFlags: 0
@@ -5085,6 +6367,7 @@ GameObject:
   - component: {fileID: 6256573663187119090}
   - component: {fileID: 8152164394737450517}
   - component: {fileID: 8860541762817771998}
+  - component: {fileID: 8878058433822794354}
   m_Layer: 5
   m_Name: Top
   m_TagString: Untagged
@@ -5149,6 +6432,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8878058433822794354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300520794192926228}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1180, y: 3}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7357533683334291278
 GameObject:
   m_ObjectHideFlags: 0
@@ -5160,6 +6462,7 @@ GameObject:
   - component: {fileID: 3456623351677416518}
   - component: {fileID: 7531944153588351996}
   - component: {fileID: 5910556876593259883}
+  - component: {fileID: 4381437472462785375}
   m_Layer: 5
   m_Name: ProgressCanvas
   m_TagString: Untagged
@@ -5238,6 +6541,30 @@ MonoBehaviour:
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 1
+--- !u!114 &4381437472462785375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7357533683334291278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a783f671592674b589cfc4953e28656b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUISettings
+  shape: 0
+  quality: 1
+  interactable: 1
+  blocksRaycasts: 1
+  raycastMyLayerOnly: 1
+  forceUseBoxCollider: 0
+  angle: 50
+  preserveAspect: 1
+  vertAngle: 90
+  ringFill: 0.5
+  ringExternalDiamater: 1000
+  ringFlipVertical: 0
 --- !u!1 &7362475875424394921
 GameObject:
   m_ObjectHideFlags: 0
@@ -5249,6 +6576,7 @@ GameObject:
   - component: {fileID: 4000278594269306663}
   - component: {fileID: 7390386716251492193}
   - component: {fileID: 6270262147179406227}
+  - component: {fileID: 4866127666595026210}
   m_Layer: 5
   m_Name: BottomRight_H
   m_TagString: Untagged
@@ -5313,6 +6641,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4866127666595026210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7362475875424394921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 599.99994, y: -74.99998, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 36, y: 6}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7543607367234152157
 GameObject:
   m_ObjectHideFlags: 0
@@ -5324,6 +6671,7 @@ GameObject:
   - component: {fileID: 1081559417022611070}
   - component: {fileID: 6769413015304140840}
   - component: {fileID: 2252132711424216284}
+  - component: {fileID: 5684169585099731366}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -5388,6 +6736,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5684169585099731366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7543607367234152157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -164.00002, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7613983766823098458
 GameObject:
   m_ObjectHideFlags: 0
@@ -5399,6 +6766,8 @@ GameObject:
   - component: {fileID: 7995683097276927359}
   - component: {fileID: 5095807889410630850}
   - component: {fileID: 1091318903439635180}
+  - component: {fileID: 3440786326756532865}
+  - component: {fileID: 77890288428428728}
   m_Layer: 5
   m_Name: Progress
   m_TagString: Untagged
@@ -5453,7 +6822,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B\u1EAFn bia  <color=#E0A93A>3</color><color=#9AA07A>/8</color>"
+  m_text: <color=#E0A93A>3</color><color=#9AA07A>/8</color>
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -5525,6 +6894,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3440786326756532865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7613983766823098458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &77890288428428728
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7613983766823098458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &7715236171823589274
 GameObject:
   m_ObjectHideFlags: 0
@@ -5536,6 +6937,8 @@ GameObject:
   - component: {fileID: 3370808737179592845}
   - component: {fileID: 1298455694318574014}
   - component: {fileID: 180431932864601662}
+  - component: {fileID: 2153929889736646818}
+  - component: {fileID: 8337567475218114279}
   m_Layer: 5
   m_Name: Note
   m_TagString: Untagged
@@ -5590,8 +6993,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u01B0u \xFD: gi\u1EEF ng\xF3n tay ngo\xE0i c\xF2 khi ch\u01B0a ng\u1EAFm
-    b\u1EAFn."
+  m_text: '
+
+'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -5663,6 +7067,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2153929889736646818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7715236171823589274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &8337567475218114279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7715236171823589274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &7849352347613212162
 GameObject:
   m_ObjectHideFlags: 0
@@ -5674,6 +7110,7 @@ GameObject:
   - component: {fileID: 1665283205245407478}
   - component: {fileID: 1398110070666888419}
   - component: {fileID: 6027074395122947736}
+  - component: {fileID: 7979241828791405545}
   m_Layer: 5
   m_Name: Right
   m_TagString: Untagged
@@ -5738,6 +7175,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7979241828791405545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7849352347613212162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 589.99994, y: 0.000012397766, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 3, y: 680}
+  savedColor: {r: 0.35686275, g: 0.41960785, b: 0.18039216, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8037570906248289158
 GameObject:
   m_ObjectHideFlags: 0
@@ -5749,6 +7205,8 @@ GameObject:
   - component: {fileID: 7684881284465254051}
   - component: {fileID: 7756684272958168166}
   - component: {fileID: 4579112364371569531}
+  - component: {fileID: 2712435724048769684}
+  - component: {fileID: 424676978217080576}
   m_Layer: 5
   m_Name: Label
   m_TagString: Untagged
@@ -5803,7 +7261,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "TI\u1EBEN \u0110\u1ED8"
+  m_text: Progress
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
   m_sharedMaterial: {fileID: -5046909806574736992, guid: f699b9e11bf11364d9bffaa6fa601c5a, type: 2}
@@ -5875,6 +7333,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &2712435724048769684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8037570906248289158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
+--- !u!114 &424676978217080576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8037570906248289158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
 --- !u!1 &8054275765694386213
 GameObject:
   m_ObjectHideFlags: 0
@@ -5886,6 +7376,7 @@ GameObject:
   - component: {fileID: 4743851300670408235}
   - component: {fileID: 6982839914506924711}
   - component: {fileID: 4539155876604839570}
+  - component: {fileID: 5087483549232492483}
   m_Layer: 5
   m_Name: Header
   m_TagString: Untagged
@@ -5953,6 +7444,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5087483549232492483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8054275765694386213}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1180, y: 110}
+  savedColor: {r: 0.21960784, g: 0.2627451, b: 0.12156863, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8324160732887614924
 GameObject:
   m_ObjectHideFlags: 0
@@ -5964,6 +7474,7 @@ GameObject:
   - component: {fileID: 933513732719243134}
   - component: {fileID: 7354793165251390337}
   - component: {fileID: 3681019774454945016}
+  - component: {fileID: 1867126810315316562}
   m_Layer: 5
   m_Name: Background
   m_TagString: Untagged
@@ -6028,6 +7539,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1867126810315316562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8324160732887614924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1200, y: 700}
+  savedColor: {r: 0.078431375, g: 0.09019608, b: 0.05882353, a: 0.96}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8403157737548648017
 GameObject:
   m_ObjectHideFlags: 0
@@ -6039,6 +7569,7 @@ GameObject:
   - component: {fileID: 6349285027890047574}
   - component: {fileID: 5590855579980788066}
   - component: {fileID: 8243810068996727956}
+  - component: {fileID: 4490749220202823181}
   m_Layer: 5
   m_Name: BottomLeft_H
   m_TagString: Untagged
@@ -6103,6 +7634,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4490749220202823181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8403157737548648017}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: -350, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 70, y: 8}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8411791589662634866
 GameObject:
   m_ObjectHideFlags: 0
@@ -6114,6 +7664,7 @@ GameObject:
   - component: {fileID: 3899396720620650993}
   - component: {fileID: 4843823649051996871}
   - component: {fileID: 2964710866001685839}
+  - component: {fileID: 8796094619998186595}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6178,6 +7729,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8796094619998186595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8411791589662634866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 12.000097, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8412275031486984553
 GameObject:
   m_ObjectHideFlags: 0
@@ -6189,6 +7759,7 @@ GameObject:
   - component: {fileID: 5966023919255103351}
   - component: {fileID: 3110394731536665522}
   - component: {fileID: 5918197903018469391}
+  - component: {fileID: 3348450443177027772}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6253,6 +7824,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3348450443177027772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8412275031486984553}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 231.9999, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8429096755072728578
 GameObject:
   m_ObjectHideFlags: 0
@@ -6264,6 +7854,7 @@ GameObject:
   - component: {fileID: 5796416240888114364}
   - component: {fileID: 7348136257767096749}
   - component: {fileID: 6181135773133561140}
+  - component: {fileID: 1829733265288035285}
   m_Layer: 5
   m_Name: BottomLeft_H
   m_TagString: Untagged
@@ -6328,6 +7919,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &1829733265288035285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8429096755072728578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: -74.99998, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 36, y: 6}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8521243359192949578
 GameObject:
   m_ObjectHideFlags: 0
@@ -6339,6 +7949,7 @@ GameObject:
   - component: {fileID: 8664482477696429939}
   - component: {fileID: 5712583563763451565}
   - component: {fileID: 1732039854436327383}
+  - component: {fileID: 4318662644074136089}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6403,6 +8014,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4318662644074136089
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8521243359192949578}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 451.9999, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8561801901319337835
 GameObject:
   m_ObjectHideFlags: 0
@@ -6414,6 +8044,7 @@ GameObject:
   - component: {fileID: 2930680018241118711}
   - component: {fileID: 448456889476947689}
   - component: {fileID: 5542682224769779502}
+  - component: {fileID: 7287770895615867659}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6478,6 +8109,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7287770895615867659
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8561801901319337835}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 583.9999, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8852895890777710948
 GameObject:
   m_ObjectHideFlags: 0
@@ -6489,6 +8139,7 @@ GameObject:
   - component: {fileID: 209673446949604823}
   - component: {fileID: 4058701191669364821}
   - component: {fileID: 2270513620123756489}
+  - component: {fileID: 290542751049881473}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6553,6 +8204,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &290542751049881473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8852895890777710948}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 99.999916, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8893070828853338293
 GameObject:
   m_ObjectHideFlags: 0
@@ -6607,6 +8277,7 @@ GameObject:
   - component: {fileID: 1705282828545557400}
   - component: {fileID: 1264138942194287636}
   - component: {fileID: 5789870797788552576}
+  - component: {fileID: 4815417012433561612}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6671,6 +8342,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4815417012433561612
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9083568153201059251}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 276.00003, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &9084890010351580437
 GameObject:
   m_ObjectHideFlags: 0
@@ -6682,6 +8372,7 @@ GameObject:
   - component: {fileID: 8000134102320108772}
   - component: {fileID: 150855862785427281}
   - component: {fileID: 9203288879723851038}
+  - component: {fileID: 6334882460173331275}
   m_Layer: 5
   m_Name: BottomLeft_V
   m_TagString: Untagged
@@ -6746,6 +8437,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &6334882460173331275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9084890010351580437}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -599.9999, y: -350, z: -0.00009536743}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 8, y: 70}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &9178946286451808125
 GameObject:
   m_ObjectHideFlags: 0
@@ -6757,6 +8467,7 @@ GameObject:
   - component: {fileID: 3456800608542631753}
   - component: {fileID: 5034385605715394289}
   - component: {fileID: 2067438043918519490}
+  - component: {fileID: 7171766797556279200}
   m_Layer: 5
   m_Name: Stripe
   m_TagString: Untagged
@@ -6821,3 +8532,22 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7171766797556279200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178946286451808125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -339.9999, y: 222.99994, z: -0.00009536743}
+  savedUp: {x: 0.6427877, y: 0.7660444, z: 0}
+  savedRectSize: {x: 22, y: 42}
+  savedColor: {r: 0.8784314, g: 0.6627451, b: 0.22745098, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
