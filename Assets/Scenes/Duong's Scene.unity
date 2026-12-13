@@ -13955,7 +13955,7 @@ MonoBehaviour:
   - {fileID: 1631492098}
   - {fileID: 1024231565}
   xrOrigin: {fileID: 0}
-  startRoom: 2
+  startRoom: 0
   keepActiveRadius: 1
 --- !u!1 &951000188
 GameObject:
@@ -19243,63 +19243,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a65f71a1bd600c3449ef55e3935ed32f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Doors.DoorController
---- !u!1001 &1337933560
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -37.11065
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.4475
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -31.95206
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6598815579406187037, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
-      propertyPath: m_Name
-      value: XR Device Simulator
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 18ddb545287c546e19cc77dc9fbb2189, type: 3}
 --- !u!1001 &1350324516
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20563,6 +20506,7 @@ GameObject:
   - component: {fileID: 1438630385}
   - component: {fileID: 1438630384}
   - component: {fileID: 1438630383}
+  - component: {fileID: 1438630386}
   m_Layer: 0
   m_Name: EventSystem
   m_TagString: Untagged
@@ -20577,7 +20521,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1438630382}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ab68ce6587aab0146b8dabefbd806791, type: 3}
   m_Name: 
@@ -20639,6 +20583,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1438630386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1438630382}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2e569dc832500047bf4350b4dae9b97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUIInputModule
+  m_SendPointerHoverToParent: 1
+  m_HorizontalAxis: Horizontal
+  m_VerticalAxis: Vertical
+  m_SubmitButton: Submit
+  m_CancelButton: Cancel
+  m_InputActionsPerSecond: 10
+  m_RepeatDelay: 0.5
+  m_ForceModuleActive: 0
+  controlMethod: 0
+  submitButtonName: Fire1
+  gazeUseTimedClick: 0
+  gazeClickTimer: 2
+  gazeClickTimerDelay: 1
+  gazeTimedClickProgressImage: {fileID: 0}
+  worldSpaceMouseSensitivity: 1
+  usedHand: 1
+  controllerTransformOverride: {fileID: 0}
 --- !u!1 &1457868943
 GameObject:
   m_ObjectHideFlags: 0
@@ -26872,6 +26845,8 @@ GameObject:
   - component: {fileID: 4940260050267874610}
   - component: {fileID: 1113997646841759897}
   - component: {fileID: 6263446321184981902}
+  - component: {fileID: 6263446321184981904}
+  - component: {fileID: 6263446321184981903}
   m_Layer: 0
   m_Name: Subtitle
   m_TagString: Untagged
@@ -27177,6 +27152,8 @@ GameObject:
   - component: {fileID: 6571400690136119939}
   - component: {fileID: 5956522099297109568}
   - component: {fileID: 6103950167723294795}
+  - component: {fileID: 6571400690136119941}
+  - component: {fileID: 6571400690136119940}
   m_Layer: 0
   m_Name: TopLeft
   m_TagString: Untagged
@@ -27335,6 +27312,7 @@ GameObject:
   - component: {fileID: 445688407424974973}
   - component: {fileID: 190417405572288156}
   - component: {fileID: 3115289159464037540}
+  - component: {fileID: 3115289159464037541}
   m_Layer: 0
   m_Name: CornerV
   m_TagString: Untagged
@@ -27361,6 +27339,8 @@ GameObject:
   - component: {fileID: 3583681896052489217}
   - component: {fileID: 7752664519008614919}
   - component: {fileID: 6746936124890840579}
+  - component: {fileID: 7752664519008614921}
+  - component: {fileID: 7752664519008614920}
   m_Layer: 0
   m_Name: Description
   m_TagString: Untagged
@@ -27509,6 +27489,8 @@ GameObject:
   - component: {fileID: 3154482479587081411}
   - component: {fileID: 9188049323186776646}
   - component: {fileID: 514220766812005369}
+  - component: {fileID: 9188049323186776648}
+  - component: {fileID: 9188049323186776647}
   m_Layer: 0
   m_Name: Index
   m_TagString: Untagged
@@ -27587,6 +27569,8 @@ GameObject:
   - component: {fileID: 5959908172107441837}
   - component: {fileID: 4192702436545302504}
   - component: {fileID: 4853812798327739428}
+  - component: {fileID: 5959908172107441839}
+  - component: {fileID: 5959908172107441838}
   m_Layer: 0
   m_Name: Description
   m_TagString: Untagged
@@ -27626,6 +27610,7 @@ GameObject:
   - component: {fileID: 174272740572759616}
   - component: {fileID: 2206070357792702724}
   - component: {fileID: 5634428254928853839}
+  - component: {fileID: 5634428254928853840}
   m_Layer: 0
   m_Name: CornerH
   m_TagString: Untagged
@@ -27674,6 +27659,7 @@ GameObject:
   - component: {fileID: 7682592862005735552}
   - component: {fileID: 6433759865047506221}
   - component: {fileID: 2943836718149520420}
+  - component: {fileID: 7682592862005735553}
   m_Layer: 0
   m_Name: PracticeButton
   m_TagString: Untagged
@@ -27882,6 +27868,7 @@ GameObject:
   - component: {fileID: 8466780855924925746}
   - component: {fileID: 6453978013019052894}
   - component: {fileID: 6870804097763916010}
+  - component: {fileID: 8466780855924925747}
   m_Layer: 0
   m_Name: Inner
   m_TagString: Untagged
@@ -27949,6 +27936,7 @@ GameObject:
   - component: {fileID: 1363848791775962068}
   - component: {fileID: 8171517356927609463}
   - component: {fileID: 7134999328016056331}
+  - component: {fileID: 8171517356927609464}
   m_Layer: 0
   m_Name: CornerV
   m_TagString: Untagged
@@ -28047,6 +28035,7 @@ GameObject:
   - component: {fileID: 868606796248479918}
   - component: {fileID: 4462978410470199740}
   - component: {fileID: 4869776785409467153}
+  - component: {fileID: 4869776785409467154}
   m_Layer: 0
   m_Name: Fill
   m_TagString: Untagged
@@ -28153,6 +28142,7 @@ GameObject:
   - component: {fileID: 7068416229788508680}
   - component: {fileID: 1855226518954240696}
   - component: {fileID: 7351073888176628160}
+  - component: {fileID: 7351073888176628161}
   m_Layer: 0
   m_Name: Divider
   m_TagString: Untagged
@@ -28174,6 +28164,7 @@ GameObject:
   - component: {fileID: 5023660891268409776}
   - component: {fileID: 7181826120763867757}
   - component: {fileID: 8820332702804938274}
+  - component: {fileID: 8820332702804938275}
   m_Layer: 0
   m_Name: TrainingButton
   m_TagString: Untagged
@@ -28192,6 +28183,8 @@ GameObject:
   - component: {fileID: 3764621543092280540}
   - component: {fileID: 5458398359046043542}
   - component: {fileID: 5577446654662682120}
+  - component: {fileID: 5577446654662682122}
+  - component: {fileID: 5577446654662682121}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -28283,6 +28276,8 @@ GameObject:
   - component: {fileID: 2322657420721194333}
   - component: {fileID: 8263269288068443555}
   - component: {fileID: 3995898106826334620}
+  - component: {fileID: 8263269288068443557}
+  - component: {fileID: 8263269288068443556}
   m_Layer: 0
   m_Name: Index
   m_TagString: Untagged
@@ -28301,6 +28296,7 @@ GameObject:
   - component: {fileID: 6523062120671793798}
   - component: {fileID: 1371207703581090838}
   - component: {fileID: 1702874528259599910}
+  - component: {fileID: 6523062120671793799}
   m_Layer: 0
   m_Name: Backdrop
   m_TagString: Untagged
@@ -28442,6 +28438,8 @@ GameObject:
   - component: {fileID: 8670419424576470913}
   - component: {fileID: 5779317242411235583}
   - component: {fileID: 5063673865848874713}
+  - component: {fileID: 8670419424576470915}
+  - component: {fileID: 8670419424576470914}
   m_Layer: 0
   m_Name: Build
   m_TagString: Untagged
@@ -28479,6 +28477,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3115289159464037541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 698160755306520251}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 492.00006, y: -312, z: -0.00000081272526}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 5, y: 64}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &3154482479587081411
 RectTransform:
   m_ObjectHideFlags: 0
@@ -28512,6 +28529,7 @@ GameObject:
   - component: {fileID: 2066141610225021895}
   - component: {fileID: 9066329975374668901}
   - component: {fileID: 962511722030445890}
+  - component: {fileID: 9066329975374668902}
   m_Layer: 0
   m_Name: QuitButton
   m_TagString: Untagged
@@ -28530,6 +28548,7 @@ GameObject:
   - component: {fileID: 8706673722649885245}
   - component: {fileID: 5083062385957548547}
   - component: {fileID: 1784828940813173098}
+  - component: {fileID: 8706673722649885246}
   m_Layer: 0
   m_Name: StatusDot
   m_TagString: Untagged
@@ -28632,6 +28651,7 @@ GameObject:
   - component: {fileID: 4726607410050673778}
   - component: {fileID: 2501787254291757413}
   - component: {fileID: 8939753675291641276}
+  - component: {fileID: 8939753675291641277}
   m_Layer: 0
   m_Name: Tick
   m_TagString: Untagged
@@ -28710,6 +28730,8 @@ GameObject:
   - component: {fileID: 5423326667558288441}
   - component: {fileID: 5703720359034910679}
   - component: {fileID: 8192698353236875631}
+  - component: {fileID: 8192698353236875633}
+  - component: {fileID: 8192698353236875632}
   m_Layer: 0
   m_Name: Status
   m_TagString: Untagged
@@ -28822,6 +28844,7 @@ GameObject:
   - component: {fileID: 4252302769910258324}
   - component: {fileID: 307065171475675004}
   - component: {fileID: 7657423615252665273}
+  - component: {fileID: 7657423615252665274}
   m_Layer: 0
   m_Name: Inner
   m_TagString: Untagged
@@ -28859,6 +28882,7 @@ GameObject:
   - component: {fileID: 66085899202806969}
   - component: {fileID: 7721764117482566298}
   - component: {fileID: 539732217093108903}
+  - component: {fileID: 7721764117482566299}
   m_Layer: 0
   m_Name: Left
   m_TagString: Untagged
@@ -28885,6 +28909,8 @@ GameObject:
   - component: {fileID: 7560171910273292265}
   - component: {fileID: 2278719337252985087}
   - component: {fileID: 216059002293430855}
+  - component: {fileID: 7560171910273292267}
+  - component: {fileID: 7560171910273292266}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -28960,6 +28986,8 @@ GameObject:
   - component: {fileID: 1680139744273194727}
   - component: {fileID: 720512597521901278}
   - component: {fileID: 334168049646921197}
+  - component: {fileID: 4340875538491289409}
+  - component: {fileID: 4340875538491289408}
   m_Layer: 0
   m_Name: Description
   m_TagString: Untagged
@@ -28967,6 +28995,38 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4340875538491289408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4340875538491289407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &4340875538491289409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4340875538491289407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!222 &4462978410470199740
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -29046,6 +29106,7 @@ GameObject:
   - component: {fileID: 363003462266400681}
   - component: {fileID: 4264422030545074214}
   - component: {fileID: 3058298886342264520}
+  - component: {fileID: 4526594354221467601}
   m_Layer: 0
   m_Name: Fill
   m_TagString: Untagged
@@ -29053,6 +29114,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &4526594354221467601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4526594354221467600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -186.99995, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 1, g: 0.36, b: 0.26, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &4538529845984787663
 RectTransform:
   m_ObjectHideFlags: 0
@@ -29097,6 +29177,7 @@ GameObject:
   - component: {fileID: 790357395765684925}
   - component: {fileID: 6749009637389755994}
   - component: {fileID: 2279231255857474785}
+  - component: {fileID: 6749009637389755995}
   m_Layer: 0
   m_Name: CornerV
   m_TagString: Untagged
@@ -29115,6 +29196,7 @@ GameObject:
   - component: {fileID: 5209363854991987923}
   - component: {fileID: 6582870514072903092}
   - component: {fileID: 4506909324718332610}
+  - component: {fileID: 6582870514072903093}
   m_Layer: 0
   m_Name: Bottom
   m_TagString: Untagged
@@ -29260,6 +29342,7 @@ GameObject:
   - component: {fileID: 3032575017717523808}
   - component: {fileID: 5240915106850451700}
   - component: {fileID: 7010670022453581947}
+  - component: {fileID: 7010670022453581948}
   m_Layer: 0
   m_Name: DividerMark
   m_TagString: Untagged
@@ -29297,6 +29380,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &4869776785409467154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2032192059810245808}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -95.00001, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!222 &4894492425697746885
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -29416,6 +29518,7 @@ GameObject:
   - component: {fileID: 6928371307756687858}
   - component: {fileID: 2080262076067896680}
   - component: {fileID: 4290542945751853179}
+  - component: {fileID: 6928371307756687859}
   m_Layer: 0
   m_Name: Tick
   m_TagString: Untagged
@@ -29434,6 +29537,8 @@ GameObject:
   - component: {fileID: 6329194063539452636}
   - component: {fileID: 4894492425697746885}
   - component: {fileID: 6972361552737284496}
+  - component: {fileID: 6972361552737284498}
+  - component: {fileID: 6972361552737284497}
   m_Layer: 0
   m_Name: TopRight
   m_TagString: Untagged
@@ -29608,6 +29713,7 @@ GameObject:
   - component: {fileID: 4164098300718868140}
   - component: {fileID: 682862673537682239}
   - component: {fileID: 8467337207462045476}
+  - component: {fileID: 8467337207462045477}
   m_Layer: 0
   m_Name: CornerH
   m_TagString: Untagged
@@ -29875,6 +29981,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &5577446654662682121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2165267469306655819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &5577446654662682122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2165267469306655819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!114 &5634428254928853839
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29905,6 +30043,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5634428254928853840
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963938959373134410}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 492.00006, y: -312, z: -0.00000081272526}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 64, y: 5}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5634696837784771564
 GameObject:
   m_ObjectHideFlags: 0
@@ -29916,6 +30073,7 @@ GameObject:
   - component: {fileID: 781343172710325547}
   - component: {fileID: 4660058222817861803}
   - component: {fileID: 192456318837389969}
+  - component: {fileID: 5634696837784771565}
   m_Layer: 0
   m_Name: Fill
   m_TagString: Untagged
@@ -29923,6 +30081,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &5634696837784771565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5634696837784771564}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -3.0000005, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &5649099628306762881
 GameObject:
   m_ObjectHideFlags: 0
@@ -29934,6 +30111,7 @@ GameObject:
   - component: {fileID: 1755523248328432316}
   - component: {fileID: 8392969996916035678}
   - component: {fileID: 4506964372554758410}
+  - component: {fileID: 8392969996916035679}
   m_Layer: 0
   m_Name: Top
   m_TagString: Untagged
@@ -29952,6 +30130,7 @@ GameObject:
   - component: {fileID: 7765875286706161928}
   - component: {fileID: 8045497086290457361}
   - component: {fileID: 1538672841670903244}
+  - component: {fileID: 8045497086290457362}
   m_Layer: 0
   m_Name: ScanLine
   m_TagString: Untagged
@@ -30066,6 +30245,38 @@ RectTransform:
   m_AnchoredPosition: {x: -24, y: 0}
   m_SizeDelta: {x: 220, y: 26}
   m_Pivot: {x: 1, y: 0.5}
+--- !u!114 &5959908172107441838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 897850474449420206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &5959908172107441839
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 897850474449420206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!114 &6103950167723294795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30280,6 +30491,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &6263446321184981903
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 86164801020771773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &6263446321184981904
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 86164801020771773}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!114 &6319528923189963930
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30432,6 +30675,25 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -0, y: -0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &6523062120671793799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2475685588991894588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1000, y: 640}
+  savedColor: {r: 0.025, g: 0.045, b: 0.035, a: 0.93}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &6571400690136119939
 RectTransform:
   m_ObjectHideFlags: 0
@@ -30451,6 +30713,38 @@ RectTransform:
   m_AnchoredPosition: {x: 44, y: -44}
   m_SizeDelta: {x: 520, y: 28}
   m_Pivot: {x: 0, y: 0.5}
+--- !u!114 &6571400690136119940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 450232141573372599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &6571400690136119941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 450232141573372599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!222 &6582870514072903092
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -30459,6 +30753,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4564753589634874507}
   m_CullTransparentMesh: 1
+--- !u!114 &6582870514072903093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4564753589634874507}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 984, y: 2}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &6588801608103438389
 GameObject:
   m_ObjectHideFlags: 0
@@ -30470,6 +30783,7 @@ GameObject:
   - component: {fileID: 1106518089752389443}
   - component: {fileID: 1979183963722520421}
   - component: {fileID: 3790696059911525886}
+  - component: {fileID: 6588801608103438390}
   m_Layer: 0
   m_Name: CornerH
   m_TagString: Untagged
@@ -30477,6 +30791,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &6588801608103438390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6588801608103438389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -492.00027, y: -312, z: 0.0000010946134}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 64, y: 5}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &6746936124890840579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30577,6 +30910,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4553225411947339025}
   m_CullTransparentMesh: 1
+--- !u!114 &6749009637389755995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4553225411947339025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -492.00027, y: 312, z: 0.0000010946134}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 5, y: 64}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &6870804097763916010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30652,6 +31004,25 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 6, y: 78}
   m_Pivot: {x: 0, y: 0.5}
+--- !u!114 &6928371307756687859
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5013462401828407734}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -3.0000005, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 78}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &6972361552737284496
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30744,6 +31115,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &6972361552737284497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5020033882992247118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &6972361552737284498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5020033882992247118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!222 &6975728271767431955
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -30782,6 +31185,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7010670022453581948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4855257136237886640}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 60, y: 6}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7062165581617380398
 GameObject:
   m_ObjectHideFlags: 0
@@ -30793,6 +31215,7 @@ GameObject:
   - component: {fileID: 7501742128344298806}
   - component: {fileID: 7230293595245209781}
   - component: {fileID: 7945836298230962642}
+  - component: {fileID: 7945836298230962643}
   m_Layer: 0
   m_Name: Inner
   m_TagString: Untagged
@@ -30907,6 +31330,7 @@ GameObject:
   - component: {fileID: 7934155176028003949}
   - component: {fileID: 3656911127766547172}
   - component: {fileID: 6141162002154313691}
+  - component: {fileID: 7934155176028003950}
   m_Layer: 0
   m_Name: CornerH
   m_TagString: Untagged
@@ -30944,6 +31368,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7351073888176628161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2122787056047019081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 620, y: 2}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.55}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &7377070659945629662
 GameObject:
   m_ObjectHideFlags: 0
@@ -30955,6 +31398,8 @@ GameObject:
   - component: {fileID: 5819791264034159614}
   - component: {fileID: 4736146079864014128}
   - component: {fileID: 763745787596316019}
+  - component: {fileID: 7377070659945629664}
+  - component: {fileID: 7377070659945629663}
   m_Layer: 0
   m_Name: Label
   m_TagString: Untagged
@@ -30962,6 +31407,38 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7377070659945629663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7377070659945629662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &7377070659945629664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7377070659945629662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!1 &7409221549397074326
 GameObject:
   m_ObjectHideFlags: 0
@@ -30973,6 +31450,8 @@ GameObject:
   - component: {fileID: 9094787618500132741}
   - component: {fileID: 2318582062407142321}
   - component: {fileID: 9198506064596350219}
+  - component: {fileID: 9198506064596350221}
+  - component: {fileID: 9198506064596350220}
   m_Layer: 0
   m_Name: Cursor
   m_TagString: Untagged
@@ -31110,6 +31589,38 @@ RectTransform:
   m_AnchoredPosition: {x: 80, y: 0}
   m_SizeDelta: {x: 230, y: 50}
   m_Pivot: {x: 0, y: 0.5}
+--- !u!114 &7560171910273292266
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4210072969007946548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &7560171910273292267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4210072969007946548}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!1 &7597810093162042063
 GameObject:
   m_ObjectHideFlags: 0
@@ -31121,6 +31632,7 @@ GameObject:
   - component: {fileID: 8195512021219462885}
   - component: {fileID: 6486801545993203372}
   - component: {fileID: 7699055377663690657}
+  - component: {fileID: 8195512021219462886}
   m_Layer: 0
   m_Name: Tick
   m_TagString: Untagged
@@ -31169,6 +31681,7 @@ GameObject:
   - component: {fileID: 2086236947186290908}
   - component: {fileID: 644037998189258091}
   - component: {fileID: 7608350257648062283}
+  - component: {fileID: 7638834166475907396}
   m_Layer: 0
   m_Name: CornerV
   m_TagString: Untagged
@@ -31176,6 +31689,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &7638834166475907396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7638834166475907395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -492.00027, y: -312, z: 0.0000010946134}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 5, y: 64}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &7657423615252665273
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31206,6 +31738,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7657423615252665274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4162317499693180796}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 0.02, g: 0.04, b: 0.03, a: 0.92}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &7682592862005735552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31262,6 +31813,25 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &7682592862005735553
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142295926090397729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 560, y: 78}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &7699055377663690657
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31300,6 +31870,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4174162431644304131}
   m_CullTransparentMesh: 1
+--- !u!114 &7721764117482566299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4174162431644304131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -492.00027, y: 0.000020503998, z: 0.0000010946134}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 2, y: 624}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!222 &7752664519008614919
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -31308,6 +31897,38 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 735769299282065530}
   m_CullTransparentMesh: 1
+--- !u!114 &7752664519008614920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 735769299282065530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &7752664519008614921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 735769299282065530}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!224 &7765875286706161928
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31346,6 +31967,25 @@ RectTransform:
   m_AnchoredPosition: {x: 8, y: -8}
   m_SizeDelta: {x: 64, y: 5}
   m_Pivot: {x: 0, y: 1}
+--- !u!114 &7934155176028003950
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7308227187241882678}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -492.00027, y: 312, z: 0.0000010946134}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 64, y: 5}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &7945836298230962642
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31376,6 +32016,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7945836298230962643
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7062165581617380398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 0.02, g: 0.04, b: 0.03, a: 0.92}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!222 &8045497086290457361
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -31384,6 +32043,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5687187878414413878}
   m_CullTransparentMesh: 1
+--- !u!114 &8045497086290457362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5687187878414413878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 1000, y: 14}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.06}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8069563018379472738
 GameObject:
   m_ObjectHideFlags: 0
@@ -31395,6 +32073,7 @@ GameObject:
   - component: {fileID: 3767631783476195053}
   - component: {fileID: 8593506214386505216}
   - component: {fileID: 1279054869127611417}
+  - component: {fileID: 8593506214386505217}
   m_Layer: 0
   m_Name: Right
   m_TagString: Untagged
@@ -31410,6 +32089,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1830060191162858054}
   m_CullTransparentMesh: 1
+--- !u!114 &8171517356927609464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1830060191162858054}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 492.00006, y: 312, z: -0.00000081272526}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 5, y: 64}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &8192698353236875631
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31502,6 +32200,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8192698353236875632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3895235021902299379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &8192698353236875633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3895235021902299379}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!224 &8195512021219462885
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31521,6 +32251,25 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 6, y: 78}
   m_Pivot: {x: 0, y: 0.5}
+--- !u!114 &8195512021219462886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7597810093162042063}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -95.00001, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 78}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!222 &8263269288068443555
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -31529,6 +32278,38 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2331718212602632287}
   m_CullTransparentMesh: 1
+--- !u!114 &8263269288068443556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2331718212602632287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &8263269288068443557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2331718212602632287}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!224 &8283229645746394166
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31582,6 +32363,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5649099628306762881}
   m_CullTransparentMesh: 1
+--- !u!114 &8392969996916035679
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5649099628306762881}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 984, y: 2}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &8466780855924925746
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31601,6 +32401,25 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: -4, y: -4}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &8466780855924925747
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1714693904753512849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 556, y: 74}
+  savedColor: {r: 0.02, g: 0.04, b: 0.03, a: 0.92}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &8467337207462045476
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31631,6 +32450,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8467337207462045477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5144026102916925704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 492.00006, y: 312, z: -0.00000081272526}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 64, y: 5}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8539649179646221479
 GameObject:
   m_ObjectHideFlags: 0
@@ -31642,6 +32480,8 @@ GameObject:
   - component: {fileID: 2990293709392139437}
   - component: {fileID: 4542190650825892636}
   - component: {fileID: 5519744809188613696}
+  - component: {fileID: 8539649179646221481}
+  - component: {fileID: 8539649179646221480}
   m_Layer: 0
   m_Name: Title
   m_TagString: Untagged
@@ -31649,6 +32489,38 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &8539649179646221480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8539649179646221479}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &8539649179646221481
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8539649179646221479}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!222 &8593506214386505216
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -31657,6 +32529,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8069563018379472738}
   m_CullTransparentMesh: 1
+--- !u!114 &8593506214386505217
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8069563018379472738}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 492.00006, y: 0.000020503998, z: -0.00000081272526}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 2, y: 624}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &8670419424576470913
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31676,6 +32567,38 @@ RectTransform:
   m_AnchoredPosition: {x: -44, y: 36}
   m_SizeDelta: {x: 420, y: 26}
   m_Pivot: {x: 1, y: 0.5}
+--- !u!114 &8670419424576470914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3070647384482701261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &8670419424576470915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3070647384482701261}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!224 &8706673722649885245
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31695,6 +32618,25 @@ RectTransform:
   m_AnchoredPosition: {x: -190, y: -44}
   m_SizeDelta: {x: 12, y: 12}
   m_Pivot: {x: 1, y: 0.5}
+--- !u!114 &8706673722649885246
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3533874581058834424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 309.99988, y: 276.0001, z: 0.000007293491}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 12, y: 12}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!114 &8820332702804938274
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31716,6 +32658,25 @@ MonoBehaviour:
   idleLabel: {r: 0.8, g: 0.88, b: 0.8, a: 1}
   hoverLabel: {r: 0.03, g: 0.06, b: 0.04, a: 1}
   speed: 12
+--- !u!114 &8820332702804938275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2154942263084399510}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 560, y: 78}
+  savedColor: {r: 0.42, g: 1, b: 0.54, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &8902098932420726974
 GameObject:
   m_ObjectHideFlags: 0
@@ -31730,6 +32691,7 @@ GameObject:
   - component: {fileID: 3589547858896469491}
   - component: {fileID: 5921203279877995813}
   - component: {fileID: 2599461380467689700}
+  - component: {fileID: 8902098932420726975}
   m_Layer: 0
   m_Name: HubMenu
   m_TagString: Untagged
@@ -31737,6 +32699,30 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &8902098932420726975
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8902098932420726974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a783f671592674b589cfc4953e28656b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUISettings
+  shape: 0
+  quality: 1
+  interactable: 1
+  blocksRaycasts: 1
+  raycastMyLayerOnly: 1
+  forceUseBoxCollider: 0
+  angle: 90
+  preserveAspect: 1
+  vertAngle: 90
+  ringFill: 0.5
+  ringExternalDiamater: 1000
+  ringFlipVertical: 0
 --- !u!114 &8939753675291641276
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31767,6 +32753,25 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8939753675291641277
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3767759032538652077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: -280.00037, y: -186.99995, z: -0.0000034353561}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 6, y: 78}
+  savedColor: {r: 1, g: 0.36, b: 0.26, a: 1}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!1 &9000990560989800442
 GameObject:
   m_ObjectHideFlags: 0
@@ -31778,6 +32783,8 @@ GameObject:
   - component: {fileID: 7308072894584128205}
   - component: {fileID: 1543169008876564867}
   - component: {fileID: 7504112111962846588}
+  - component: {fileID: 9000990560989800444}
+  - component: {fileID: 9000990560989800443}
   m_Layer: 0
   m_Name: Index
   m_TagString: Untagged
@@ -31785,6 +32792,38 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &9000990560989800443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000990560989800442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &9000990560989800444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9000990560989800442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!114 &9066329975374668901
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31805,6 +32844,25 @@ MonoBehaviour:
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
+--- !u!114 &9066329975374668902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3289390314943476166}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 1, z: 0}
+  savedRectSize: {x: 560, y: 78}
+  savedColor: {r: 1, g: 0.36, b: 0.26, a: 0.35}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 1
 --- !u!224 &9094787618500132741
 RectTransform:
   m_ObjectHideFlags: 0
@@ -31832,6 +32890,38 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 816466969449356951}
   m_CullTransparentMesh: 1
+--- !u!114 &9188049323186776647
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 816466969449356951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &9188049323186776648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 816466969449356951}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!114 &9198506064596350219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -31924,6 +33014,38 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &9198506064596350220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7409221549397074326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 004b8ec0c25535c409b1f6115963d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUITMP
+  Dirty: 0
+--- !u!114 &9198506064596350221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7409221549397074326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e62188adca544cf1b96ccf1630f15f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CurvedUI.CurvedUIVertexEffect
+  DoNotTesselate: 0
+  savedPos: {x: 0, y: 0, z: 0}
+  savedUp: {x: 0, y: 0, z: 0}
+  savedRectSize: {x: 0, y: 0}
+  savedColor: {r: 0, g: 0, b: 0, a: 0}
+  savedTextUV0: {x: 0, y: 0, z: 0, w: 0}
+  savedFill: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -31943,7 +33065,6 @@ SceneRoots:
   - {fileID: 284619159}
   - {fileID: 244868134}
   - {fileID: 675547035}
-  - {fileID: 1337933560}
   - {fileID: 1351008777}
   - {fileID: 414885826}
   - {fileID: 590232272}
