@@ -188,20 +188,34 @@ public partial class AttackAction : Action
         float accuracy = Accuracy.Value * (_npc != null ? _npc.AccuracyScale : 1f);
         bool hit = Random.value <= accuracy;
 
-        // Có súng: anim Fire + chớp lửa + tiếng súng + vỏ đạn trong cùng một frame. Hết đạn / đang reload thì không bắn.
+        float damage = NPCConditionUtils.Resolve(Damage, _npc, n => n.Damage);
+
+        // Có súng: anim Fire + chớp lửa + tiếng súng + vỏ đạn + viên đạn thật (NPCBullet) trong cùng một frame.
+        // Sát thương do viên đạn gây ra khi trúng thật (có thể bị vật cản chặn). Hết đạn / đang reload thì không bắn.
         if (_holder != null)
         {
-            if (!_holder.Fire(target, hit)) return false;
+            NPCMorale morale = _npc != null ? _npc.MoraleComponent : null;
+            var payload = new BulletPayload
+            {
+                Damage = damage,
+                Accuracy = accuracy,
+                Shooter = GameObject,
+                OnHitPerson = victim =>
+                {
+                    if (morale != null && (SwatPlayerHealth.Of(victim) != null || victim.GetComponentInParent<Teammate>() != null))
+                        morale.OnHitPlayer();
+                },
+            };
+            if (!_holder.Fire(target, hit, payload)) return false;
+            _nextFire = Time.time + FireInterval.Value;
+            return true;
         }
-        else if (_animator != null)
-        {
-            _animator.SetTrigger(FireHash);
-        }
+        if (_animator != null) _animator.SetTrigger(FireHash);
 
+        // Không có súng (NPC cũ): trừ máu tức thời như trước.
         _nextFire = Time.time + FireInterval.Value;
         if (hit)
         {
-            float damage = NPCConditionUtils.Resolve(Damage, _npc, n => n.Damage);
             // Hệ thống sát thương mới: vùng trúng theo thống kê (nhắm thân, đôi khi trúng đầu / tay chân), giáp của người
             // nhận (NPC / người chơi) tính ở bên nhận. Object khác vẫn nhận SendMessage("TakeDamage") như cũ.
             Vector3 muzzle = _holder != null && _holder.Weapon != null && _holder.Weapon.Muzzle != null

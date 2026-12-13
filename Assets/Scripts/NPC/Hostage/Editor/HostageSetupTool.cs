@@ -251,6 +251,8 @@ public static class HostageSetupTool
         EditorUtility.SetDirty(ctrl);
         AssetDatabase.SaveAssets();
         Debug.Log($"[Hostage] Đã dựng {ControllerPath}");
+        // Quỳ xuống rồi mới giơ tay (Surrender -> SurrenderHandsUp -> Comply), lết gối khi bị còng (CuffedMove).
+        NPCSurrenderAnimSetupTool.SetupHostage();
     }
 
     // ---------------- 3. Behavior Graph ----------------

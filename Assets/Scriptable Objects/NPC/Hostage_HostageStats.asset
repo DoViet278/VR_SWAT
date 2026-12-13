@@ -17,6 +17,7 @@ MonoBehaviour:
   _targetTag: Player
   _viewDistance: 12
   _viewAngle: 140
+  _kneelColliderHeight: 1.1
   _senseDistance: 3
   _scaredMemory: 6
   _faceThreatSpeed: 120
@@ -26,7 +27,6 @@ MonoBehaviour:
   _shoutsToComply: 1
   _shoutsToComplyMax: 3
   _autoComplyTime: 0
-  _kneelColliderHeight: 1.1
   _cuffFlinchDelay: 0.6
   _fleeFromGunfire: 1
   _fleeHearRadius: 15

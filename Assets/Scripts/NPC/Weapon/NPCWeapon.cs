@@ -38,7 +38,7 @@ public class NPCWeapon : MonoBehaviour
     [SerializeField] private Rigidbody _shellPrefab;
     [SerializeField] private Vector2 _shellForce = new(1.2f, 1.8f);
     [SerializeField] private float _shellLifeTime = 4f;
-    [Tooltip("Vết đạn trên tường / vật cản khi bắn trượt.")]
+    [Tooltip("Lỗ đạn trên tường / vật cản (dùng khi scene không có BulletDecalManager).")]
     [SerializeField] private GameObject _hitEffectPrefab;
     [SerializeField] private float _hitEffectLifeTime = 10f;
     [Tooltip("Băng rỗng rơi xuống đất khi thay đạn (có Rigidbody).")]
@@ -46,7 +46,14 @@ public class NPCWeapon : MonoBehaviour
     [SerializeField] private float _droppedMagazineLifeTime = 15f;
 
     [Header("Ballistics")]
-    [SerializeField] private float _range = 200f;
+    [Tooltip("Vận tốc đầu nòng (m/s). 5.56 mm NATO ~ 880-950.")]
+    [SerializeField, Min(10f)] private float _muzzleVelocity = NPCBullet.DefaultSpeed;
+    [Tooltip("Khối lượng đầu đạn (kg), dùng tính động lượng đẩy vật bị trúng.")]
+    [SerializeField, Min(0.0001f)] private float _bulletMass = NPCBullet.DefaultMass;
+    [Tooltip("Hệ số cản không khí (1/m): dv/dx = -k·v. 0.0014 ~ mất 25% vận tốc sau 200 m.")]
+    [SerializeField, Min(0f)] private float _bulletDrag = NPCBullet.DefaultDrag;
+    [Tooltip("Tầm bay tối đa của đạn (m).")]
+    [SerializeField] private float _range = 400f;
     [Tooltip("Độ lệch (độ) của phát trượt so với tâm mục tiêu.")]
     [SerializeField] private Vector2 _missAngle = new(1.5f, 4f);
     [SerializeField] private LayerMask _hitMask = Physics.DefaultRaycastLayers;
@@ -70,7 +77,6 @@ public class NPCWeapon : MonoBehaviour
     private Transform _magazineParentAtStart;
     private Vector3 _magLocalPos;
     private Quaternion _magLocalRot;
-    private readonly RaycastHit[] _hits = new RaycastHit[16];
 
     public int Ammo => _ammo;
     public int MagazineSize => _magazineSize;
@@ -122,21 +128,27 @@ public class NPCWeapon : MonoBehaviour
     /// Bắn 1 phát về phía aimPoint. hit = true: bắn thẳng vào aimPoint, false: lệch đi một góc để trượt.
     /// Trả về false nếu hết đạn (chỉ phát tiếng "tạch").
     /// </summary>
-    public bool Fire(Vector3 aimPoint, bool hit)
+    public bool Fire(Vector3 aimPoint, bool hit) => Fire(aimPoint, hit, default);
+
+    /// <summary>
+    /// Bắn 1 viên đạn thật (NPCBullet) về phía aimPoint, mang theo sát thương / người bắn trong payload.
+    /// hit = true: ngắm thẳng aimPoint (bù độ rơi), đạn vẫn có thể bị vật cản chặn; false: lệch đi một góc để trượt.
+    /// </summary>
+    public bool Fire(Vector3 aimPoint, bool hit, in BulletPayload payload)
     {
         if (_ammo <= 0) return false;
         _ammo--;
 
         Vector3 origin = _muzzle != null ? _muzzle.position : transform.position;
-        Vector3 dir = aimPoint - origin;
-        if (dir.sqrMagnitude < 0.0001f) dir = _muzzle != null ? _muzzle.forward : transform.forward;
-        dir.Normalize();
+        Vector3 dir = (aimPoint - origin).sqrMagnitude < 0.0001f
+            ? (_muzzle != null ? _muzzle.forward : transform.forward)
+            : NPCBullet.BallisticDirection(origin, aimPoint, _muzzleVelocity);
         if (!hit) dir = Deviate(dir, Random.Range(_missAngle.x, _missAngle.y));
 
         PlayShotSound();
         SpawnMuzzleFlash();
         EjectShell();
-        if (!hit) SpawnImpact(origin, dir);
+        LaunchBullet(origin, dir, payload);
         return true;
     }
 
@@ -184,6 +196,7 @@ public class NPCWeapon : MonoBehaviour
         {
             Rigidbody body = Instantiate(_droppedMagazinePrefab, _magazine.position, _magazine.rotation);
             IgnoreOwnerCollision(body);
+            SetLayerRecursive(body.gameObject, IgnoreRaycastLayer); // đạn bay xuyên qua, không vướng
             body.linearVelocity = Vector3.down * 0.5f;
             body.angularVelocity = Random.insideUnitSphere * 2f;
             Destroy(body.gameObject, _droppedMagazineLifeTime);
@@ -314,6 +327,7 @@ public class NPCWeapon : MonoBehaviour
         if (_shellPrefab == null || _shellEject == null) return;
         Rigidbody shell = Instantiate(_shellPrefab, _shellEject.position, _shellEject.rotation);
         IgnoreOwnerCollision(shell);
+        SetLayerRecursive(shell.gameObject, IgnoreRaycastLayer); // vỏ đạn không chặn đạn thật / raycast tầm nhìn
         Vector3 dir = _shellEject.rotation * Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(-10f, 10f), 0f) * Vector3.forward;
         shell.linearVelocity = dir * Random.Range(_shellForce.x, _shellForce.y);
         shell.angularVelocity = _shellEject.up * Random.Range(10f, 25f);
@@ -331,27 +345,19 @@ public class NPCWeapon : MonoBehaviour
         if (clip != null) AudioSource.PlayClipAtPoint(clip, pos, _shellVolume);
     }
 
-    private void SpawnImpact(Vector3 origin, Vector3 dir)
-    {
-        if (_hitEffectPrefab == null) return;
-        int count = Physics.RaycastNonAlloc(origin, dir, _hits, _range, _hitMask, QueryTriggerInteraction.Ignore);
-        float best = float.MaxValue;
-        RaycastHit nearest = default;
-        bool found = false;
-        for (int i = 0; i < count; i++)
-        {
-            RaycastHit h = _hits[i];
-            if (_owner != null && h.transform.IsChildOf(_owner)) continue;
-            if (h.rigidbody != null && !h.rigidbody.isKinematic) continue; // vỏ đạn, băng rơi...
-            if (h.distance < best) { best = h.distance; nearest = h; found = true; }
-        }
-        if (!found) return;
+    private const int IgnoreRaycastLayer = 2;
 
-        // HitEffect của Knife: decal nằm theo trục Z của prefab, nên quay Z ngược hướng pháp tuyến.
-        GameObject fx = Instantiate(_hitEffectPrefab, nearest.point + nearest.normal * 0.005f,
-            Quaternion.LookRotation(-nearest.normal) * Quaternion.AngleAxis(Random.value * 360f, Vector3.forward));
-        if (!nearest.collider.gameObject.isStatic) fx.transform.SetParent(nearest.collider.transform, true);
-        Destroy(fx, _hitEffectLifeTime);
+    private static void SetLayerRecursive(GameObject go, int layer)
+    {
+        go.layer = layer;
+        foreach (Transform child in go.transform) SetLayerRecursive(child.gameObject, layer);
+    }
+
+    /// <summary>Phóng viên đạn thật (NPCBullet) từ đầu nòng theo hướng dir.</summary>
+    private void LaunchBullet(Vector3 origin, Vector3 dir, in BulletPayload payload)
+    {
+        Transform ignore = _owner != null ? _owner : transform.root;
+        NPCBullet.Fire(origin, dir, _muzzleVelocity, _bulletMass, _bulletDrag, _hitMask, ignore, payload, _hitEffectPrefab, _hitEffectLifeTime, _range);
     }
 
     private static Vector3 Deviate(Vector3 dir, float angle)

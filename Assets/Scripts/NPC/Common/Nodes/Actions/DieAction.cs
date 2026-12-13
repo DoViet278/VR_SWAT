@@ -41,8 +41,8 @@ public partial class DieAction : Action
     protected override Status OnUpdate() => Status.Running;
 
     /// <summary>
-    /// Dừng di chuyển, tắt collider, phát anim chết theo hướng trúng đòn và hủy object sau destroyDelay giây.
-    /// NPC gọi trực tiếp khi chết lúc đã đầu hàng (Behavior Graph đã tắt).
+    /// Dừng di chuyển, tắt collider, phát anim chết theo hướng trúng đòn và hủy object sau destroyDelay giây
+    /// (destroyDelay &lt;= 0: giữ xác mãi). NPC gọi trực tiếp khi chết (giữ xác mãi).
     /// </summary>
     public static void Kill(GameObject npc, float destroyDelay)
     {
@@ -68,6 +68,6 @@ public partial class DieAction : Action
         // Anim chết chỉ quỵ xuống: gần hết anim thì ragdoll đổ nằm hẳn xuống đất.
         NPCRagdoll.Begin(npc);
 
-        UnityEngine.Object.Destroy(npc, destroyDelay);
+        if (destroyDelay > 0f) UnityEngine.Object.Destroy(npc, destroyDelay);
     }
 }

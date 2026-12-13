@@ -268,6 +268,8 @@ public abstract class CuffableBase : MonoBehaviour
             _rightHand = _animator.GetBoneTransform(HumanBodyBones.RightHand);
         }
         CreateCuffPoint();
+        // Đã bị còng: lết gối tránh đường cho người chơi / đồng đội.
+        if (!TryGetComponent(out NPCCuffedMakeWay _)) gameObject.AddComponent<NPCCuffedMakeWay>();
     }
 
     private void OnEnable() => s_Active.Add(this);

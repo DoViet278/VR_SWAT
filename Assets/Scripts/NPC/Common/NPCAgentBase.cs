@@ -202,7 +202,19 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         Transform head = Teammate.PlayerHead;
         GameObject fallback = source != null ? source : ShotFallbackOrigin;
         Vector3 from = head != null ? head.position : fallback != null ? fallback.transform.position : hit.point + hit.normal;
-        ApplyDamage(DamageInfo.Bullet(damage, from, source).WithPoint(hit.point));
+
+        // Máu chảy từ chỗ trúng: capsule của NPC còn sống thì dò theo xương để lấy điểm trúng thật trên người.
+        Vector3 dir = (hit.point - from).sqrMagnitude > 1e-6f ? (hit.point - from).normalized : -hit.normal;
+        Vector3 point = hit.point;
+        Transform bone = hit.collider != null ? hit.collider.transform : transform;
+        if (!IsDead && hit.collider is CapsuleCollider && hit.collider.transform == transform &&
+            NPCBullet.BodyHit(this, hit.point - dir * 0.05f, dir, 1.2f, out Vector3 bodyPoint, out Transform bodyBone))
+        {
+            point = bodyPoint;
+            bone = bodyBone;
+        }
+        NPCBlood.OnBulletHit(this, point, dir, bone, 500f);
+        ApplyDamage(DamageInfo.Bullet(damage, from, source).WithPoint(point));
     }
 
     /// <summary>
@@ -211,7 +223,13 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     /// </summary>
     public void ApplyDamage(DamageInfo info)
     {
-        if (IsDead || info.Amount <= 0f) return;
+        if (IsDead)
+        {
+            // Xác: không trừ máu nữa, chỉ đẩy ragdoll (bắn vào xác thì xác giật theo đạn).
+            if (TryGetComponent(out NPCRagdoll corpse)) corpse.OnCorpseHit(info);
+            return;
+        }
+        if (info.Amount <= 0f) return;
         if (!info.ZoneKnown)
             info = info.WithZone(info.HasPoint && info.Type == DamageType.Bullet ? DamageModel.ZoneOf(gameObject, info.Point)
                 : info.Type == DamageType.Bullet ? DamageModel.RollAimedZone(0.5f) : HitZone.Torso);
