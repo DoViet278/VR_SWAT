@@ -99,6 +99,14 @@ public static class CuffHandsPlayModeTests
             T.Check(cuff.HandsBehindWeight <= 0f && z < 0f, $"{kind}: sau khi còng tay vẫn ở sau lưng (z = {z:0.00} m)");
             float faced = Vector3.Angle(go.transform.forward, Vector3.ProjectOnPlane(cam.transform.position - go.transform.position, Vector3.up));
             T.Check(faced < 40f, $"{kind}: còng xong quay mặt về người chơi (lệch {faced:0}°)");
+            if (faced >= 40f)
+            {
+                NPCStepTurn st = go.GetComponent<NPCStepTurn>();
+                NPCCuffedMakeWay mw = go.GetComponent<NPCCuffedMakeWay>();
+                T.Log($"      (chẩn đoán) giữ cho đồng đội {cuff.IsHeldForAICuff}, AI còng {cuff.IsAICuffing}, settling {cuff.IsCuffSettling}, " +
+                      $"surrendered {agent.IsSurrendered}, state {(anim.GetCurrentAnimatorStateInfo(0).IsName("Cuffed") ? "Cuffed" : anim.GetCurrentAnimatorStateInfo(0).shortNameHash.ToString())}, " +
+                      $"chuyển {anim.IsInTransition(0)}, bước gối {(st != null ? st.StepCount + "/" + st.IsStepping : "-")}, lết {(mw != null ? mw.MoveCount + "/" + mw.IsMoving : "-")}");
+            }
 
             cam.transform.position = head;
             Object.Destroy(go);

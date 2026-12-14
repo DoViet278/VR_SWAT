@@ -129,6 +129,98 @@ public abstract class CuffableBase : MonoBehaviour
     protected virtual void FitCuffs(Transform cuffs) { }
 
     /// <summary>
+    /// Tâm hai vòng còng (local của model còng), trục lỗ vòng và độ lùi từ khớp cổ tay, khi lớp con khớp còng theo cổ
+    /// tay thật. Có thì còng được giữ trên cổ tay mỗi frame (<see cref="KeepCuffsOnWrists"/>).
+    /// </summary>
+    protected virtual bool CuffRings(out Vector3 ringLeft, out Vector3 ringRight, out Vector3 ringAxis, out float backOffset)
+    {
+        ringLeft = ringRight = ringAxis = Vector3.zero;
+        backOffset = 0f;
+        return false;
+    }
+
+    private Transform _wornCuffs;
+
+    /// <summary>Model còng đang đeo trên cổ tay (null = chưa còng / không có model).</summary>
+    public Transform WornCuffs => _wornCuffs;
+
+    /// <summary>Frame vừa rồi phải kéo cổ tay xa nhất bao nhiêu (m) để khớp khoảng cách hai vòng còng (test / debug).</summary>
+    public float WristCorrection { get; private set; }
+
+    /// <summary>
+    /// Đo độ lệch (m) của tâm mỗi vòng còng so với chỗ vòng phải ôm trên cổ tay (khớp cổ tay lùi backOffset về phía
+    /// khuỷu), theo pose hiện tại. Test / debug.
+    /// </summary>
+    public bool TryGetCuffRingError(out float left, out float right)
+    {
+        left = right = 0f;
+        if (_wornCuffs == null || !CuffRings(out Vector3 ringL, out Vector3 ringR, out _, out float back)) return false;
+        WristRingPoints(back, out Vector3 pl, out Vector3 pr, out _, out _);
+        left = Vector3.Distance(_wornCuffs.TransformPoint(ringL), pl);
+        right = Vector3.Distance(_wornCuffs.TransformPoint(ringR), pr);
+        return true;
+    }
+
+    /// <summary>Chỗ vòng còng ôm trên mỗi cổ tay: khớp cổ tay lùi back mét về phía khuỷu (theo cẳng tay).</summary>
+    private void WristRingPoints(float back, out Vector3 left, out Vector3 right, out Vector3 leftDir, out Vector3 rightDir)
+    {
+        Transform lf = _animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+        Transform rf = _animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+        leftDir = lf != null ? (_leftHand.position - lf.position).normalized : Vector3.zero;
+        rightDir = rf != null ? (_rightHand.position - rf.position).normalized : Vector3.zero;
+        left = _leftHand.position - leftDir * back;
+        right = _rightHand.position - rightDir * back;
+    }
+
+    /// <summary>
+    /// Còng là một khối cứng (hai vòng cách nhau cố định), còn anim lết gối / giật mình / bước gối quay người thì hai cổ
+    /// tay xê dịch so với nhau: mỗi frame (sau khi Animator ghi pose) kéo hai cổ tay về đúng khoảng cách hai vòng còng
+    /// (IK hai khớp vai - khuỷu, giữ nguyên mặt phẳng gập tay), rồi khớp lại cả cặp còng theo cổ tay. Vòng còng không
+    /// bao giờ tuột khỏi cổ tay.
+    /// </summary>
+    private void KeepCuffsOnWrists()
+    {
+        if (_wornCuffs == null || _animator == null || _leftHand == null || _rightHand == null) return;
+        if (!_wornCuffs.gameObject.activeInHierarchy) return;
+        if (!CuffRings(out Vector3 ringL, out Vector3 ringR, out _, out float back)) return;
+
+        float gap = _wornCuffs.TransformVector(ringR - ringL).magnitude; // khoảng cách hai tâm vòng (world)
+        WristRingPoints(back, out Vector3 pl, out Vector3 pr, out _, out _);
+        Vector3 mid = (pl + pr) * 0.5f;
+        Vector3 across = pr - pl;
+        if (across.sqrMagnitude < 1e-6f) across = transform.right;
+        across.Normalize();
+        Vector3 ql = mid - across * (gap * 0.5f), qr = mid + across * (gap * 0.5f);
+        WristCorrection = Mathf.Max((ql - pl).magnitude, (qr - pr).magnitude);
+        if ((ql - pl).sqrMagnitude > 1e-6f) ReachArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, _leftHand, _leftHand.position + (ql - pl));
+        if ((qr - pr).sqrMagnitude > 1e-6f) ReachArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, _rightHand, _rightHand.position + (qr - pr));
+        FitCuffs(_wornCuffs);
+    }
+
+    /// <summary>IK hai khớp: đưa bàn tay tới target, khuỷu gập trong mặt phẳng tay đang gập, giữ hướng xoay bàn tay.</summary>
+    private void ReachArm(HumanBodyBones upperBone, HumanBodyBones lowerBone, Transform hand, Vector3 target)
+    {
+        Transform upper = _animator.GetBoneTransform(upperBone), lower = _animator.GetBoneTransform(lowerBone);
+        if (upper == null || lower == null) return;
+        Quaternion handRot = hand.rotation;
+        Vector3 a = upper.position, b = lower.position, c = hand.position;
+        float ab = (b - a).magnitude, bc = (c - b).magnitude;
+        float at = Mathf.Clamp((target - a).magnitude, Mathf.Abs(ab - bc) + 1e-3f, ab + bc - 1e-3f);
+
+        // 1. Gập khuỷu cho khoảng cách vai - bàn tay bằng khoảng cách vai - target.
+        Vector3 bend = Vector3.Cross(b - a, c - b);
+        if (bend.sqrMagnitude < 1e-8f) bend = Vector3.Cross(b - a, transform.forward);
+        bend.Normalize();
+        float cur = Vector3.Angle(a - b, c - b);
+        float want = Mathf.Acos(Mathf.Clamp((ab * ab + bc * bc - at * at) / (2f * ab * bc), -1f, 1f)) * Mathf.Rad2Deg;
+        lower.rotation = Quaternion.AngleAxis(cur - want, bend) * lower.rotation;
+
+        // 2. Xoay vai cho bàn tay nằm đúng hướng target.
+        upper.rotation = Quaternion.FromToRotation(hand.position - a, target - a) * upper.rotation;
+        hand.rotation = handRot;
+    }
+
+    /// <summary>
     /// Đặt NGUYÊN CẢ CẶP còng (một khối, hai vòng luôn nối liền) theo hai cổ tay của pose hiện tại: tâm giữa hai vòng
     /// trùng tâm giữa hai cổ tay, đường nối hai vòng theo đường nối hai cổ tay, lỗ vòng dọc theo cẳng tay.
     /// </summary>
@@ -222,6 +314,30 @@ public abstract class CuffableBase : MonoBehaviour
     /// <summary>Đồng đội đang vòng ra sau để còng: đứng yên, không xoay theo người chơi. Gọi mỗi frame.</summary>
     public void HoldStillForAICuff() => _holdStillUntil = Time.time + 0.5f;
 
+    private float _turnBackUntil;
+    private Vector3 _turnBackFrom;
+
+    /// <summary>
+    /// Đồng đội không vòng ra sau lưng được (chỗ chật): bước gối quay lưng về phía cufferPos để nó còng từ phía sau.
+    /// Gọi mỗi frame trong lúc chờ quay.
+    /// </summary>
+    public void TurnBackToAICuffer(Vector3 cufferPos)
+    {
+        _turnBackFrom = cufferPos;
+        _turnBackUntil = Time.time + 0.3f;
+        HoldStillForAICuff();
+    }
+
+    /// <summary>Đang quay lưng về phía đồng đội sắp còng (bước gối dở hoặc còn lệch).</summary>
+    public bool IsTurningForAICuff => Time.time < _turnBackUntil &&
+                                      (_stepTurn != null && _stepTurn.IsStepping);
+
+    /// <summary>
+    /// Đồng đội đã nhận lệnh còng mình và đang tới / đang còng: không tự xoay, không lết tránh đường tới khi còng xong
+    /// (trừ khi chính đồng đội yêu cầu quay lưng lại, <see cref="TurnBackToAICuffer"/>).
+    /// </summary>
+    public bool IsHeldForAICuff => _aiCuffer != null || _handsBehind || Time.time < _holdStillUntil;
+
     /// <summary>Đang bị một đồng đội AI còng.</summary>
     public bool IsAICuffing => _aiCuffer != null;
 
@@ -301,8 +417,9 @@ public abstract class CuffableBase : MonoBehaviour
 
         bool away = TurnAwayActive;
         bool face = near || away || (_alwaysFacePlayer && _agent.IsSurrendered && !_agent.IsDead && _aiCuffer == null);
-        if (_handsBehind || Time.time < _holdStillUntil) face = false; // đồng đội đang ở sau lưng
-        if (face && player != null) FacePlayer(player.position, away);
+        if (_handsBehind || Time.time < _holdStillUntil) face = false; // đồng đội đang tới / ở sau lưng: đứng yên
+        if (Time.time < _turnBackUntil && !_agent.IsDead) FacePlayer(_turnBackFrom, true); // đồng đội nhờ quay lưng
+        else if (face && player != null) FacePlayer(player.position, away);
 
         // Đang còng dở thì người chơi hơi lùi cũng không huỷ. Đồng đội đang còng: người chơi không chen.
         bool cuffing = _vrCuffing || _keyboardCuffing;
@@ -313,7 +430,11 @@ public abstract class CuffableBase : MonoBehaviour
         UpdateCuffing();
     }
 
-    private void LateUpdate() => UpdateCuffPoint();
+    private void LateUpdate()
+    {
+        KeepCuffsOnWrists();
+        UpdateCuffPoint();
+    }
 
     /// <summary>
     /// Đưa CuffPoint về đúng điểm giữa hai cổ tay của frame hiện tại. Gọi trong LateUpdate (sau
@@ -662,6 +783,7 @@ public abstract class CuffableBase : MonoBehaviour
 
         GameObject instance = Instantiate(cuffs, parent);
         Transform t = instance.transform;
+        _wornCuffs = t;
 
         t.localPosition = _cuffsLocalPosition;
         t.localRotation = Quaternion.Euler(_cuffsLocalEuler);

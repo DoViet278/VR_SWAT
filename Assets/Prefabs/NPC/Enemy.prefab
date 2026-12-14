@@ -513,6 +513,9 @@ MonoBehaviour:
   _hitEffectLifeTime: 10
   _droppedMagazinePrefab: {fileID: 9056676265713661774, guid: e69e8657372828b4895003f55c62f6de, type: 3}
   _droppedMagazineLifeTime: 15
+  _muzzleVelocity: 880
+  _bulletMass: 0.004
+  _bulletDrag: 0.0014
   _range: 200
   _missAngle: {x: 1.5, y: 4}
   _hitMask:
@@ -1546,24 +1549,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 02ef7b01154b0ff4a84469752c72b915, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC
-  _stats: {fileID: 11400000, guid: 3c9b987b69633d343bc73a60a326a182, type: 2}
   _maxHealth: 100
+  _hitBeforeDeathMax: 2.6
+  _behaviorAgent: {fileID: 3469483115465208540}
+  _target: {fileID: 0}
+  _targetTag: Player
+  _viewDistance: 15
+  _viewAngle: 120
+  _wayPoints: []
+  _kneelColliderHeight: 1.1
+  _voice: {fileID: 0}
+  OnSurrendered:
+    m_PersistentCalls:
+      m_Calls: []
+  OnRestrained:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDied:
+    m_PersistentCalls:
+      m_Calls: []
+  _stats: {fileID: 11400000, guid: 3c9b987b69633d343bc73a60a326a182, type: 2}
   _regenPerSecond: 0
   _regenDelay: 5
   _damageTakenScale: 1
   _bodyArmor: 0
   _helmet: 0
-  _corpseLifetime: 60
   _team: 0
-  _target: {fileID: 0}
-  _targetTag: Player
   _playerPriority: 4
   _targetHoldTime: 1.5
-  _wayPoints: []
   _attackRange: 10
   _damage: 25
-  _viewDistance: 15
-  _viewAngle: 120
   _hideThreshold: 50
   _searchRadius: 10
   _coverTag: Cover
@@ -1574,21 +1589,9 @@ MonoBehaviour:
   _standUpTime: 0.4
   _dropWeaponTimeStanding: 1.5
   _dropWeaponTimeCrouching: 1.2
-  _kneelColliderHeight: 1.1
   OnDamaged:
     m_PersistentCalls:
       m_Calls: []
-  OnDied:
-    m_PersistentCalls:
-      m_Calls: []
-  OnSurrendered:
-    m_PersistentCalls:
-      m_Calls: []
-  OnRestrained:
-    m_PersistentCalls:
-      m_Calls: []
-  _behaviorAgent: {fileID: 3469483115465208540}
-  _hitBeforeDeathMax: 2.6
 --- !u!114 &6459205415308748865
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1804,23 +1807,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCCuffable
   _presentDistance: 2.2
   _blendTime: 0.5
-  _handsForward: 0.36
-  _handsHeight: 0.8
-  _wristGap: 0.06
   _turnSpeed: 90
-  _alwaysFacePlayer: 1
+  _alwaysFacePlayer: 0
   _turnAwayWhenCuffing: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 2644513676205450714, guid: 4e7e852c557db1e4fb509d48aca31ac2, type: 3}
   _cuffClip: {fileID: 0}
-  _sayWhenCuffed: 1
-  _cuffFlinchDelay: 0.6
-  _fitCuffsToWrists: 1
-  _cuffRingLeft: {x: -916.5, y: 768.9, z: 673.1}
-  _cuffRingRight: {x: -2300.5, y: 681, z: 673.1}
-  _cuffRingAxis: {x: 0, y: 1, z: 0}
-  _cuffRingBackOffset: 0.03
   _cuffsLocalPosition: {x: 0.1543, y: 0.0081, z: -0.0948}
   _cuffsLocalEuler: {x: 52.909, y: 0, z: 0}
   _cuffsLocalScale: {x: 0.0001, y: 0.0001, z: 0.0001}
@@ -1833,6 +1826,13 @@ MonoBehaviour:
   _keyboardR: 1
   _testCuffedAnim: 0
   _testRestrainDelay: 2
+  _sayWhenCuffed: 1
+  _cuffFlinchDelay: 0.6
+  _fitCuffsToWrists: 1
+  _cuffRingLeft: {x: -916.5, y: 768.9, z: 673.1}
+  _cuffRingRight: {x: -2300.5, y: 681, z: 673.1}
+  _cuffRingAxis: {x: 0, y: 1, z: 0}
+  _cuffRingBackOffset: 0.03
 --- !u!114 &7263774588314834402
 MonoBehaviour:
   m_ObjectHideFlags: 0

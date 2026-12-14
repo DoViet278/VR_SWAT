@@ -36,4 +36,13 @@ public class HostageCuffable : CuffableBase
     {
         if (_fitCuffsToWrists) FitCuffPairToWrists(cuffs, LeftRingCenter, RightRingCenter, Vector3.up, _cuffRingBackOffset);
     }
+
+    protected override bool CuffRings(out Vector3 ringLeft, out Vector3 ringRight, out Vector3 ringAxis, out float backOffset)
+    {
+        ringLeft = LeftRingCenter;
+        ringRight = RightRingCenter;
+        ringAxis = Vector3.up;
+        backOffset = _cuffRingBackOffset;
+        return _fitCuffsToWrists;
+    }
 }

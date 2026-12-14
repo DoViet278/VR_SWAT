@@ -2262,13 +2262,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c005a076a54ba1d41962a9f0c4acc3eb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hostage
-  _stats: {fileID: 11400000, guid: 668281633744d3644aa093fa75c5a689, type: 2}
   _maxHealth: 50
+  _hitBeforeDeathMax: 2.6
+  _behaviorAgent: {fileID: 3426576915593216614}
   _target: {fileID: 0}
   _targetTag: Player
-  _wayPoints: []
   _viewDistance: 12
   _viewAngle: 140
+  _wayPoints: []
+  _kneelColliderHeight: 1.1
+  _voice: {fileID: 2759749199984231446}
+  OnSurrendered:
+    m_PersistentCalls:
+      m_Calls: []
+  OnRestrained:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDied:
+    m_PersistentCalls:
+      m_Calls: []
+  _stats: {fileID: 11400000, guid: 668281633744d3644aa093fa75c5a689, type: 2}
   _senseDistance: 3
   _scaredMemory: 6
   _faceThreatSpeed: 120
@@ -2278,7 +2291,6 @@ MonoBehaviour:
   _shoutsToComply: 1
   _shoutsToComplyMax: 3
   _autoComplyTime: 0
-  _kneelColliderHeight: 1.1
   _cuffFlinchDelay: 0.6
   _fleeFromGunfire: 1
   _fleeHearRadius: 15
@@ -2288,7 +2300,6 @@ MonoBehaviour:
   _explosionCowerRadius: 10
   _cowerQuietTime: 3
   _hideAfterFleeTime: 30
-  _voice: {fileID: 2759749199984231446}
   _scaredVoiceInterval: {x: 5, y: 9}
   OnScared:
     m_PersistentCalls:
@@ -2303,7 +2314,6 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   _behaviorAgent: {fileID: 3426576915593216614}
-  _hitBeforeDeathMax: 2.6
 --- !u!114 &3725954714764272435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2318,15 +2328,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HostageCuffable
   _presentDistance: 2.2
   _blendTime: 0.5
-  _handsForward: 0.36
-  _handsHeight: 0.8
-  _wristGap: 0.06
   _turnSpeed: 90
-  _alwaysFacePlayer: 1
+  _alwaysFacePlayer: 0
   _turnAwayWhenCuffing: 1
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 2644513676205450714, guid: 4e7e852c557db1e4fb509d48aca31ac2, type: 3}
+  _cuffClip: {fileID: 8300000, guid: 5c5eb5672ec85d24886a0d16c6692acd, type: 3}
   _cuffsLocalPosition: {x: 0.1543, y: 0.0081, z: -0.0948}
   _cuffsLocalEuler: {x: 52.909, y: 0, z: 0}
   _cuffsLocalScale: {x: 0.0001, y: 0.0001, z: 0.0001}
@@ -2336,10 +2344,11 @@ MonoBehaviour:
   _attachCuffsAfterAnim: 1
   _cuffAnimTimeout: 6
   _logCuffAttach: 1
-  _cuffClip: {fileID: 8300000, guid: 5c5eb5672ec85d24886a0d16c6692acd, type: 3}
   _keyboardR: 1
   _testCuffedAnim: 0
   _testRestrainDelay: 2
+  _fitCuffsToWrists: 1
+  _cuffRingBackOffset: 0.012
 --- !u!114 &2759749199984231446
 MonoBehaviour:
   m_ObjectHideFlags: 0

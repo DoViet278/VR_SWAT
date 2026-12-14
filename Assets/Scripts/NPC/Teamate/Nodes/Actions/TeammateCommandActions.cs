@@ -29,8 +29,12 @@ public partial class OrderIsMirrorCondition : TeammateOrderIsCondition
 /// <summary>
 /// Còng (lệnh Restrain, OrderTarget = nghi phạm / con tin đã đầu hàng):
 /// 1. Approach: đi bộ tới sau lưng người đó (cách ~0.75 m); đang đứng phía trước thì vòng qua bên hông trước (Flank),
-///    không đi xuyên qua người đó, và chỉ còng khi đã ở sau lưng (không có chỗ phía sau thì đứng cạnh).
-///    Người đó đứng yên, chắp hai tay ra sau lưng khi đồng đội bắt đầu còng.
+///    không đi xuyên qua người đó. Từ lúc nhận lệnh tới khi còng xong người đó quỳ yên: không xoay theo người chơi,
+///    không lết tránh đường (CuffableBase.IsHeldForAICuff).
+///    CHỈ còng từ sau lưng (từ trước / bên hông thì model đồng đội xuyên vào người bị còng). Không có chỗ sau lưng
+///    (tường, chỗ chật, kẹt bên cạnh): đứng sát ở hướng khác rồi nhờ người đó bước gối quay lưng lại (Turn,
+///    CuffableBase.TurnBackToAICuffer); quay xong mà còn xa thì bước lại sát sau lưng.
+///    Người đó chắp hai tay ra sau lưng khi đồng đội bắt đầu còng.
 /// 2. Cuff (TeammateCuffingMotion): ngồi xuống, đeo súng ra lưng, tay phải ra sau thắt lưng lấy còng, hai tay đưa còng
 ///    vào cổ tay; hô "Restraining.", còng Teammate.RestrainTime giây (NPCCuffable / HostageCuffable.TickAICuff).
 /// 3. Secure: giữ tay trên cổ tay tới khi còng đã khoá trên tay người đó rồi mới thu tay, lấy súng, đứng dậy (SquadController đưa người còng về gần người chơi báo "Cuffs on!").
@@ -47,7 +51,12 @@ public partial class TeammateRestrainAction : Action
     private const float ReachDistance = 0.85f; // đủ gần để với tới cổ tay thì dừng sớm
     private const float FlankDistance = 1f;
 
-    private enum Phase { Flank, Approach, Cuff, Secure }
+    private const float SpotSnap = 0.2f;      // chỗ đứng lệch quá ngần này so với chỗ muốn (tường, mép NavMesh) thì bỏ
+    private const float TurnTimeout = 8f;     // chờ người bị còng quay lưng lại tối đa (s)
+    private const float TurnedDot = -0.9f;    // đã quay lưng đủ (đồng đội lệch sau lưng dưới ~25°)
+    private const int MaxTurns = 2;
+
+    private enum Phase { Flank, Approach, Turn, Cuff, Secure }
 
     private Teammate _t;
     private NavMeshAgent _agent;
@@ -63,6 +72,9 @@ public partial class TeammateRestrainAction : Action
     private TeammateCuffingMotion _motion;
     private Vector3 _progressPos;
     private float _progressCheckAt;
+    private int _turns;
+    private int _retries;
+    private float _moveStartedAt;
 
     private const float StuckAfter = 2f;
 
@@ -89,6 +101,8 @@ public partial class TeammateRestrainAction : Action
         _phase = Phase.Approach;
         _cuffing = false;
         _crouched = false;
+        _turns = 0;
+        _retries = 0;
 
         HoldTargetStill();
         if (IsWithinReach() && IsBehind()) BeginCuff();
@@ -105,12 +119,30 @@ public partial class TeammateRestrainAction : Action
     private void StartApproach()
     {
         _phase = Phase.Approach;
-        MoveWithDeadline(BehindSpot());
+        MoveWithDeadline(BehindSpot(), 0.02f); // tới sát đúng chỗ: dừng sớm thì với không tới cổ tay
     }
 
-    private void MoveWithDeadline(Vector3 spot)
+    /// <summary>Đứng cạnh (không ra sau được): chờ người bị còng quay lưng về phía mình.</summary>
+    private void StartTurn()
     {
-        TeammateNodeUtils.MoveTo(_t, _agent, spot, 0.15f);
+        if (++_turns > MaxTurns)
+        {
+            // Đã nhờ quay mấy lần mà vẫn không ra được sau lưng: còng tại chỗ nếu đã ở phía sau, không thì thôi.
+            if (IsBehind()) { BeginCuff(); return; }
+            Debug.LogWarning($"[{_t.CallSign}] Không ra được sau lưng {_target.name}, không còng.", _t);
+            _t.ReportDone(_id, false);
+            _phase = Phase.Secure; // Secure không còn motion: đứng dậy và kết thúc
+            return;
+        }
+        NPCActionUtils.Stop(_agent);
+        _phase = Phase.Turn;
+        _deadline = Time.time + TurnTimeout;
+    }
+
+    private void MoveWithDeadline(Vector3 spot, float stoppingDistance = 0.15f)
+    {
+        TeammateNodeUtils.MoveTo(_t, _agent, spot, stoppingDistance);
+        _moveStartedAt = Time.time;
         _progressPos = _t.transform.position;
         _progressCheckAt = Time.time + StuckAfter;
         float speed = Mathf.Max(0.5f, NPCActionUtils.SpeedFor(_t.gameObject, 1f));
@@ -198,18 +230,43 @@ public partial class TeammateRestrainAction : Action
             case Phase.Approach:
                 HoldTargetStill();
                 if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
-                // Kẹt ngay cạnh người đó (chỗ chật, không ra sau được): còng luôn tại chỗ.
-                if (NPCActionUtils.PathFailed(_agent) || Time.time > _deadline || (IsStuck() && IsClose()))
+                bool failed = NPCActionUtils.PathFailed(_agent) || Time.time > _deadline || (IsStuck() && IsClose());
+                bool arrived = Time.time > _moveStartedAt + 0.3f && NPCActionUtils.HasArrived(_agent); // vừa đặt đích: remainingDistance còn cũ
+                if (!failed && !arrived && !(IsWithinReach() && FrontDot() < TurnedDot)) return Status.Running;
+                if (!IsClose())
                 {
-                    if (!IsClose())
-                    {
-                        Debug.LogWarning($"[{_t.CallSign}] Không tới được chỗ còng {_target.name}.", _t);
-                        _t.ReportDone(_id, false);
-                        return Status.Success;
-                    }
+                    if (Time.time <= _deadline && ++_retries <= 2) { StartApproach(); return Status.Running; } // tới nơi mà còn xa: tìm chỗ lại
+                    Debug.LogWarning($"[{_t.CallSign}] Không tới được chỗ còng {_target.name}.", _t);
+                    _t.ReportDone(_id, false);
+                    return Status.Success;
                 }
-                else if (!NPCActionUtils.HasArrived(_agent) && !(IsWithinReach() && IsBehind())) return Status.Running;
-                BeginCuff();
+                // Chỉ còng từ sau lưng (còng từ trước / bên hông thì người đồng đội xuyên vào người bị còng). Không ra
+                // sau được (chỗ chật, kẹt bên cạnh): đứng đó, nhờ người bị còng bước gối quay lưng lại.
+                if (IsBehind()) BeginCuff();
+                else StartTurn();
+                return Status.Running;
+
+            case Phase.Turn:
+                NPCActionUtils.Stop(_agent);
+                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+                _cuff.TurnBackToAICuffer(_t.transform.position);
+                bool turned = FrontDot() < TurnedDot && !_cuff.IsTurningForAICuff;
+                if (!turned && Time.time < _deadline) return Status.Running;
+                if (!IsBehind())
+                {
+                    Debug.LogWarning($"[{_t.CallSign}] {_target.name} không quay lưng lại được, không còng từ phía trước.", _t);
+                    _t.ReportDone(_id, false);
+                    return Status.Success;
+                }
+                if (IsWithinReach()) BeginCuff();
+                else
+                {
+                    // Đã quay lưng nhưng còn hơi xa: bước thẳng lại sát sau lưng (đúng hướng đang đứng).
+                    Vector3 wanted = _target.transform.position
+                                     + Flat(_t.transform.position - _target.transform.position).normalized * BehindDistance;
+                    _phase = Phase.Approach;
+                    MoveWithDeadline(NavMesh.SamplePosition(wanted, out NavMeshHit near, 0.3f, _agent.areaMask) ? near.position : BehindSpot(), 0.02f);
+                }
                 return Status.Running;
 
             default: // Cuff
@@ -288,18 +345,36 @@ public partial class TeammateRestrainAction : Action
         Transform tr = _target.transform;
         NPCLocomotion loco = _t.GetComponent<NPCLocomotion>();
         var path = new NavMeshPath();
-        Vector3? fallback = null;
-        foreach (Vector3 dir in new[] { -tr.forward, -tr.forward + tr.right, -tr.forward - tr.right, tr.right, -tr.right })
+        Vector3 f = Flat(tr.forward).normalized, r = Flat(tr.right).normalized;
+        // 1. Sau lưng (thẳng sau, chéo sau). 2. Không ra sau được: chỗ sát người đó ở hướng khác (bên hông, chéo trước,
+        //    trước mặt), tới đó rồi nhờ người đó quay lưng lại (Phase.Turn). Chỗ phải sát đúng khoảng cách còng (tường /
+        //    mép NavMesh đẩy ra xa thì với không tới cổ tay).
+        Vector3[] behind = { -f, -f + r, -f - r };
+        Vector3[] other = { r, -r, f + r, f - r, f };
+        if (TryReachableSpot(tr, behind, loco, path, true, out Vector3 spot)) return spot;
+        if (TryReachableSpot(tr, behind, loco, path, false, out spot)) return spot;
+        if (TryReachableSpot(tr, other, loco, path, true, out spot)) return spot;
+        if (TryReachableSpot(tr, other, loco, path, false, out spot)) return spot;
+        return tr.position - f * BehindDistance;
+    }
+
+    /// <summary>Chỗ cách người đó BehindDistance theo một trong các hướng, trên NavMesh, đi tới được.</summary>
+    private bool TryReachableSpot(Transform tr, Vector3[] dirs, NPCLocomotion loco, NavMeshPath path, bool strict, out Vector3 spot)
+    {
+        foreach (Vector3 dir in dirs)
         {
-            Vector3 wanted = tr.position + Flat(dir).normalized * BehindDistance;
+            Vector3 wanted = tr.position + dir.normalized * BehindDistance;
             if (!NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.5f, _agent.areaMask)) continue;
-            fallback ??= hit.position;
-            if (!NPCBodies.IsSpotFree(loco, hit.position, _target)) continue;
-            if (NavMesh.CalculatePath(_t.transform.position, hit.position, _agent.areaMask, path)
-                && path.status == NavMeshPathStatus.PathComplete && NPCBodies.PathClear(loco, path.corners, _target))
-                return hit.position;
+            if (Flat(hit.position - wanted).magnitude > SpotSnap) continue;
+            if (!NavMesh.CalculatePath(_t.transform.position, hit.position, _agent.areaMask, path)
+                || path.status != NavMeshPathStatus.PathComplete) continue;
+            // Lần đầu: chỗ không ai đứng, đường tới không xuyên qua ai. Lần sau: chỉ cần tới được.
+            if (strict && (!NPCBodies.IsSpotFree(loco, hit.position, _target) || !NPCBodies.PathClear(loco, path.corners, _target))) continue;
+            spot = hit.position;
+            return true;
         }
-        return fallback ?? tr.position;
+        spot = default;
+        return false;
     }
 
     private Transform CuffPoint() => _cuff != null ? _cuff.CuffPoint : null;

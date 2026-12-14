@@ -75,4 +75,13 @@ public class NPCCuffable : CuffableBase
     {
         if (_fitCuffsToWrists) FitCuffPairToWrists(cuffs, _cuffRingLeft, _cuffRingRight, _cuffRingAxis, _cuffRingBackOffset);
     }
+
+    protected override bool CuffRings(out Vector3 ringLeft, out Vector3 ringRight, out Vector3 ringAxis, out float backOffset)
+    {
+        ringLeft = _cuffRingLeft;
+        ringRight = _cuffRingRight;
+        ringAxis = _cuffRingAxis;
+        backOffset = _cuffRingBackOffset;
+        return _fitCuffsToWrists;
+    }
 }
