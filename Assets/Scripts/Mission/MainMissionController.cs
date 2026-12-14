@@ -13,8 +13,14 @@ namespace VRSwat.Mission
         const int EnemyCount = 5;
         const int HostageCount = 3;
 
+        // Điểm spawn "gần nhau" = cách nhau (theo mặt phẳng ngang) dưới ngần này và cùng tầng.
+        const int MaxPerCluster = 2;
+        const float SameFloorHeight = 2.2f; // lệch cao hơn mức này là khác tầng (cùng ngưỡng với NPCBodies)
+
         [SerializeField] GameObject npcRoot;
         [SerializeField] GameOverMenu menu;
+        [Tooltip("Hai điểm spawn cùng tầng cách nhau dưới ngần này (m) được tính là gần nhau. Mỗi cụm gần nhau chứa tối đa 2 điểm được chọn.")]
+        [SerializeField, Min(0.5f)] float clusterRadius = 4f;
         SwatPlayerHealth player;
         NPC[] enemies;
         Hostage[] hostages;
@@ -60,6 +66,11 @@ namespace VRSwat.Mission
             var enemyPoints = Collect(points, SpawnGroup.Enemy, EnemyCount, used);
             var hostagePoints = Collect(points, SpawnGroup.Hostage, HostageCount, used);
             if (enemyPoints.Count <= EnemyCount || hostagePoints.Count <= HostageCount) return;
+
+            // Enemy và hostage dùng chung danh sách điểm đã chọn, nên hostage cũng không bị dồn vào cụm đã đủ 2 người.
+            var picked = new List<Vector3>();
+            enemyPoints = PickSpread(enemyPoints, EnemyCount, picked, "Enemy");
+            hostagePoints = PickSpread(hostagePoints, HostageCount, picked, "Hostage");
 
             for (int i = 0; i < enemies.Length; i++)
             {
@@ -108,6 +119,73 @@ namespace VRSwat.Mission
                 (valid[i], valid[j]) = (valid[j], valid[i]);
             }
             return valid;
+        }
+
+        /// <summary>
+        /// Lấy <paramref name="count"/> điểm từ danh sách đã xáo, sao cho quanh mỗi điểm (cùng tầng, trong
+        /// <see cref="clusterRadius"/>) có tối đa <see cref="MaxPerCluster"/> điểm được chọn, tính cả nó.
+        /// Hết điểm thoả thì lấy tiếp điểm ít vi phạm nhất và ghi cảnh báo, để nhiệm vụ vẫn khởi động được.
+        /// </summary>
+        List<(MissionSpawnPoint point, Vector3 position)> PickSpread(
+            List<(MissionSpawnPoint point, Vector3 position)> candidates, int count, List<Vector3> picked, string group)
+        {
+            var result = new List<(MissionSpawnPoint point, Vector3 position)>();
+            var rest = new List<(MissionSpawnPoint point, Vector3 position)>(candidates);
+            bool relaxed = false;
+
+            while (result.Count < count && rest.Count > 0)
+            {
+                int index = rest.FindIndex(c => FitsCluster(c.position, picked));
+
+                if (index < 0)
+                {
+                    // Không còn điểm nào thoả: lấy điểm có ít điểm đã chọn ở gần nhất.
+                    relaxed = true;
+                    int best = int.MaxValue;
+                    for (int i = 0; i < rest.Count; i++)
+                    {
+                        int near = CountNear(rest[i].position, picked, -1);
+                        if (near < best) { best = near; index = i; }
+                    }
+                }
+
+                result.Add(rest[index]);
+                picked.Add(rest[index].position);
+                rest.RemoveAt(index);
+            }
+
+            if (relaxed)
+                Debug.LogWarning($"Not enough {group} spawn points spread out to keep at most {MaxPerCluster} per cluster " +
+                                 $"(radius {clusterRadius} m). Add spawn points on other rooms or floors.", this);
+            return result;
+        }
+
+        /// <summary>Thêm điểm này có làm cụm nào vượt quá <see cref="MaxPerCluster"/> không?</summary>
+        bool FitsCluster(Vector3 candidate, List<Vector3> picked)
+        {
+            if (CountNear(candidate, picked, -1) + 1 > MaxPerCluster) return false;
+
+            for (int i = 0; i < picked.Count; i++)
+            {
+                if (IsNear(candidate, picked[i]) && CountNear(picked[i], picked, i) + 2 > MaxPerCluster)
+                    return false; // điểm đã chọn này sẽ có thêm một người hàng xóm nữa
+            }
+            return true;
+        }
+
+        int CountNear(Vector3 position, List<Vector3> others, int skipIndex)
+        {
+            int n = 0;
+            for (int i = 0; i < others.Count; i++)
+                if (i != skipIndex && IsNear(position, others[i])) n++;
+            return n;
+        }
+
+        bool IsNear(Vector3 a, Vector3 b)
+        {
+            if (Mathf.Abs(a.y - b.y) > SameFloorHeight) return false;
+            float dx = a.x - b.x, dz = a.z - b.z;
+            return dx * dx + dz * dz < clusterRadius * clusterRadius;
         }
 
         // Accept all events in the terminal frame, even from LateUpdate or the physics loop.

@@ -46,7 +46,7 @@ namespace VRSwat.Hub
         void Apply(float k)
         {
             float eased = 1f - (1f - k) * (1f - k);
-            if (fill) fill.rectTransform.localScale = new Vector3(eased, 1f, 1f);   // pivot trái, chạy kín nút
+            if (fill) fill.rectTransform.localScale = new Vector3(Mathf.Max(eased, 0.0001f), 1f, 1f);   // không để scale = 0 (gây Invalid AABB) // pivot trái, chạy kín nút
             if (border) border.color = Color.Lerp(idleBorder, accent, eased);
             if (label) label.color = Color.Lerp(idleLabel, hoverLabel, eased);
             if (description) description.color = Color.Lerp(idleBorder, hoverLabel, eased);

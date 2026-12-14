@@ -22,7 +22,7 @@ public class Room04_Grenades : TutorialRoomBase
         if (!running) return;
         if (Time.time >= nextRefresh)
         {
-            nextRefresh = Time.time + 1f;
+            nextRefresh = Time.time + 0.2f;   // quét nhanh để cầm quả nào là vòng đó sáng ngay
             grenades = FindObjectsByType<VRGrenade>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         }
         bool holdFlash = false, holdFrag = false;
@@ -31,20 +31,22 @@ public class Room04_Grenades : TutorialRoomBase
             if (!g || !g.IsHeld) continue;
             if (g.IsFlashbang) holdFlash = true; else holdFrag = true;
         }
-        SetZoneOutline(flashZone, holdFlash);
+        SetZoneOutline(flashZone, holdFlash, true);   // vòng flashbang nhìn xuyên tường
         SetZoneOutline(fragZone, holdFrag);
     }
 
-    void SetZoneOutline(GrenadeTargetZone zone, bool held)
+    void SetZoneOutline(GrenadeTargetZone zone, bool held, bool xray = false)
     {
         if (!zone || !zone.pendingVisual) return;
-        Outline(zone.pendingVisual, held && !zone.IsDone);
+        Outline(zone.pendingVisual, held && !zone.IsDone, xray);
     }
 
     protected override IEnumerator Script()
     {
         flashZone.ResetZone();
         fragZone.ResetZone();
+        SetZoneOutline(flashZone, false, true);   // tắt outline có sẵn từ scene, chỉ bật khi người chơi cầm lựu đạn
+        SetZoneOutline(fragZone, false);
         running = true;
 
         OnSignal<Vector3>(FLASHBANG_EXPLODED, pos => TryHit(flashZone, pos, fragZone, TutorialLine.R4_FRAG));
@@ -55,7 +57,7 @@ public class Room04_Grenades : TutorialRoomBase
                              () => (flashZone.IsDone ? 1 : 0) + (fragZone.IsDone ? 1 : 0),
                              2, "Ring hits");
         running = false;
-        SetZoneOutline(flashZone, false);
+        SetZoneOutline(flashZone, false, true);
         SetZoneOutline(fragZone, false);
     }
 

@@ -145,10 +145,10 @@ namespace VRSwat.Tutorial
         // Outline (layer "Outline"), tự tắt khi phòng xong
         readonly List<GameObject> outlined = new List<GameObject>();
 
-        protected void Outline(GameObject go, bool on)
+        protected void Outline(GameObject go, bool on, bool xray = false)
         {
             if (!go) return;
-            TutorialOutline.Set(go, on);
+            TutorialOutline.Set(go, on, xray);
             if (on) { if (!outlined.Contains(go)) outlined.Add(go); }
             else outlined.Remove(go);
         }

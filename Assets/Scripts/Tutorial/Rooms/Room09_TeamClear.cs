@@ -46,19 +46,9 @@ public class Room09_TeamClear : TutorialRoomBase
         if (!manager) { Debug.LogWarning("[Room9] Không có TutorialManager", this); return; }
         if (manager.CurrentRoom == this || IsComplete) return;   // đã kích hoạt rồi
 
-        var current = manager.CurrentRoom;
-        string state = current
-            ? $"Manager đang ở '{current.name}', IsComplete={current.IsComplete} (false = phòng đó chưa xong nên chưa xét Entry Area)"
-            : "Manager chưa vào phòng nào";
-
-        if (!entryArea) { Debug.LogWarning($"[Room9] {state}. Room 9 chưa gán Entry Area", this); return; }
-
         Vector3 head = manager.PlayerHead.position;
         Vector3 local = entryArea.transform.InverseTransformPoint(head);
         string owner = entryArea.transform.parent ? entryArea.transform.parent.name : "(không có cha)";
-        Debug.Log($"[Room9] {state}\n" +
-                  $"Entry Area: '{entryArea.name}' thuộc '{owner}', tâm={entryArea.transform.position}, size={entryArea.size}\n" +
-                  $"Đầu người chơi={head}, trong hệ Entry Area={local}, Contains={entryArea.Contains(head)}", entryArea);
     }
 #endif
 }

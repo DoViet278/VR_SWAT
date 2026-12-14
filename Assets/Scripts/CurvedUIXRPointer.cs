@@ -552,12 +552,7 @@ namespace VRSwat.UI
             if (canvasLayerMask != 0 && Physics.Raycast(ray, out RaycastHit info, 100f, canvasLayerMask))
                 physical = info.collider.name + " @ " + info.point;
 
-            Debug.Log("[CurvedUIXRPointer] module=" + module + " | method=" + CurvedUIInputModule.ControlMethod +
-                      " | tay=" + (active == left ? "Left" : "Right") + " | origin=" + ray.origin +
-                      " dir=" + ray.direction + " | nút=" + pressed + " | collider trúng=" + physical +
-                      " | UI hover=" + hover +
-                      " | chuyển động L/R=" + left.Motion.ToString("F2") + "/" + right.Motion.ToString("F2") +
-                      " | sai số đỏ-xanh=" + (lastMappingError < 0f ? "-" : lastMappingError.ToString("F3") + "m"), this);
+   
         }
     }
 }

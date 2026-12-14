@@ -134,7 +134,7 @@ public static class TrainingBoardSetup
         Place(tag.rectTransform, new Vector2(0f, 0.5f), new Vector2(28f, 0f), new Vector2(14f, 70f),
             new Vector2(0f, 0.5f));
 
-        TMP_Text title = AddText(header, "Title", "PHÒNG 1 · CẦM SÚNG", 54f,
+        TMP_Text title = AddText(header, "Title", "ROOM 1 · WEAPON HANDLING", 54f,
             TextAlignmentOptions.MidlineLeft, BoneColor);
         title.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
         title.characterSpacing = 4f;
@@ -154,8 +154,8 @@ public static class TrainingBoardSetup
         RectTransform hazard = AddHazardStripe(main, "HazardStripe", 14f);
         TopBand(hazard, 120f, 14f, 10f);
 
-        // Nhãn mục "NHIỆM VỤ"
-        TMP_Text section = AddText(main, "SectionLabel", "// NHIỆM VỤ", 26f,
+        // Section label "OBJECTIVE"
+        TMP_Text section = AddText(main, "SectionLabel", "// OBJECTIVE", 26f,
             TextAlignmentOptions.MidlineLeft, AmberColor);
         section.fontStyle = FontStyles.Bold;
         section.characterSpacing = 10f;
@@ -166,7 +166,7 @@ public static class TrainingBoardSetup
 
         // Nội dung hướng dẫn: chữ to, tự co khi dài
         TMP_Text instruction = AddText(main, "Instruction",
-            "Nhặt khẩu súng trên bàn bằng nút Grip, sau đó bắn vào các bia phía trước.", 44f,
+            "Pick up the weapon from the table with the Grip button, then shoot the targets ahead.", 44f,
             TextAlignmentOptions.TopLeft, BoneColor);
         instruction.textWrappingMode = TextWrappingModes.Normal;
         instruction.enableAutoSizing = true;
@@ -199,7 +199,7 @@ public static class TrainingBoardSetup
         bang.fontStyle = FontStyles.Bold;
         Stretch(bang.rectTransform, 0f);
 
-        TMP_Text note = AddText(noteRect, "Note", "Lưu ý: giữ ngón tay ngoài cò khi chưa ngắm bắn.", 34f,
+        TMP_Text note = AddText(noteRect, "Note", "Note: keep your finger off the trigger until you are aiming.", 34f,
             TextAlignmentOptions.MidlineLeft, DarkInk);
         note.fontStyle = FontStyles.Bold;
         note.textWrappingMode = TextWrappingModes.Normal;
@@ -226,13 +226,13 @@ public static class TrainingBoardSetup
         labelRect.pivot = new Vector2(0f, 0.5f);
         labelRect.offsetMin = new Vector2(8f, 8f);
         labelRect.offsetMax = new Vector2(248f, -8f);
-        TMP_Text labelText = AddText(labelRect, "Label", "TIẾN ĐỘ", 30f, TextAlignmentOptions.Center,
+        TMP_Text labelText = AddText(labelRect, "Label", "PROGRESS", 30f, TextAlignmentOptions.Center,
             AmberColor);
         labelText.fontStyle = FontStyles.Bold;
         labelText.characterSpacing = 8f;
         Stretch(labelText.rectTransform, 0f);
 
-        TMP_Text progress = AddText(prog, "Progress", "Bắn bia  <color=#E0A93A>3</color><color=#9AA07A>/5</color>",
+        TMP_Text progress = AddText(prog, "Progress", "Targets hit  <color=#E0A93A>3</color><color=#9AA07A>/5</color>",
             44f, TextAlignmentOptions.MidlineLeft, BoneColor);
         progress.fontStyle = FontStyles.Bold;
         progress.enableAutoSizing = true;
