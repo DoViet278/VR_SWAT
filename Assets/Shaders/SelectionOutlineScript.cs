@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -39,6 +40,8 @@ public class SelectionOutlineURPRenderFeature : ScriptableRendererFeature
     public class SelectionOutlineURPRenderFeatureSettings
     {
         public LayerMask outlinedLayers;
+        [Tooltip("Layer vẽ outline xuyên tường (bỏ qua depth test)")]
+        public LayerMask xrayLayers;
         public Material maskMaterial;
         public Material outlineMaterial;
     }
@@ -113,6 +116,36 @@ public class SelectionOutlineURPRenderFeature : ScriptableRendererFeature
                 builder.SetRenderAttachmentDepth(resourceData.activeDepthTexture, AccessFlags.Read);
 
                 builder.SetRenderFunc<PassData>(ExecutePass);
+            }
+
+            // Layer xuyên tường: cùng mask material nhưng ZTest Always nên không bị tường che
+            if (settings.xrayLayers.value != 0)
+            {
+                DrawingSettings xraySettings = RenderingUtils.CreateDrawingSettings(
+                    shaderTags, renderingData, cameraData, lightData, cameraData.defaultOpaqueSortFlags);
+                xraySettings.overrideMaterial = settings.maskMaterial;
+                xraySettings.overrideMaterialPassIndex = 0;
+
+                var xrayParams = new RendererListParams(
+                    renderingData.cullResults, xraySettings,
+                    new FilteringSettings(RenderQueueRange.opaque, settings.xrayLayers));
+                var xrayState = new RenderStateBlock(RenderStateMask.Depth)
+                {
+                    depthState = new DepthState(false, CompareFunction.Always)
+                };
+                xrayParams.tagValues = new NativeArray<ShaderTagId>(new[] { ShaderTagId.none }, Allocator.Temp);
+                xrayParams.stateBlocks = new NativeArray<RenderStateBlock>(new[] { xrayState }, Allocator.Temp);
+                xrayParams.isPassTagName = false;
+
+                using (var builder = renderGraph.AddRasterRenderPass<PassData>("Outline XRay Pass", out var xrayData))
+                {
+                    xrayData.rendererList = renderGraph.CreateRendererList(xrayParams);
+                    builder.UseRendererList(xrayData.rendererList);
+                    builder.AllowPassCulling(false);
+                    builder.SetRenderAttachment(maskTexture, 0, AccessFlags.Write);
+                    builder.SetRenderAttachmentDepth(resourceData.activeDepthTexture, AccessFlags.Read);
+                    builder.SetRenderFunc<PassData>(ExecutePass);
+                }
             }
 
             var properties = new MaterialPropertyBlock();

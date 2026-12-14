@@ -225,7 +225,7 @@ public static class HubMenuSetup
 
         var fill = Stretch("Fill", rect, accent, 2f);
         fill.rectTransform.pivot = new Vector2(0f, 0.5f);
-        fill.rectTransform.localScale = new Vector3(0f, 1f, 1f);
+        fill.rectTransform.localScale = new Vector3(0.0001f, 1f, 1f);
 
         Img("Tick", rect, accent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
             new Vector2(0f, 0f), new Vector2(6f, 78f));
