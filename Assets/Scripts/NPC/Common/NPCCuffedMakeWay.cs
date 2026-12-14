@@ -140,7 +140,7 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private void Update()
     {
         if (!_enabled || !_ready) return;
-        if (_agent.IsDead || !_agent.IsRestrained || (_cuff != null && (_cuff.IsCuffSettling || _cuff.IsAICuffing)))
+        if (_agent.IsDead || !_agent.IsRestrained || (_cuff != null && (_cuff.IsCuffSettling || _cuff.IsAICuffing || _cuff.IsHeldForAICuff)))
         {
             Stop();
             if (!_agent.IsRestrained || _agent.IsDead) _restrainedAt = -1f;

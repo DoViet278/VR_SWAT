@@ -302,12 +302,17 @@ public class NPCWeaponHolder : MonoBehaviour
         weapon.transform.SetParent(null, true);
 
         if (!HasSolidCollider(weapon)) AddFittedColliders(weapon);
-        // Không va vào thân NPC đang quỳ.
-        foreach (Collider own in GetComponentsInChildren<Collider>())
-            foreach (Collider c in weapon.GetComponentsInChildren<Collider>())
-                Physics.IgnoreCollision(own, c);
 
         if (!weapon.TryGetComponent(out Rigidbody body)) body = weapon.gameObject.AddComponent<Rigidbody>();
+        body.isKinematic = true; // tạm: dời súng ra khỏi tường trước khi bật vật lý
+        Physics.SyncTransforms();
+
+        // Súng cắm vào tường (NPC đứng sát tường) thì dời ra phía NPC; bỏ va chạm với thân NPC (kể cả ragdoll tạo sau);
+        // hướng văng ra xa tường; súng kẹt trên tường thì tự gỡ (NPCDroppedWeapon).
+        Transform chestBone = _animator != null && _animator.isHuman ? _animator.GetBoneTransform(HumanBodyBones.Chest) : null;
+        Vector3 chest = chestBone != null ? chestBone.position : transform.position + Vector3.up * 1.2f;
+        NPCDroppedWeapon.Attach(weapon, body, transform, chest, transform.forward, out Vector3 push);
+
         body.isKinematic = false;
         body.mass = 3.5f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -320,7 +325,7 @@ public class NPCWeaponHolder : MonoBehaviour
         body.ResetCenterOfMass();
         body.ResetInertiaTensor();
         // Văng nhẹ ra trước + xoay ngẫu nhiên để súng đổ nghiêng / nằm ngang khi chạm đất, không đứng thẳng.
-        body.AddForce(transform.forward * 0.6f + Vector3.up * 0.3f, ForceMode.VelocityChange);
+        body.AddForce(push * 0.6f + Vector3.up * 0.3f, ForceMode.VelocityChange);
         Vector3 spin = weapon.transform.right * Random.Range(-1f, 1f) + weapon.transform.forward * Random.Range(-1f, 1f);
         body.AddTorque(spin.normalized * Random.Range(2f, 4f) + transform.right * 1.5f, ForceMode.VelocityChange);
         weapon.enabled = false;

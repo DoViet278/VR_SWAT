@@ -149,6 +149,11 @@ public static class SurrenderKneelPlayModeTests
             bool midShot = false;
             float minDist = float.MaxValue, slideSum = 0f, slideTime = 0f, maxSlide = 0f;
             bool sawMoveState = false;
+            CuffableBase cb = who.GetComponent<CuffableBase>();
+            float ringErr = 0f, ringErrMove = 0f;
+            float handTop = 0f;
+            float maxFix = 0f;
+            T.Check(cb.WornCuffs != null, $"{who.name}: có model còng trên cổ tay");
             Transform lk = a.GetBoneTransform(HumanBodyBones.LeftLowerLeg), rk = a.GetBoneTransform(HumanBodyBones.RightLowerLeg);
             Vector3 pl = lk.position, pr = rk.position;
             const float speed = 1.2f;
@@ -164,6 +169,9 @@ public static class SurrenderKneelPlayModeTests
                 minDist = Mathf.Min(minDist, Flat(who.transform.position - head));
                 bool moving = a.GetCurrentAnimatorStateInfo(0).IsName("CuffedMove") && !a.IsInTransition(0);
                 sawMoveState |= moving;
+                maxFix = Mathf.Max(maxFix, cb.WristCorrection);
+                handTop = Mathf.Max(handTop, who.transform.InverseTransformPoint(a.GetBoneTransform(HumanBodyBones.LeftHand).position).y, who.transform.InverseTransformPoint(a.GetBoneTransform(HumanBodyBones.RightHand).position).y);
+                if (cb.TryGetCuffRingError(out float el, out float er)) { ringErr = Mathf.Max(ringErr, el, er); if (moving) ringErrMove = Mathf.Max(ringErrMove, el, er); }
                 if (moving && !midShot && way.MoveTime - mt0 > 0.6f) { midShot = true; Snapshot(who, a, $"{who.name}_DangLet"); }
                 if (moving && dt > 0f)
                 {
@@ -198,8 +206,27 @@ public static class SurrenderKneelPlayModeTests
             T.Check(compSlide < 0.05f && compSlide < bodySpeed * 0.2f, $"{who.name}: lết không trượt (gối trụ trượt {compSlide:0.000} m/s, thân {bodySpeed:0.00} m/s)");
             T.Check(!way.IsMoving && a.GetCurrentAnimatorStateInfo(0).IsName("Cuffed"), $"{who.name}: quỳ yên lại (state {StateName(a)})");
             T.Check(Mathf.Abs(who.transform.position.y - p0.y) < 0.15f, $"{who.name}: vẫn trên sàn (lệch cao {who.transform.position.y - p0.y:0.00} m)");
+            T.Check(ringErr < 0.02f, $"{who.name}: lết thì còng vẫn ôm đúng cổ tay (lệch lớn nhất {ringErr:0.000} m, lúc lết {ringErrMove:0.000} m)");
             PlacePlayer(who.transform.position + Vector3.forward * 30f);
             yield return 1f;
+
+            // Bước gối quay người 150° (như lúc quay lưng cho đồng đội còng): còng vẫn ôm cổ tay.
+            NPCStepTurn turn = NPCStepTurn.Of(who.gameObject);
+            Vector3 faceTo = Quaternion.Euler(0f, 150f, 0f) * who.transform.forward;
+            int steps0 = turn.StepCount;
+            float turnErr = 0f;
+            for (float t = 0f; t < 4f; t += Time.deltaTime)
+            {
+                yield return 0f;
+                turn.Face(faceTo, 90f, 5f);
+                if (cb.TryGetCuffRingError(out float el, out float er)) turnErr = Mathf.Max(turnErr, el, er);
+                handTop = Mathf.Max(handTop, who.transform.InverseTransformPoint(a.GetBoneTransform(HumanBodyBones.LeftHand).position).y, who.transform.InverseTransformPoint(a.GetBoneTransform(HumanBodyBones.RightHand).position).y);
+                maxFix = Mathf.Max(maxFix, cb.WristCorrection);
+            }
+            T.Check(turn.StepCount > steps0, $"{who.name}: bước gối quay người ({turn.StepCount - steps0} nhịp)");
+            T.Check(turnErr < 0.02f, $"{who.name}: quay người thì còng vẫn ôm đúng cổ tay (lệch lớn nhất {turnErr:0.000} m)");
+            T.Check(handTop < 0.95f, $"{who.name}: hai tay vẫn chắp sau lưng, không bật lên (tay cao nhất {handTop:0.00} m so với sàn; kéo cổ tay nhiều nhất {maxFix:0.000} m)");
+            Snapshot(who, a, $"{who.name}_CongSauQuay");
         }
 
         // Đồng đội đi xuyên qua chỗ quỳ của con tin.
