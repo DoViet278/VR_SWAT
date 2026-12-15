@@ -513,6 +513,9 @@ MonoBehaviour:
   _hitEffectLifeTime: 10
   _droppedMagazinePrefab: {fileID: 9056676265713661774, guid: e69e8657372828b4895003f55c62f6de, type: 3}
   _droppedMagazineLifeTime: 15
+  _muzzleVelocity: 880
+  _bulletMass: 0.004
+  _bulletDrag: 0.0014
   _range: 200
   _missAngle: {x: 1.5, y: 4}
   _hitMask:
@@ -934,6 +937,7 @@ GameObject:
   - component: {fileID: 4582867825659714436}
   - component: {fileID: 5573140661955033669}
   - component: {fileID: 902842194206261150}
+  - component: {fileID: 245295614305578385}
   m_Layer: 0
   m_Name: Teammate
   m_TagString: Teammate
@@ -1111,7 +1115,6 @@ MonoBehaviour:
   _damageTakenScale: 0.5
   _bodyArmor: 0
   _helmet: 0
-  _corpseLifetime: 60
   _team: 1
   _playerPriority: 4
   _targetHoldTime: 1.5
@@ -1518,6 +1521,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCHearing
   _sensitivity: 1
   _log: 0
+--- !u!114 &245295614305578385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1439265955848960901}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ceef9b5d1181a44fa6d253aab5f2170, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCWeaponWallAvoid
+  _radius: 0.04
+  _muzzleMargin: 0.06
+  _maxLowerAngle: 80
+  _maxPull: 0.1
+  _angleSpeed: 300
+  _pullSpeed: 1.5
+  _maxFireAngle: 20
+  _maxTwist: 50
+  _twistFromAngle: {x: 25, y: 60}
+  _headCounter: 0.7
+  _centerPull: 0.7
+  _twistSpeed: 150
+  _gunRadius: 0.04
+  _searchInterval: 0.1
 --- !u!1 &1932291266078926935
 GameObject:
   m_ObjectHideFlags: 0

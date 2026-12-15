@@ -94,6 +94,7 @@ public class NPCWeaponHolder : MonoBehaviour
 
     private Animator _animator;
     private NPC _npc;
+    private NPCWeaponWallAvoid _wallAvoid;
     private NPCGrenadeThrower _thrower;
     private Transform _upperArm, _foreArm, _hand;
     private float _ikWeight = 1f;
@@ -199,6 +200,8 @@ public class NPCWeaponHolder : MonoBehaviour
         _animator = GetComponent<Animator>();
         _npc = GetComponent<NPC>();
         _thrower = GetComponent<NPCGrenadeThrower>();
+        // Sát tường: hạ / kéo súng lại để nòng không chọc xuyên tường (chỉ rig humanoid).
+        if (_animator.isHuman && !TryGetComponent(out _wallAvoid)) _wallAvoid = gameObject.AddComponent<NPCWeaponWallAvoid>();
         if (_weapon == null) _weapon = GetComponentInChildren<NPCWeapon>(true);
         if (_animator.isHuman)
         {
@@ -242,6 +245,7 @@ public class NPCWeaponHolder : MonoBehaviour
     public bool Fire(GameObject target, bool hit, BulletPayload payload)
     {
         if (!CanFire || target == null) return false;
+        if (_wallAvoid != null && _wallAvoid.BlocksFire) return false; // súng đang hạ vì vướng tường: không bắn xuống sàn
         if (payload.Shooter == null) payload.Shooter = gameObject;
         Vector3 aim = hit ? NPCBullet.AimPointOn(target, DamageModel.RollAimedZone(payload.Accuracy)) : NPCConditionUtils.CenterOf(target);
         if (!_weapon.Fire(aim, hit, payload)) return false;
@@ -512,7 +516,7 @@ public class NPCWeaponHolder : MonoBehaviour
     }
 
     /// <summary>IK giải tích 2 xương (vai - khuỷu - cổ tay), giữ nguyên mặt phẳng khuỷu tay của anim.</summary>
-    private static void SolveTwoBone(Transform a, Transform b, Transform c, Vector3 target)
+    internal static void SolveTwoBone(Transform a, Transform b, Transform c, Vector3 target)
     {
         if (a == null || b == null || c == null) return;
         Vector3 pa = a.position, pb = b.position, pc = c.position;

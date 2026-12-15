@@ -101,7 +101,8 @@ public static class WeaponDropPlayModeTests
             float kgap = FloorGap(keep, kbnd, out _);
             float kpen = MaxPenetration(keep, wall);
             T.Log($"   ép kẹt: cắm tường lúc đầu {pen0:0.00} m -> {kpen:0.000} m, đáy súng cách sàn {kgap:0.00} m, " +
-                  $"gỡ kẹt {kd.UnstuckCount - unstuck0} lần ({kd.LastUnstick})");
+                  $"gỡ kẹt {kd.UnstuckCount - unstuck0} lần ({kd.LastUnstick}); theo dõi {kd.enabled}, nằm yên {kd.Settled}, " +
+                  $"ngủ {kb.IsSleeping()}, v {kb.linearVelocity.magnitude:0.00}, w {kb.angularVelocity.magnitude:0.00}, đỡ dưới {kd.HasSupportBelow()}, kinematic {kb.isKinematic}");
             T.Check(kgap < 0.08f && kpen < 0.02f, "ép kẹt: súng cắm trên tường tự rơi xuống sàn");
             Object.Destroy(keep.gameObject);
         }

@@ -276,7 +276,6 @@ public static class TeammateSetupTool
             (typeof(OrderIsThrowFlashCondition), new[] { typeof(TeammateThrowFlashAction), typeof(TeammateReportDoneAction) }),
             (typeof(OrderIsClearRoomCondition), new[] { typeof(TeammateClearRoomAction), typeof(TeammateReportDoneAction) }),
             (typeof(OrderIsRestrainCondition), new[] { typeof(TeammateRestrainAction), typeof(TeammateReportDoneAction) }),
-            (typeof(OrderIsMirrorCondition), new[] { typeof(TeammateMirrorAction), typeof(TeammateReportDoneAction) }),
         };
 
         const float spacing = 420f;
@@ -312,6 +311,47 @@ public static class TeammateSetupTool
         graph.SaveAsset();
         AssetDatabase.SaveAssets();
         Debug.Log($"[Teammate] Đã dựng Behavior Graph {GraphPath} ({graph.Nodes.Count} node)");
+    }
+
+    /// <summary>
+    /// Xóa nhánh Mirror (Pass If "order is Mirror" + mọi node con) khỏi graph đang có, giữ nguyên các nhánh / bố cục
+    /// đã chỉnh tay (không dựng lại cả graph).
+    /// </summary>
+    [MenuItem("Tools/VR SWAT/Teammate/Remove Mirror Branch")]
+    public static void RemoveMirrorBranch()
+    {
+        var graph = AssetDatabase.LoadAssetAtPath<BehaviorAuthoringGraph>(GraphPath);
+        if (graph == null) { Debug.LogError($"[Teammate] Không tìm thấy {GraphPath}"); return; }
+
+        var guards = graph.Nodes.OfType<ConditionalGuardNodeModel>()
+            .Where(g => g.ConditionModels.Any(c => (Type)c.ConditionType == typeof(OrderIsMirrorCondition))).ToList();
+        var doomed = new HashSet<NodeModel>();
+        var open = new Queue<NodeModel>(guards);
+        while (open.Count > 0)
+        {
+            NodeModel n = open.Dequeue();
+            if (!doomed.Add(n)) continue;
+            foreach (PortModel p in n.OutgoingConnections)
+                if (p.NodeModel != null) open.Enqueue(p.NodeModel);
+        }
+        // Node Mirror lạc (không nằm dưới guard) cũng xóa.
+        foreach (NodeModel n in graph.Nodes)
+            if (n is BehaviorGraphNodeModel b && (Type)b.NodeType == typeof(TeammateMirrorAction)) doomed.Add(n);
+
+        int before = graph.Nodes.Count;
+        foreach (NodeModel n in doomed)
+            if (graph.Nodes.Contains(n)) graph.DeleteNode(n);
+
+        EditorUtility.SetDirty(graph);
+        graph.BuildRuntimeGraph(true);
+        graph.SaveAsset();
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[Teammate] Đã xóa nhánh Mirror: {guards.Count} guard, {before - graph.Nodes.Count} node ({graph.Nodes.Count} node còn lại).");
+        string NameOf(NodeModel n) => n is BehaviorGraphNodeModel b ? (((Type)b.NodeType)?.Name ?? $"(type?) {b.NodeTypeID}") : n.GetType().Name;
+        Debug.Log("[Teammate] Node còn lại: " + string.Join(", ", graph.Nodes.Select(NameOf).GroupBy(s => s).Select(g => $"{g.Key}×{g.Count()}")));
+        foreach (NodeModel n in graph.Nodes)
+            if (!(n is StartNodeModel) && !n.IncomingConnections.Any())
+                Debug.LogWarning($"[Teammate] Node không có cha: {NameOf(n)}");
     }
 
     private static VariableModel Var<T>(BehaviorAuthoringGraph graph, string name)
