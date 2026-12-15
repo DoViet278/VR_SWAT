@@ -32,6 +32,10 @@ public class NPCDroppedWeapon : MonoBehaviour
     private float _lastGrounded = -1f;
     private float _stillTime;
     private float _groundedStill;
+    private Vector3 _samplePos;
+    private float _sampleTime = float.NegativeInfinity;
+    private const float JitterWindow = 0.5f;
+    private const float JitterDistance = 0.04f;
     private Collider _wall;
     private Vector3 _wallNormal;
     private readonly List<Collider> _ignoredWalls = new();
@@ -70,6 +74,7 @@ public class NPCDroppedWeapon : MonoBehaviour
         _start = Time.time;
         _stillTime = _groundedStill = 0f;
         _lastGrounded = -1f;
+        _sampleTime = float.NegativeInfinity;
         Settled = false;
         enabled = true;
         if (_body != null) _body.WakeUp();
@@ -182,7 +187,16 @@ public class NPCDroppedWeapon : MonoBehaviour
         _groundedStill = 0f;
         Settled = false;
         _stillTime = still ? _stillTime + Time.fixedDeltaTime : 0f;
-        if (_stillTime > StuckTime) Unstick();
+        if (_stillTime > StuckTime) { Unstick(); return; }
+
+        // Kẹt kiểu rung: cắm trong tường, vật lý đẩy qua đẩy lại (vận tốc lớn) nhưng súng không dời chỗ.
+        if (now - _sampleTime >= JitterWindow)
+        {
+            bool notMoving = Vector3.Distance(_body.position, _samplePos) < JitterDistance;
+            _samplePos = _body.position;
+            _sampleTime = now;
+            if (notMoving && now - _start > JitterWindow && !HasSupportBelow()) Unstick();
+        }
     }
 
     private void OnCollisionStay(Collision c) => Track(c);
