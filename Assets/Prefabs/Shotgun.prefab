@@ -10851,7 +10851,7 @@ MonoBehaviour:
   m_SnapToColliderVolume: 1
   m_ReinitializeDynamicAttachEverySingleGrab: 1
   m_AttachEaseInTime: 0.15
-  m_MovementType: 0
+  m_MovementType: 2
   m_PredictedVisualsTransform: {fileID: 0}
   m_VelocityDamping: 1
   m_VelocityScale: 1
@@ -11108,7 +11108,20 @@ MonoBehaviour:
   fireMode: 0
   roundsPerMinute: 30
   gunShotEffect: {fileID: 1727752209583915628}
+  additionalGunShotEffects:
+  - {fileID: 8525548109302120593}
   gunShotLiveTime: 0.1
+  muzzleSparkMaterial: {fileID: 2100000, guid: 29d42f593d144bc986b9f8410309a529, type: 2}
+  sparksPerShot: {x: 8, y: 14}
+  sparkSpeed: {x: 3, y: 9}
+  sparkLifetime: {x: 0.06, y: 0.22}
+  sparkSize: {x: 0.003, y: 0.008}
+  sparkConeAngle: 18
+  sparkStretch: 0.012
+  sparkGravity: 0.6
+  sparkColorHot: {r: 1, g: 0.9, b: 0.55, a: 1}
+  sparkColorCool: {r: 1, g: 0.45, b: 0.08, a: 1}
+  sparkForwardOffset: 0.01
   muzzlePoint: {fileID: 2143068031532000601}
   shellEjector: {fileID: 3719625536999030964}
   ammoManager: {fileID: 3354299274817870394}
@@ -11159,7 +11172,7 @@ MonoBehaviour:
   inheritGunVelocity: 1
   matchGunScale: 1
   shellLifetime: 6
-  disableSmokeOnLiveRound: 1
+  disableShellSmoke: 1
 --- !u!64 &3162882835326849579
 MeshCollider:
   m_ObjectHideFlags: 0
@@ -16929,7 +16942,6 @@ MonoBehaviour:
   onlyWhenNotChambered: 1
   audioSource: {fileID: 1997094439385166814}
   chargeClip: {fileID: 0}
-  ejectClip: {fileID: 8300000, guid: eb410eaa96944e541a9209dfbe2d6c83, type: 3}
   chamberClip: {fileID: 8300000, guid: a557a597613dc1c4399ad1aba7f32b31, type: 3}
   hapticFeedback: {fileID: 1278335772217387448}
   OnCharged:
@@ -39313,7 +39325,7 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 0}
-  - {fileID: 2100000, guid: a6492a173e6c03f48899880b96cca600, type: 2}
+  - {fileID: 2100000, guid: 29d42f593d144bc986b9f8410309a529, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -39391,7 +39403,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8339823618659769079}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.5606, z: 0, w: 0.8281}
+  m_LocalRotation: {x: 0, y: 0.56059384, z: 0, w: 0.82809097}
   m_LocalPosition: {x: 0.002, y: -0.12, z: 0.058}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

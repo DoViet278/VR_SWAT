@@ -552,7 +552,6 @@ MonoBehaviour:
   onlyWhenNotChambered: 1
   audioSource: {fileID: 0}
   chargeClip: {fileID: 0}
-  ejectClip: {fileID: 0}
   chamberClip: {fileID: 0}
   hapticFeedback: {fileID: 0}
   OnCharged:
@@ -1088,7 +1087,7 @@ Transform:
   m_GameObject: {fileID: 2978713314218588587}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.15183222, z: -0.022530325}
   m_LocalScale: {x: 1.6000204, y: 1.6000004, z: 1.6000199}
   m_ConstrainProportionsScale: 1
   m_Children:
@@ -1326,7 +1325,7 @@ MonoBehaviour:
   m_SnapToColliderVolume: 1
   m_ReinitializeDynamicAttachEverySingleGrab: 1
   m_AttachEaseInTime: 0.15
-  m_MovementType: 0
+  m_MovementType: 2
   m_PredictedVisualsTransform: {fileID: 0}
   m_VelocityDamping: 1
   m_VelocityScale: 1
@@ -1464,7 +1463,9 @@ MonoBehaviour:
   fireMode: 1
   roundsPerMinute: 600
   gunShotEffect: {fileID: 8046922755229867505}
+  additionalGunShotEffects: []
   gunShotLiveTime: 0.1
+  muzzleSparkMaterial: {fileID: 2100000, guid: 29d42f593d144bc986b9f8410309a529, type: 2}
   muzzlePoint: {fileID: 8442757657844315225}
   shellEjector: {fileID: 8859817288482813029}
   ammoManager: {fileID: 3773434174074133023}
@@ -1721,7 +1722,7 @@ MonoBehaviour:
   inheritGunVelocity: 1
   matchGunScale: 1
   shellLifetime: 6
-  disableSmokeOnLiveRound: 1
+  disableShellSmoke: 1
 --- !u!1 &3156312787733199020
 GameObject:
   m_ObjectHideFlags: 0

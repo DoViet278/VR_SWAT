@@ -30,6 +30,11 @@ namespace VRSwat.Doors
                  "Tắt: chọn bao nhiêu lần ra bấy nhiêu món.")]
         [SerializeField] private bool oneAtATime = true;
 
+        [Tooltip("Bật: đồ luôn hiện ra ở tay phải, dù panel mở bằng tay nào. Tay phải đang " +
+                 "cầm gì thì dòng bị xám (không nhảy sang tay trái). Tắt: hiện ở tay vừa chọn " +
+                 "trên panel, bận thì sang tay rảnh còn lại.")]
+        [SerializeField] private bool alwaysRightHand = true;
+
         [Header("Phản hồi")]
         [SerializeField] private AudioClip spawnClip;
 
@@ -59,14 +64,27 @@ namespace VRSwat.Doors
             if (oneAtATime && spawned != null)
                 return false;
 
-            // Hai tay đang đầy thì chưa có chỗ nhận đồ.
-            return HandItemSpawner.PickFreeHand(ctx.HandsRoot, ctx.Hand) != null;
+            // Không còn tay nào rảnh để nhận đồ (hoặc tay phải bận, nếu đang ép tay phải).
+            return PickHand(ctx) != null;
+        }
+
+        /// <summary>
+        /// Tay sẽ nhận đồ, null nếu không có. Ép tay phải thì chỉ xét đúng tay đó; không ép thì
+        /// ưu tiên chính tay vừa chọn trên panel (người chơi đang nhìn tay đó), bận thì lấy tay
+        /// rảnh còn lại.
+        /// </summary>
+        private XRBaseInteractor PickHand(in DoorActionContext ctx)
+        {
+            if (!alwaysRightHand)
+                return HandItemSpawner.PickFreeHand(ctx.HandsRoot, ctx.Hand);
+
+            XRBaseInteractor right = HandItemSpawner.RightHand(ctx.HandsRoot);
+            return HandItemSpawner.IsFree(right) ? right : null;
         }
 
         public override void Execute(in DoorActionContext ctx)
         {
-            // Ưu tiên chính tay vừa chọn trên panel: người chơi đang nhìn tay đó.
-            XRBaseInteractor hand = HandItemSpawner.PickFreeHand(ctx.HandsRoot, ctx.Hand);
+            XRBaseInteractor hand = PickHand(ctx);
 
             if (hand == null)
                 return;
