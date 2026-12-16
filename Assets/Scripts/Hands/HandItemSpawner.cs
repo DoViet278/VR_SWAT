@@ -130,6 +130,32 @@ public static class HandItemSpawner
         return null;
     }
 
+    /// <summary>
+    /// Bàn tay phải của người chơi, bất kể nó đang rảnh hay bận. Null = rig không có tay phải.
+    /// Rig không khai bên tay nào (chỉ có một interactor handedness None) thì lấy luôn cái đó
+    /// cho còn hơn không có gì, giống cách <see cref="Hands"/> đã làm.
+    /// </summary>
+    public static XRBaseInteractor RightHand(Transform handsRoot)
+    {
+        IReadOnlyList<XRBaseInteractor> all = Hands(handsRoot);
+        XRBaseInteractor unsided = null;
+
+        for (int i = 0; i < all.Count; i++)
+        {
+            switch (all[i].handedness)
+            {
+                case InteractorHandedness.Right:
+                    return all[i];
+
+                case InteractorHandedness.None:
+                    unsided = all[i];
+                    break;
+            }
+        }
+
+        return unsided;
+    }
+
     /// <summary>Tay này đang không cầm gì.</summary>
     public static bool IsFree(XRBaseInteractor hand)
     {

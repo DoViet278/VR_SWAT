@@ -23,8 +23,36 @@ public class Gun : MonoBehaviour
     public FireMode Mode => fireMode;
 
     [Header("Gun Shot Effect")]
+    [Tooltip("Object hiệu ứng đang tắt sẵn trong súng (được nhân bản tại chỗ mỗi phát), hoặc một " +
+             "prefab trong Project (được sinh ra tại Muzzle Point, +Z là hướng nòng).")]
     [SerializeField] private GameObject gunShotEffect;
+    [Tooltip("Các hiệu ứng phát kèm Gun Shot Effect mỗi phát, cùng cách dùng (VD: chớp lửa + khói).")]
+    [SerializeField] private GameObject[] additionalGunShotEffects;
     [SerializeField] private float gunShotLiveTime = 0.1f;
+
+    [Header("Muzzle Sparks (tia lửa đầu nòng)")]
+    [Tooltip("Material cho hạt tia lửa (URP Particles, additive). Để trống = tắt tia lửa.")]
+    [SerializeField] private Material muzzleSparkMaterial;
+    [Tooltip("Số tia lửa mỗi phát, chọn ngẫu nhiên trong khoảng [x, y].")]
+    [SerializeField] private Vector2Int sparksPerShot = new Vector2Int(8, 14);
+    [Tooltip("Tốc độ bay ra (m/s), ngẫu nhiên trong khoảng [x, y].")]
+    [SerializeField] private Vector2 sparkSpeed = new Vector2(3f, 9f);
+    [Tooltip("Thời gian sống của 1 tia (giây), ngẫu nhiên trong khoảng [x, y].")]
+    [SerializeField] private Vector2 sparkLifetime = new Vector2(0.06f, 0.22f);
+    [Tooltip("Độ dày tia (m), ngẫu nhiên trong khoảng [x, y].")]
+    [SerializeField] private Vector2 sparkSize = new Vector2(0.003f, 0.008f);
+    [Tooltip("Nửa góc nón tản của chùm tia lửa (độ).")]
+    [SerializeField] [Range(0f, 90f)] private float sparkConeAngle = 18f;
+    [Tooltip("Độ kéo dài vệt theo vận tốc. Cao hơn = vệt dài hơn.")]
+    [SerializeField] private float sparkStretch = 0.012f;
+    [Tooltip("Hệ số trọng lực lên tia lửa.")]
+    [SerializeField] private float sparkGravity = 0.6f;
+    [SerializeField] [ColorUsage(true, true)] private Color sparkColorHot = new Color(1f, 0.9f, 0.55f, 1f);
+    [SerializeField] [ColorUsage(true, true)] private Color sparkColorCool = new Color(1f, 0.45f, 0.08f, 1f);
+    [Tooltip("Đẩy điểm phát tia lửa ra trước Muzzle Point (m), cho tia không mọc từ trong nòng.")]
+    [SerializeField] private float sparkForwardOffset = 0.01f;
+
+    private ParticleSystem muzzleSparks;
 
     [Header("Aim")]
     [Tooltip("Gốc tia bắn. +Z chỉ ra hướng nòng.")]
@@ -126,6 +154,8 @@ public class Gun : MonoBehaviour
 
         if (limitHeldVelocity)
             LimitHeldVelocity();
+
+        BuildMuzzleSparks();
     }
 
     // Đặt bằng code chứ không chỉ tick trong Inspector: cả 3 khẩu dùng chung Gun.cs nên khỏi phải
@@ -260,6 +290,7 @@ public class Gun : MonoBehaviour
         FireRaycast();
         PlayGunShotSound();
         PlayGunShotEffect();
+        PlayMuzzleSparks();
         recoilController?.RegisterShot();
         hapticFeedback?.PlayShot(interactorObject);
         if (!manualCycleOnly)
@@ -374,12 +405,134 @@ public class Gun : MonoBehaviour
 
     private void PlayGunShotEffect()
     {
-        if (gunShotEffect == null)
+        SpawnGunShotEffect(gunShotEffect);
+
+        if (additionalGunShotEffects == null)
             return;
 
-        GameObject instance = Instantiate(gunShotEffect, gunShotEffect.transform.position, gunShotEffect.transform.rotation, gunShotEffect.transform.parent);
-        instance.SetActive(true);
-        Destroy(instance, gunShotLiveTime);
+        foreach (GameObject effect in additionalGunShotEffects)
+            SpawnGunShotEffect(effect);
+    }
+
+    private void SpawnGunShotEffect(GameObject effect)
+    {
+        if (effect == null)
+            return;
+
+        // Object nằm sẵn trong súng: nhân bản ngay tại chỗ, cùng cha.
+        if (effect.scene.IsValid())
+        {
+            GameObject instance = Instantiate(effect, effect.transform.position, effect.transform.rotation, effect.transform.parent);
+            instance.SetActive(true);
+            Destroy(instance, gunShotLiveTime);
+            return;
+        }
+
+        // Prefab trong Project: sinh ở Muzzle Point, xoay ngẫu nhiên quanh trục nòng. Sinh không có
+        // cha rồi mới gắn vào để giữ đúng kích thước gốc của prefab (súng thường bị scale > 1).
+        Transform origin = muzzlePoint != null ? muzzlePoint : transform;
+        GameObject flash = Instantiate(effect, origin.position,
+            origin.rotation * Quaternion.AngleAxis(Random.value * 360f, Vector3.forward));
+        flash.transform.SetParent(origin, true);
+        flash.SetActive(true);
+
+        // Khói sống lâu hơn chớp lửa: tách ra khỏi súng rồi tự huỷ khi hết hạt.
+        foreach (ParticleSystem ps in flash.GetComponentsInChildren<ParticleSystem>())
+        {
+            ps.transform.SetParent(null, true);
+            ParticleSystem.MainModule main = ps.main;
+            Destroy(ps.gameObject, main.duration + main.startLifetime.constantMax);
+        }
+
+        Destroy(flash, gunShotLiveTime);
+    }
+
+    /// <summary>
+    /// Dựng 1 hệ hạt tia lửa dùng chung cho mọi phát bắn của khẩu này, gắn ở Muzzle Point. Mô phỏng
+    /// trong world space nên tia lửa bay tiếp theo quán tính chứ không dính theo nòng khi vung súng.
+    /// </summary>
+    private void BuildMuzzleSparks()
+    {
+        if (muzzleSparkMaterial == null)
+            return;
+
+        Transform origin = muzzlePoint != null ? muzzlePoint : transform;
+
+        GameObject go = new GameObject("MuzzleSparks (runtime)");
+        go.transform.SetParent(origin, false);
+        go.transform.localPosition = new Vector3(0f, 0f, sparkForwardOffset);
+        go.transform.localRotation = Quaternion.identity;
+
+        muzzleSparks = go.AddComponent<ParticleSystem>();
+        muzzleSparks.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = muzzleSparks.main;
+        main.playOnAwake = false;
+        main.loop = true;
+        main.duration = 1f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        // Local: kích thước / tốc độ tính bằng mét thật, không bị phóng theo scale của súng.
+        main.scalingMode = ParticleSystemScalingMode.Local;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(sparkLifetime.x, sparkLifetime.y);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(sparkSpeed.x, sparkSpeed.y);
+        main.startSize = new ParticleSystem.MinMaxCurve(sparkSize.x, sparkSize.y);
+        main.startColor = new ParticleSystem.MinMaxGradient(sparkColorHot, sparkColorCool);
+        main.gravityModifier = sparkGravity;
+        main.maxParticles = 256;
+
+        ParticleSystem.EmissionModule emission = muzzleSparks.emission;
+        emission.enabled = true;
+        emission.rateOverTime = 0f;
+
+        ParticleSystem.ShapeModule shape = muzzleSparks.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = sparkConeAngle;
+        shape.radius = 0.004f;
+
+        // Hãm dần cho tia lửa chậm lại như hạt kim loại nóng thật.
+        ParticleSystem.LimitVelocityOverLifetimeModule limit = muzzleSparks.limitVelocityOverLifetime;
+        limit.enabled = true;
+        limit.limit = 100f;
+        limit.drag = 4f;
+
+        ParticleSystem.ColorOverLifetimeModule color = muzzleSparks.colorOverLifetime;
+        color.enabled = true;
+        Gradient fade = new Gradient();
+        fade.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.35f, 0.1f), 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+        color.color = fade;
+
+        ParticleSystem.SizeOverLifetimeModule size = muzzleSparks.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.3f));
+
+        ParticleSystemRenderer psRenderer = go.GetComponent<ParticleSystemRenderer>();
+        psRenderer.renderMode = ParticleSystemRenderMode.Stretch;
+        psRenderer.velocityScale = sparkStretch;
+        psRenderer.lengthScale = 2f;
+        psRenderer.sharedMaterial = muzzleSparkMaterial;
+        psRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        psRenderer.receiveShadows = false;
+        psRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        psRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+
+        // Chạy liên tục với rate 0, mỗi phát bắn chỉ Emit một chùm.
+        muzzleSparks.Play();
+    }
+
+    private void PlayMuzzleSparks()
+    {
+        if (muzzleSparks == null)
+            return;
+
+        int min = Mathf.Max(0, sparksPerShot.x);
+        int max = Mathf.Max(min, sparksPerShot.y);
+        int count = Random.Range(min, max + 1);
+
+        if (count > 0)
+            muzzleSparks.Emit(count);
     }
 
     private void OnDestroy()

@@ -43,6 +43,10 @@ namespace VRSwat.Doors
         [Tooltip("Gốc của rig để tìm interactor của hai bàn tay. Để trống sẽ tự tìm XR Origin trong scene.")]
         [SerializeField] private Transform handsRoot;
 
+        [Tooltip("Bật: kíp luôn hiện ở tay phải. Tay phải đang cầm gì thì chờ tới khi rảnh, không " +
+                 "nhảy sang tay trái. Tắt: ưu tiên tay vừa dán bom, bận thì lấy tay rảnh còn lại.")]
+        [SerializeField] private bool alwaysRightHand = true;
+
         [Header("Dọn kíp")]
         [Tooltip("Bật: không còn quả bom nào dán trên cửa (nổ xong, hoặc bị gỡ xuống) thì kíp tự " +
                  "biến mất, khỏi phải cầm kíp rỗng đi suốt màn.")]
@@ -165,10 +169,20 @@ namespace VRSwat.Doors
                 return;
             }
 
-            XRBaseInteractor hand = HandItemSpawner.PickFreeHand(handsRoot, LastHandThatPlaced());
+            XRBaseInteractor hand;
+
+            if (alwaysRightHand)
+            {
+                XRBaseInteractor right = HandItemSpawner.RightHand(handsRoot);
+                hand = HandItemSpawner.IsFree(right) ? right : null;
+            }
+            else
+            {
+                hand = HandItemSpawner.PickFreeHand(handsRoot, LastHandThatPlaced());
+            }
 
             if (hand == null)
-                return;     // hai tay đang đầy, frame sau thử lại
+                return;     // tay nhận kíp đang bận, frame sau thử lại
 
             GameObject instance = HandItemSpawner.SpawnIntoHand(
                 detonatorPrefab, hand, HandItemGrip.HoldMode.StickUntilReleased,

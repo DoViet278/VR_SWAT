@@ -651,9 +651,9 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 2
 --- !u!114 &7690136761134798779
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -894,7 +894,7 @@ MonoBehaviour:
   lightRange: 25
   lightDuration: 0.35
   lightColor: {r: 1, g: 0.98, b: 0.92, a: 1}
-  bangClip: {fileID: 0}
+  bangClip: {fileID: 8300000, guid: 9aeb9a1c745d5144186b8b345863fe87, type: 3}
   bangVolume: 1
   autoCreateReceiver: 1
 --- !u!114 &3961893169903849451
