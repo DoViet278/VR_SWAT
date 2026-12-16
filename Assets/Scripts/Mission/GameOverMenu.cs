@@ -75,6 +75,21 @@ namespace VRSwat.Mission
             anchor.Follow(eye.transform, panel.transform, leaderboard);
             ResultsOverlay.Show(eye, anchor);
             panel.SetActive(true);
+            Pause(true);
+        }
+
+        // Dừng game khi bảng kết quả hiện (sau khi màn hình chết đã tối xong): NPC, vật lý, đạn và âm thanh
+        // đứng yên. Bảng bám đầu và tia tay dùng thời gian thực nên vẫn bấm được nút.
+        static void Pause(bool paused)
+        {
+            Time.timeScale = paused ? 0f : 1f;
+            AudioListener.pause = paused;
+        }
+
+        // Rời scene bằng cách nào cũng phải trả lại thời gian, nếu không scene sau sẽ bị đứng.
+        void OnDestroy()
+        {
+            if (finished) Pause(false);
         }
 
         RectTransform BuildLeaderboard(MissionLeaderboard board, int rank)
