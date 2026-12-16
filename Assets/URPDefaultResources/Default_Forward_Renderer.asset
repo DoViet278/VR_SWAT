@@ -17,6 +17,9 @@ MonoBehaviour:
     outlinedLayers:
       serializedVersion: 2
       m_Bits: 128
+    xrayLayers:
+      serializedVersion: 2
+      m_Bits: 512
     maskMaterial: {fileID: 2100000, guid: 2514199256e74b247bb68bebb82a3797, type: 2}
     outlineMaterial: {fileID: 2100000, guid: 85df9280dcb88c54ab35797b5a97ec86, type: 2}
 --- !u!114 &11400000

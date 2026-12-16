@@ -13,14 +13,12 @@ namespace VRSwat.Mission
         const int EnemyCount = 5;
         const int HostageCount = 3;
 
-        // Điểm spawn "gần nhau" = cách nhau (theo mặt phẳng ngang) dưới ngần này và cùng tầng.
-        const int MaxPerCluster = 2;
-        const float SameFloorHeight = 2.2f; // lệch cao hơn mức này là khác tầng (cùng ngưỡng với NPCBodies)
+        // Quy tắc theo phòng (MissionSpawnPoint.Room).
+        const int MaxEnemiesPerRoom = 2;
+        const int MaxHostagesPerRoom = 1;
 
         [SerializeField] GameObject npcRoot;
         [SerializeField] GameOverMenu menu;
-        [Tooltip("Hai điểm spawn cùng tầng cách nhau dưới ngần này (m) được tính là gần nhau. Mỗi cụm gần nhau chứa tối đa 2 điểm được chọn.")]
-        [SerializeField, Min(0.5f)] float clusterRadius = 4f;
         SwatPlayerHealth player;
         NPC[] enemies;
         Hostage[] hostages;
@@ -63,14 +61,9 @@ namespace VRSwat.Mission
 
             var used = new List<Vector3>(officers.Select(officer => officer.transform.position));
             var points = GetComponentsInChildren<MissionSpawnPoint>();
-            var enemyPoints = Collect(points, SpawnGroup.Enemy, EnemyCount, used);
-            var hostagePoints = Collect(points, SpawnGroup.Hostage, HostageCount, used);
-            if (enemyPoints.Count <= EnemyCount || hostagePoints.Count <= HostageCount) return;
-
-            // Enemy và hostage dùng chung danh sách điểm đã chọn, nên hostage cũng không bị dồn vào cụm đã đủ 2 người.
-            var picked = new List<Vector3>();
-            enemyPoints = PickSpread(enemyPoints, EnemyCount, picked, "Enemy");
-            hostagePoints = PickSpread(hostagePoints, HostageCount, picked, "Hostage");
+            var enemyPoints = Collect(points, SpawnGroup.Enemy, used);
+            var hostagePoints = Collect(points, SpawnGroup.Hostage, used);
+            if (!PickByRoom(enemyPoints, hostagePoints, out enemyPoints, out hostagePoints)) return;
 
             for (int i = 0; i < enemies.Length; i++)
             {
@@ -97,95 +90,142 @@ namespace VRSwat.Mission
         }
 
         List<(MissionSpawnPoint point, Vector3 position)> Collect(MissionSpawnPoint[] points, SpawnGroup group,
-            int required, List<Vector3> used)
+            List<Vector3> used)
         {
             var valid = new List<(MissionSpawnPoint, Vector3)>();
             foreach (var point in points)
             {
                 if (!point.enabled || point.Group != group) continue;
-                if (!point.TryGetPosition(out var position) || used.Exists(p => (p - position).sqrMagnitude < 0.25f))
+                if (!point.TryGetPosition(out var position))
                 {
-                    Debug.LogWarning($"Skipping {group} spawn '{point.name}'. Check its floor, NavMesh and spacing.", point);
+                    Debug.LogWarning($"Skipping {group} spawn '{point.name}' (room {point.Room}): {DescribeNavMeshMiss(point.transform.position)}", point);
+                    continue;
+                }
+                int clash = used.FindIndex(p => (p - position).sqrMagnitude < 0.25f);
+                if (clash >= 0)
+                {
+                    Debug.LogWarning($"Skipping {group} spawn '{point.name}' (room {point.Room}): " +
+                                     $"{Vector3.Distance(used[clash], position):0.00}m from another spawn point or teammate at {used[clash]} (needs 0.5m).", point);
                     continue;
                 }
                 valid.Add((point, position));
                 used.Add(position);
             }
-            if (valid.Count <= required)
-                Debug.LogError($"Mission preparation needs at least {required + 1} distinct {group} spawn points on the correct NavMesh floor. Found {valid.Count}.", this);
-            for (int i = valid.Count - 1; i > 0; i--)
-            {
-                int j = UnityEngine.Random.Range(0, i + 1);
-                (valid[i], valid[j]) = (valid[j], valid[i]);
-            }
+
+            var perRoom = valid.GroupBy(v => v.Item1.Room).OrderBy(g => g.Key)
+                .Select(g => $"R{g.Key}: {g.Count()} ({string.Join(", ", g.Select(v => v.Item1.name))})");
+            int total = points.Count(p => p.enabled && p.Group == group);
+            Debug.Log($"[Mission] {group} spawn points usable: {valid.Count}/{total}. {string.Join(" | ", perRoom)}", this);
+            Shuffle(valid);
             return valid;
         }
 
-        /// <summary>
-        /// Lấy <paramref name="count"/> điểm từ danh sách đã xáo, sao cho quanh mỗi điểm (cùng tầng, trong
-        /// <see cref="clusterRadius"/>) có tối đa <see cref="MaxPerCluster"/> điểm được chọn, tính cả nó.
-        /// Hết điểm thoả thì lấy tiếp điểm ít vi phạm nhất và ghi cảnh báo, để nhiệm vụ vẫn khởi động được.
-        /// </summary>
-        List<(MissionSpawnPoint point, Vector3 position)> PickSpread(
-            List<(MissionSpawnPoint point, Vector3 position)> candidates, int count, List<Vector3> picked, string group)
+        // Giải thích vì sao MissionSpawnPoint.TryGetPosition thất bại (bán kính 0.6m, lệch cao tối đa 0.35m).
+        static string DescribeNavMeshMiss(Vector3 origin)
         {
-            var result = new List<(MissionSpawnPoint point, Vector3 position)>();
-            var rest = new List<(MissionSpawnPoint point, Vector3 position)>(candidates);
-            bool relaxed = false;
-
-            while (result.Count < count && rest.Count > 0)
-            {
-                int index = rest.FindIndex(c => FitsCluster(c.position, picked));
-
-                if (index < 0)
-                {
-                    // Không còn điểm nào thoả: lấy điểm có ít điểm đã chọn ở gần nhất.
-                    relaxed = true;
-                    int best = int.MaxValue;
-                    for (int i = 0; i < rest.Count; i++)
-                    {
-                        int near = CountNear(rest[i].position, picked, -1);
-                        if (near < best) { best = near; index = i; }
-                    }
-                }
-
-                result.Add(rest[index]);
-                picked.Add(rest[index].position);
-                rest.RemoveAt(index);
-            }
-
-            if (relaxed)
-                Debug.LogWarning($"Not enough {group} spawn points spread out to keep at most {MaxPerCluster} per cluster " +
-                                 $"(radius {clusterRadius} m). Add spawn points on other rooms or floors.", this);
-            return result;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(origin, out var hit, 5f, UnityEngine.AI.NavMesh.AllAreas))
+                return $"no NavMesh within 5m of {origin}. Bake the NavMesh for this area.";
+            float distance = Vector3.Distance(origin, hit.position);
+            float height = hit.position.y - origin.y;
+            if (distance > 0.6f)
+                return $"nearest NavMesh is {distance:0.00}m away at {hit.position} (max 0.6m). Move the point onto the NavMesh or re-bake.";
+            return $"nearest NavMesh is {Mathf.Abs(height):0.00}m {(height > 0 ? "above" : "below")} the point (max 0.35m). " +
+                   "Place the point at floor height.";
         }
 
-        /// <summary>Thêm điểm này có làm cụm nào vượt quá <see cref="MaxPerCluster"/> không?</summary>
-        bool FitsCluster(Vector3 candidate, List<Vector3> picked)
+        static void Shuffle<T>(IList<T> list)
         {
-            if (CountNear(candidate, picked, -1) + 1 > MaxPerCluster) return false;
-
-            for (int i = 0; i < picked.Count; i++)
+            for (int i = list.Count - 1; i > 0; i--)
             {
-                if (IsNear(candidate, picked[i]) && CountNear(picked[i], picked, i) + 2 > MaxPerCluster)
-                    return false; // điểm đã chọn này sẽ có thêm một người hàng xóm nữa
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
             }
+        }
+
+        /// <summary>
+        /// Chọn điểm spawn theo phòng: mỗi phòng tối đa <see cref="MaxEnemiesPerRoom"/> enemy và
+        /// <see cref="MaxHostagesPerRoom"/> con tin, và phòng nào có con tin thì phải có ít nhất một enemy.
+        /// Chỉ dùng các phòng có con tin: mỗi phòng được chọn có đúng một con tin và một hoặc hai enemy,
+        /// không phòng nào chỉ có enemy hoặc chỉ có con tin.
+        /// </summary>
+        bool PickByRoom(List<(MissionSpawnPoint point, Vector3 position)> enemyCandidates,
+            List<(MissionSpawnPoint point, Vector3 position)> hostageCandidates,
+            out List<(MissionSpawnPoint point, Vector3 position)> enemyPicks,
+            out List<(MissionSpawnPoint point, Vector3 position)> hostagePicks)
+        {
+            enemyPicks = new List<(MissionSpawnPoint point, Vector3 position)>();
+            hostagePicks = new List<(MissionSpawnPoint point, Vector3 position)>();
+
+            // Danh sách ứng viên đã được xáo trong Collect, nên thứ tự trong từng phòng cũng ngẫu nhiên.
+            var enemiesByRoom = enemyCandidates.GroupBy(c => c.point.Room).ToDictionary(g => g.Key, g => g.ToList());
+            var hostagesByRoom = hostageCandidates.GroupBy(c => c.point.Room).ToDictionary(g => g.Key, g => g.ToList());
+
+            // Phòng có thể dùng: có điểm con tin và có điểm enemy. Chỉ spawn vào các phòng này,
+            // nên không phòng nào chỉ có enemy hoặc chỉ có con tin.
+            var candidateRooms = hostagesByRoom.Keys.Where(enemiesByRoom.ContainsKey).ToList();
+            Debug.Log("[Mission] Rooms with both a usable hostage and enemy spawn: " +
+                      (candidateRooms.Count == 0 ? "none" : string.Join(", ", candidateRooms.OrderBy(r => r)
+                          .Select(r => $"R{r} (enemy capacity {Mathf.Min(MaxEnemiesPerRoom, enemiesByRoom[r].Count)})"))), this);
+            Shuffle(candidateRooms);
+            int Capacity(int room) => Mathf.Min(MaxEnemiesPerRoom, enemiesByRoom[room].Count);
+
+            // Mỗi phòng tối đa MaxHostagesPerRoom (= 1) con tin, nên cần đúng HostageCount phòng,
+            // và tổng chỗ enemy của các phòng đó phải đủ EnemyCount.
+            var rooms = FindRooms(candidateRooms, HostageCount, EnemyCount, Capacity);
+            if (rooms == null)
+            {
+                Debug.LogError($"Mission preparation needs {HostageCount} rooms that each have a hostage and an enemy spawn point, " +
+                               $"with room for {EnemyCount} enemies in total at {MaxEnemiesPerRoom} per room " +
+                               $"(found {candidateRooms.Count} rooms with both). Check each MissionSpawnPoint's room number.", this);
+                return false;
+            }
+
+            var enemiesInRoom = new Dictionary<int, int>();
+            foreach (int room in rooms)
+            {
+                hostagePicks.Add(hostagesByRoom[room][0]);
+                var roomEnemies = enemiesByRoom[room];
+                enemyPicks.Add(roomEnemies[0]);
+                roomEnemies.RemoveAt(0);
+                enemiesInRoom[room] = 1;
+            }
+
+            // Enemy còn lại: xáo các điểm chưa dùng trong các phòng đã chọn, lấy điểm nào phòng còn chỗ.
+            var rest = rooms.SelectMany(room => enemiesByRoom[room]).ToList();
+            Shuffle(rest);
+            foreach (var candidate in rest)
+            {
+                if (enemyPicks.Count == EnemyCount) break;
+                int room = candidate.point.Room;
+                if (enemiesInRoom.GetValueOrDefault(room) >= MaxEnemiesPerRoom) continue;
+                enemyPicks.Add(candidate);
+                enemiesInRoom[room] = enemiesInRoom.GetValueOrDefault(room) + 1;
+            }
+
+            // Con tin và enemy đi cùng được đặt vào đầu danh sách; xáo để không phải enemy đầu luôn đứng cạnh con tin.
+            Shuffle(enemyPicks);
             return true;
         }
 
-        int CountNear(Vector3 position, List<Vector3> others, int skipIndex)
+        /// <summary>
+        /// Tìm <paramref name="count"/> phòng (theo thứ tự đã xáo) có tổng sức chứa enemy ít nhất <paramref name="needed"/>.
+        /// Trả về null nếu không có tổ hợp nào thoả.
+        /// </summary>
+        static List<int> FindRooms(List<int> rooms, int count, int needed, Func<int, int> capacity)
         {
-            int n = 0;
-            for (int i = 0; i < others.Count; i++)
-                if (i != skipIndex && IsNear(position, others[i])) n++;
-            return n;
-        }
-
-        bool IsNear(Vector3 a, Vector3 b)
-        {
-            if (Mathf.Abs(a.y - b.y) > SameFloorHeight) return false;
-            float dx = a.x - b.x, dz = a.z - b.z;
-            return dx * dx + dz * dz < clusterRadius * clusterRadius;
+            var picked = new List<int>();
+            bool Search(int start, int remaining)
+            {
+                if (picked.Count == count) return remaining <= 0;
+                for (int i = start; i <= rooms.Count - (count - picked.Count); i++)
+                {
+                    picked.Add(rooms[i]);
+                    if (Search(i + 1, remaining - capacity(rooms[i]))) return true;
+                    picked.RemoveAt(picked.Count - 1);
+                }
+                return false;
+            }
+            return Search(0, needed) ? picked : null;
         }
 
         // Accept all events in the terminal frame, even from LateUpdate or the physics loop.
