@@ -19,6 +19,15 @@ namespace VRSwat.Mission
 
         [SerializeField] GameObject npcRoot;
         [SerializeField] GameOverMenu menu;
+
+        [Header("Kết thúc nhiệm vụ")]
+        [Tooltip("Nhạc nền của scene; để trống sẽ tự tìm SceneMusic trong scene.")]
+        [SerializeField] VRSwat.Audio.SceneMusic music;
+        [SerializeField] AudioClip winSound;
+        [SerializeField] AudioClip loseSound;
+        [Range(0f, 1f)]
+        [SerializeField] float endSoundVolume = 1f;
+
         SwatPlayerHealth player;
         NPC[] enemies;
         Hostage[] hostages;
@@ -38,6 +47,7 @@ namespace VRSwat.Mission
             var roots = gameObject.scene.GetRootGameObjects();
             if (!npcRoot) npcRoot = Array.Find(roots, root => root.name == "NPCs");
             if (!menu) menu = roots.Select(root => root.GetComponentInChildren<GameOverMenu>(true)).FirstOrDefault(m => m);
+            if (!music) music = roots.Select(root => root.GetComponentInChildren<VRSwat.Audio.SceneMusic>(true)).FirstOrDefault(m => m);
             if (npcRoot) npcRoot.SetActive(false);
         }
 
@@ -301,7 +311,15 @@ namespace VRSwat.Mission
                 score += Mathf.RoundToInt((float)(30000d / (300d + seconds)));
                 rank = board.RecordWin(score, seconds);
             }
+            PlayEndSound();
             menu.ShowResult(outcome, score, seconds, board, rank);
+        }
+
+        // Tắt nhạc nền, phát nhạc thắng/thua 1 lần.
+        void PlayEndSound()
+        {
+            if (!music) music = gameObject.AddComponent<VRSwat.Audio.SceneMusic>();
+            music.PlayOnce(outcome == MissionOutcome.Won ? winSound : loseSound, endSoundVolume);
         }
 
         void OnDestroy()

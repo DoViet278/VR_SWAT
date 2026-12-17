@@ -5,14 +5,14 @@ using UnityEngine;
 /// Còng tay nghi phạm (NPC) đã đầu hàng: phần chung (đưa tay ra, giữ nút / phím R, HandcuffTool, đồng đội AI còng,
 /// gắn model còng) ở <see cref="CuffableBase"/>. Riêng nghi phạm:
 /// - Nút còng: PlayerCuffInput > Enemy Cuff Button.
-/// - Còng xong thì hô một câu (NPCVoiceLine.Cuffed) và giật mình một nhịp (state CuffedFlinch) sau CuffFlinchDelay giây.
+/// - Còng xong thì hô một câu (VoiceLine.Cuffed) và giật mình một nhịp (state CuffedFlinch) sau CuffFlinchDelay giây.
 /// - Khớp cặp còng vào hai cổ tay theo pose thật của rig (Fit Cuffs To Wrists), vì rig Enemy khác rig con tin.
 /// </summary>
 [RequireComponent(typeof(NPC))]
 public class NPCCuffable : CuffableBase
 {
     [Header("Còng (nghi phạm)")]
-    [Tooltip("Còng xong thì NPC hô một câu (NPCVoiceLine.Cuffed), giống con tin.")]
+    [Tooltip("Còng xong thì NPC hô một câu (VoiceLine.Cuffed), giống con tin.")]
     [SerializeField] private bool _sayWhenCuffed = true;
     [Tooltip("Còng xong bao lâu thì giật mình một nhịp (state CuffedFlinch, qua trigger Flinch). " +
              "0 = giật ngay trong frame còng; số âm = không giật, chỉ giữ tư thế Cuffed.")]
@@ -52,7 +52,7 @@ public class NPCCuffable : CuffableBase
 
     protected override void OnCuffed()
     {
-        if (_sayWhenCuffed) _agent.Say(NPCVoiceLine.Cuffed);
+        if (_sayWhenCuffed) _agent.Say(VoiceLine.Cuffed);
 
         // Nhịp giật mình sau khi còng: hẹn giờ thay vì set cả 2 trigger trong cùng frame, vì
         // trigger Flinch đặt cùng lúc với Restrain sẽ bị tiêu ngay khi vừa vào Cuffed và cắt mất

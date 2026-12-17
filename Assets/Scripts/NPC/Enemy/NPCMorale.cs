@@ -269,7 +269,7 @@ public class NPCMorale : MonoBehaviour
             return true;
         }
 
-        _npc.Say(NPCVoiceLine.Taunt); // "Get out of here!"
+        _npc.Say(VoiceLine.Taunt); // "Get out of here!"
         _npc.NotifyThreat(issuer);
         if (_logChanges) Debug.Log($"[Morale] {name}: phớt lờ lệnh hô ({_morale:0.00}).", this);
         return false;

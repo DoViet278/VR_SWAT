@@ -17,100 +17,320 @@ MonoBehaviour:
   - key: mh1_AnnouncedCompliant
     category: Announce/Shout
     text: "My hands're up! Don't shoot!"
-    clips: []
-  - key: mh1_AnnouncedCompliant_m01
-    category: Announce/Shout
-    text: "You're busting the Foodwall? What the hell?"
-    clips: []
+    voices:
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 202822ee027350c195dd3015d141daa5, type: 3}
+      - {fileID: 8300000, guid: a24a6d9a3ab11984386a24483c4211ac, type: 3}
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 14458db109bb5d009026d20ca95a1251, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 3d27682acc9151f69c0bacaaa70c8a2b, type: 3}
   - key: mh1_AnnouncedCompliant_m04
     category: Announce/Shout
     text: "Don't shoot! Oh, I think I'm gonna puke..."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: d688a0772c61542da35fec7a9e2bbe60, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 16b8d6726de050b6b05c7078b53825c4, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 6ebb9bb725535417bda8090bedeaeb73, type: 3}
   - key: mh1_AnnouncedCompliant_m06
     category: Announce/Shout
     text: "Feels like I'm in a cop show."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 66127d5c1a1a5fa0807ca8aa5f5ec6d5, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 358e898572f450698b9ef320e2a5d789, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: d65d98dbecdb553e92478f6c8973bc33, type: 3}
   - key: mh1_AnnouncedCompliant_m07
     category: Announce/Shout
     text: "Oh my god... you can't tell my wife..."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 91c124626f34516e8d19b24ef4709fed, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 72b5d44ac6fc52c6890970d7288e19a9, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 810cc4c59e8d54c886c348087dd39768, type: 3}
   - key: mh1_AnnouncedCompliant_m09
     category: Announce/Shout
     text: "The answer won't be found with violence."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: ca7ed9a59c385b55968d329bcd5f6086, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 7cedd09886da517a9e0da82fff197bee, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: f12a7ac027045a509d35f07db00718b1, type: 3}
   - key: mh1_AnnouncedCompliant_m10
     category: Announce/Shout
     text: "Ok, Ok, I'm down...quit shoving guns in my face!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 0ab681b3baeb5611977f624a2a75e68e, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: cb6375f29371561c82ffa98978d1256e, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: c2b4211e0011527bb85c0c81a3ecae3c, type: 3}
   - key: mh1_AnnouncedCompliant_m11
     category: Announce/Shout
     text: "Don't shoot! You're freakin' me out!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 0dff8eae2c6557d3a59b993f131911cb, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: b8f34a55958e597a830e371a16f79411, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: e89a28f7b660517c8b992712efe0ef04, type: 3}
   - key: mh1_AnnouncedCompliant_m12
     category: Announce/Shout
     text: "Course, ain't nobody gonna try an' take me hostage..."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: dbbe38097e66535c9bc8a3a2bce17691, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: d034be1bf5175286aaf657fcc8010e3f, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 8fcc78cdb12b594f9c20304527721978, type: 3}
   - key: mh1_AnnouncedCompliant_m13
     category: Announce/Shout
     text: "Don't shoot! You might break something!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: e84c17e4384c5d23b7edb33ae71c5073, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 3d1e103e4eb35127bd1580652693f023, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: fb4c418f41245043b33f368654b11342, type: 3}
   - key: mh1_AnnouncedEnemy
     category: Announce/Shout
     text: "Hey, I'm not lookin' for trouble.."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 0c967f2d1b675e149d8add76cc3f2ccc, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 574a60ff192e58eb824ae1337ecf7310, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: abc9cd7b46955934bf11dca9e84bc810, type: 3}
   - key: mh1_AnnouncedEnemy_m04
     category: Announce/Shout
     text: "Over there!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 61df8a99fb3750499787c950dd352f36, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 89ff71ce10d55a2fae0288ec280e9ba6, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 716ad816452753239d315bacb166e768, type: 3}
   - key: mh1_AnnouncedEnemy_m07
     category: Announce/Shout
     text: "Get back!"
-    clips: []
-  - key: mh1_AnnouncedEnemy_m09
-    category: Announce/Shout
-    text: "You carry a terrible burden..."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 8b6b2c7138f8532ea86ff6141b8656e8, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 17b9233b33c25944be83d562bc42319a, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: fae5464ea310509b8e012eb3d5faab5d, type: 3}
   - key: mh1_AnnouncedEnemy_m11
     category: Announce/Shout
     text: "I'll just stay outta yer way, OK?"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: ec56805be34a53f1a8666df16a0344f9, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: eee3067ed9fc5da28e6f009b2ed388f1, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 0b4606c315a054ada2c705ea7ea0ec8b, type: 3}
   - key: mh1_AnnouncedFlee
     category: Announce/Shout
     text: "Run!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 87261c278b415af4aa7ffd56476dc9cc, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: dc14757521e65388b6cebc2e7aff7fd8, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 3d483a2a9d265561872eac6611cfe99d, type: 3}
   - key: mh1_AnnouncedFlee_m07
     category: Announce/Shout
     text: "Lemme out!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: a559357d453f5fda91ff15ec116e3f50, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: cd760847f7985f50a762ffa15265357b, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 86531c3629745e1f9b17a8f9825d3f62, type: 3}
   - key: mh1_AnnouncedFlee_m09
     category: Announce/Shout
     text: "Run!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 38314b6aa44052519e9ee8b8d8fd346c, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 03889553ec945a059487426abee9492d, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: f000c34ba11e5ad09c0a76447309e0cf, type: 3}
   - key: mh1_AnnouncedFlee_m11
     category: Announce/Shout
     text: "Oh man, I'm outta here!"
-    clips: []
-  - key: mh1_AnnouncedFlee_m13
-    category: Announce/Shout
-    text: "You can have the damn samples!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 0a1d5af86bb65b7e8f46135802b843b5, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: d4fec8d5ccec544eaa737a7f65b7ccf8, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 8cd8dbdfc17f5434ae3dcce2c021ba4b, type: 3}
   - key: mh1_AnnouncedRestrained_m04
     category: Announce/Shout
     text: "Uhh... I think I'm gonna be sick..."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 80d288f7babc52018c4162b160542b19, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: a80eb7bea5f055cb8be6c0b06c10a38f, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: bceb8bcd95c45eaebbe48a4432180807, type: 3}
   - key: mh1_AnnouncedRestrained_m08
     category: Announce/Shout
     text: "Do you have to do this? I don't have any weapons."
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: e6e82bae5dea5ac6ba96b5bc95d98cfb, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 5eb97cc6be5b59faababa5f4dfb6567d, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 03e40faec0c1530db741d5dd0dfa5417, type: 3}
   - key: mh1_CalledForHelp
     category: Conversation
     text: "Over here! Help!"
-    clips: []
-  - key: mh1_CalledForHelp_m09
-    category: Conversation
-    text: "Help me! Brothers!"
-    clips: []
+    voices:
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 400f23f42c825b00aa3411192cb32498, type: 3}
+      - {fileID: 8300000, guid: ad18b97357befd44e80fcd6e5354f7ee, type: 3}
+      - {fileID: 8300000, guid: 6d039397c5c6ec3409c4d8fafd305884, type: 3}
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: 1b39c16de46059ae921eaab7904b0c04, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: c320d54d17575aada958cb2886db86b0, type: 3}
   - key: mh1_CalledForHelp_m11
     category: Conversation
     text: "Help!"
-    clips: []
+    voices:
+    - voice: HostageC
+      clips:
+      - {fileID: 8300000, guid: b014483c9a685011b2d64d40dc7deda8, type: 3}
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: d265b7d3429b53609c1a0fc8f5bbecf8, type: 3}
+    - voice: HostageB
+      clips:
+      - {fileID: 8300000, guid: 84ef0e192b67587f95e6588a13edda7e, type: 3}
+  - key: mh1_ReactedInjuryNormal
+    category: Reaction
+    text: "(hurt)"
+    voices:
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 0ed9816e0bfa18244b740864d7edb975, type: 3}
+      - {fileID: 8300000, guid: 2c49d57598c98b642a49ca46c577fb80, type: 3}
+      - {fileID: 8300000, guid: 84cea10b2b906c8459442bb02ed6dddd, type: 3}
+      - {fileID: 8300000, guid: a8513a17b6adbfd49acead122e5d1344, type: 3}
+      - {fileID: 8300000, guid: e813e0f9c2667be4b84955b15f36a56a, type: 3}
+      - {fileID: 8300000, guid: d2e1c538c3638c441a554ac012c145cb, type: 3}
+      - {fileID: 8300000, guid: 68cd5b59a91105d408d5a91957e4f707, type: 3}
+      - {fileID: 8300000, guid: b967dbee47c1d0b47b826456ad1e198f, type: 3}
+      - {fileID: 8300000, guid: f547459f7b217c34ebb72ee6701dcf54, type: 3}
+  - key: mh1_ReactedDeath
+    category: Reaction
+    text: "(death)"
+    voices:
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: 2f1d82a6d5b0ea840ab3b30cc27fb2e4, type: 3}
+      - {fileID: 8300000, guid: fadc36f10f22855429f6d4049fb13534, type: 3}
+      - {fileID: 8300000, guid: ead29f7a6b18ab84b87ff973577df293, type: 3}
+      - {fileID: 8300000, guid: 0cfa44656a611ce4180ec5db2aeb7692, type: 3}
+      - {fileID: 8300000, guid: cbcc91bc2be2f394b8b1d659eb32d3f4, type: 3}
+      - {fileID: 8300000, guid: 52d22e155ee5aec4d9d4157acaa47d70, type: 3}
+      - {fileID: 8300000, guid: 1386daac32a7a0c4abdb705e164a76b0, type: 3}
+      - {fileID: 8300000, guid: a18acdb691f13094d83c6cd68d590f78, type: 3}
+      - {fileID: 8300000, guid: f4b6053f83c3b804884d1f0742b09e79, type: 3}
+      - {fileID: 8300000, guid: 6c0a0a4072d3e5e4180b3e547dd6c22f, type: 3}
+      - {fileID: 8300000, guid: 020664516df3f3a4c9559eab5bc9b78f, type: 3}
+  - key: mh1_ReactedScared
+    category: Reaction
+    text: "(scream)"
+    voices:
+    - voice: HostageA
+      clips:
+      - {fileID: 8300000, guid: d457257217555504ca1f07fa83ef8fa4, type: 3}
+      - {fileID: 8300000, guid: 09577f83240f25044a6198edaee751b9, type: 3}
+      - {fileID: 8300000, guid: abb726153cc56d14c817c4c196ec90b9, type: 3}
+      - {fileID: 8300000, guid: 3b581dd2beae718479fd74af0dddadce, type: 3}
+      - {fileID: 8300000, guid: 33912fafe46ed764e886ecb84c8d3c59, type: 3}
+      - {fileID: 8300000, guid: 5ca79ca26c22bf341a918fbfde005e91, type: 3}

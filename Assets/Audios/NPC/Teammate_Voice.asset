@@ -13,12 +13,17 @@ MonoBehaviour:
   m_Name: Teammate_Voice
   m_EditorClassIdentifier: Assembly-CSharp::NPCVoiceSet
   _role: 2
-  _gender: 0
-  _basePitch: 1
+  _lines: {fileID: 11400000, guid: 3b3844b829554a0e9799a83508698a16, type: 2}
+  _voices:
+  - Name: Alpha
+    BasePitch: 1
+  - Name: Bravo
+    BasePitch: 1
   _entries:
   - Name: Death
     Line: 5
-    Clips: []
+    Events:
+    - ReactedDeath
     Volume: 1
     Pitch: {x: 0.97, y: 1.03}
     Priority: 4
@@ -26,7 +31,8 @@ MonoBehaviour:
     Cooldown: 0
   - Name: Reloading
     Line: 10
-    Clips: []
+    Events:
+    - ReportedReloading
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -34,7 +40,9 @@ MonoBehaviour:
     Cooldown: 3
   - Name: Stunned
     Line: 12
-    Clips: []
+    Events:
+    - ReactedBang
+    - ReactedPepper
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 3
@@ -42,7 +50,9 @@ MonoBehaviour:
     Cooldown: 3
   - Name: Ack
     Line: 14
-    Clips: []
+    Events:
+    - ReportedGenericOrderReply
+    - RepliedTOC
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -50,7 +60,8 @@ MonoBehaviour:
     Cooldown: 0.8
   - Name: Moving
     Line: 15
-    Clips: []
+    Events:
+    - RepliedMoveTo
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 0
@@ -58,7 +69,8 @@ MonoBehaviour:
     Cooldown: 4
   - Name: Stacked
     Line: 16
-    Clips: []
+    Events:
+    - CompletedFallIn
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -66,7 +78,8 @@ MonoBehaviour:
     Cooldown: 2
   - Name: DoorLocked
     Line: 17
-    Clips: []
+    Events:
+    - ReportedDoorLocked
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -74,7 +87,9 @@ MonoBehaviour:
     Cooldown: 2
   - Name: DoorOpened
     Line: 18
-    Clips: []
+    Events:
+    - ReportedDoorUnlocked
+    - ReportedDoorOpen
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -82,7 +97,8 @@ MonoBehaviour:
     Cooldown: 2
   - Name: FlashOut
     Line: 19
-    Clips: []
+    Events:
+    - ReportedDeployingFlashbang
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -90,7 +106,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: RoomClear
     Line: 20
-    Clips: []
+    Events:
+    - AnnouncedClear
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -98,7 +115,8 @@ MonoBehaviour:
     Cooldown: 2
   - Name: Contact
     Line: 21
-    Clips: []
+    Events:
+    - ReportedSuspectSpotted
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -106,7 +124,8 @@ MonoBehaviour:
     Cooldown: 4
   - Name: ShoutCompliance
     Line: 22
-    Clips: []
+    Events:
+    - AnnouncedComply
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -114,7 +133,8 @@ MonoBehaviour:
     Cooldown: 1.5
   - Name: Restraining
     Line: 23
-    Clips: []
+    Events:
+    - ReportedRestraining
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -122,7 +142,8 @@ MonoBehaviour:
     Cooldown: 2
   - Name: SuspectSecured
     Line: 24
-    Clips: []
+    Events:
+    - ReportedSuspectRestrained
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -130,7 +151,9 @@ MonoBehaviour:
     Cooldown: 1
   - Name: CivilianSecured
     Line: 25
-    Clips: []
+    Events:
+    - ReportedCivilianRestrained
+    - ReportedCivilianSecured
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -138,7 +161,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: MirrorSuspects
     Line: 26
-    Clips: []
+    Events:
+    - ReportedMirrorSuspects
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -146,7 +170,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: MirrorCivilians
     Line: 27
-    Clips: []
+    Events:
+    - ReportedMirrorCivilians
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -154,7 +179,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: MirrorClear
     Line: 28
-    Clips: []
+    Events:
+    - ReportedThresholdClear
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -162,7 +188,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: ReportStatus
     Line: 29
-    Clips: []
+    Events:
+    - ReportedStatus
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -170,7 +197,8 @@ MonoBehaviour:
     Cooldown: 1
   - Name: Hit
     Line: 30
-    Clips: []
+    Events:
+    - ReportedHit
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 3
@@ -178,7 +206,8 @@ MonoBehaviour:
     Cooldown: 2
   - Name: ManDown
     Line: 31
-    Clips: []
+    Events:
+    - ReportedOfficerDown
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 3
@@ -186,7 +215,8 @@ MonoBehaviour:
     Cooldown: 3
   - Name: PersonDetected
     Line: 34
-    Clips: []
+    Events:
+    - ReportedPersonDetected
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -194,9 +224,74 @@ MonoBehaviour:
     Cooldown: 2
   - Name: CuffsOn
     Line: 35
-    Clips: []
+    Events:
+    - ReportedCuffsOn
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: SuspectComplied
+    Line: 50
+    Events:
+    - AnnouncedSuspectComplied
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: SuspectDown
+    Line: 51
+    Events:
+    - ReportedSuspectDown
+    - ReportedSuspectNeutralized
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 4
+  - Name: WontComply
+    Line: 55
+    Events:
+    - ReportedSuspectWillNotComply
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: DoorBlocked
+    Line: 56
+    Events:
+    - ReportedDoorBlocked
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: MirrorTwoSuspects
+    Line: 57
+    Events:
+    - ReportedTwoSuspectsSeen
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: MirrorTwoCivilians
+    Line: 58
+    Events:
+    - ReportedTwoCiviliansSeen
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: MirrorMixed
+    Line: 59
+    Events:
+    - ReportedSuspectsAndCivsSeen
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
     InterruptSamePriority: 0
     Cooldown: 1

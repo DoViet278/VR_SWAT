@@ -179,6 +179,7 @@ namespace VRSwat.Doors
             mount = entered;
             MountedDoor = entered.Door;
             SetArmedIndicator(true);
+            PlayerVoice.Say(VoiceLine.DeployingCharge);
             Placed?.Invoke(this);
         }
 

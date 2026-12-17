@@ -1,0 +1,194 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e83b3971ba740478567950d1d7eeb8, type: 3}
+  m_Name: Player_Voice
+  m_EditorClassIdentifier: Assembly-CSharp::NPCVoiceSet
+  _role: 3
+  _lines: {fileID: 11400000, guid: 5d17a9abb6f5485aa5a0d87ba2967087, type: 2}
+  _voices:
+  - Name: Lead
+    BasePitch: 1
+  _entries:
+  - Name: OrderFallIn
+    Line: 36
+    Events:
+    - OrderedFallIn
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderStackUp
+    Line: 37
+    Events:
+    - OrderedStackUp
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderMoveTo
+    Line: 38
+    Events:
+    - OrderedMoveNClear
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderOpenDoor
+    Line: 39
+    Events:
+    - OrderedOpenDoor
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderOpenAndClear
+    Line: 40
+    Events:
+    - OrderedBreachNClear
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderOpenFlashAndClear
+    Line: 41
+    Events:
+    - OrderedBangNClear
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderBreachAndClear
+    Line: 42
+    Events:
+    - OrderedBreachNMakeEntry
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderThrowFlash
+    Line: 43
+    Events:
+    - OrderedDeployBang
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderPickLock
+    Line: 44
+    Events:
+    - OrderedPickLock
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: OrderRestrain
+    Line: 45
+    Events:
+    - OrderedRestrain
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: ShoutCompliance
+    Line: 22
+    Events:
+    - AnnouncedComply
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: ShoutArmed
+    Line: 46
+    Events:
+    - AnnouncedComplyWithGun
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: PickingLock
+    Line: 47
+    Events:
+    - ReportedPickingLock
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 4
+  - Name: DeployingCharge
+    Line: 48
+    Events:
+    - ReportedDeployingC2
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: Arrest
+    Line: 49
+    Events:
+    - ArrestedSuspect
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
+  - Name: Stunned
+    Line: 12
+    Events:
+    - ReactedBang
+    - ReactedPepper
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 3
+    InterruptSamePriority: 0
+    Cooldown: 3
+  - Name: Hurt
+    Line: 4
+    Events:
+    - ReactedInjuryNormal
+    - ReactedInjuryIntense
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 3
+    InterruptSamePriority: 0
+    Cooldown: 1
+  - Name: Death
+    Line: 5
+    Events:
+    - ReactedDeath
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 4
+    InterruptSamePriority: 0
+    Cooldown: 0
+  - Name: CivilianSecured
+    Line: 25
+    Events:
+    - ReportedCivilianRestrained
+    - ReportedCivilianSecured
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 2
