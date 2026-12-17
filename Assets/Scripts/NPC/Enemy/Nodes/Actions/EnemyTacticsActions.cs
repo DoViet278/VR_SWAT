@@ -42,7 +42,7 @@ public partial class InvestigateAction : Action
         _holder = _npc.GetComponentInChildren<NPCWeaponHolder>();
         if (_look == null) _look = new GameObject($"{_npc.name}_InvestigateLook").transform;
         _npc.LeaveCover();
-        _npc.Say(NPCVoiceLine.Investigate); // "What was that?"
+        _npc.Say(VoiceLine.Investigate); // "What was that?"
         BeginGoTo(noise);
         return Status.Running;
     }
@@ -197,7 +197,7 @@ public partial class FleeAction : Action
         _holder = _npc.GetComponentInChildren<NPCWeaponHolder>();
         if (_holder != null) _holder.StopAiming();
         _npc.LeaveCover();
-        _npc.Say(NPCVoiceLine.Flee); // "Run!"
+        _npc.Say(VoiceLine.Flee); // "Run!"
         NPCActionUtils.SetupLocomotion(_npc.gameObject, null);
         NPCActionUtils.MoveTo(_agent, point, NPCActionUtils.SpeedFor(_npc.gameObject, 2f), 0.3f);
         // Đích xa thì chờ lâu hơn: hết giờ giữa đường là bỏ cuộc rồi đi ngược về chỗ cảnh sát.
@@ -337,7 +337,7 @@ public partial class ThreatenHostageAction : Action
         if (Time.time >= _nextThreat)
         {
             _nextThreat = Time.time + _t.ThreatenInterval;
-            _npc.Say(NPCVoiceLine.Threaten); // "Back off or he dies!"
+            _npc.Say(VoiceLine.Threaten); // "Back off or he dies!"
         }
         return Status.Running;
     }

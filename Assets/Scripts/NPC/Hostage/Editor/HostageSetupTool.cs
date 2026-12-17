@@ -29,7 +29,7 @@ public static class HostageSetupTool
     private const string ControllerPath = "Assets/Animators/NPC/Hostage.controller";
     private const string GraphPath = "Assets/Behaviour Graphs/NPC/Hostage.asset";
     private const string PrefabPath = "Assets/Prefabs/NPC/Hostage.prefab";
-    private const string VoiceSetPath = "Assets/Audios/NPC/Hostage/Hostage_Male_Voice.asset";
+    private const string VoiceSetPath = "Assets/Audios/NPC/Hostage_Voice.asset";
 
     // (thư mục con, FBX nguồn, tên clip, loop)
     private static readonly (string folder, string fbx, string clip, bool loop)[] Clips =
@@ -414,8 +414,8 @@ public static class HostageSetupTool
             body.height = 1.8f;
             body.center = new Vector3(0f, 0.9f, 0f);
 
-            // Giọng nói: NPCVoice + AudioSource "Voice" ở xương đầu (âm 3D phát ra từ miệng), bộ giọng nam mặc định.
-            var voice = new SerializedObject(GetOrAdd<NPCVoice>(root));
+            // Giọng nói: CharacterVoice + AudioSource "Voice" ở xương đầu (âm 3D phát ra từ miệng), bộ giọng con tin.
+            var voice = new SerializedObject(GetOrAdd<CharacterVoice>(root));
             if (voice.FindProperty("_source").objectReferenceValue == null)
             {
                 Transform head = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;

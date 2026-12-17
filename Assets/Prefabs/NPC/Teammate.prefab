@@ -1444,12 +1444,6 @@ MonoBehaviour:
   _mirrorTime: 2
   _flashResistance: 0.6
   _npcVoice: {fileID: 4582867825659714436}
-  _voice: {fileID: 0}
-  _shoutClips: []
-  _doorLockedClips: []
-  _roomClearClips: []
-  _hitClips: []
-  _ackClips: []
   _hitVoiceCooldown: 3
   _testDoor: {fileID: 0}
   _testFollow: 0
@@ -1485,10 +1479,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCVoice
   _voiceSet: {fileID: 11400000, guid: 67b298cb98762454fa72f2efa84b86fb, type: 2}
+  _lines: {fileID: 0}
+  _voice: 
   _source: {fileID: 5327341928552665076}
   _mixerGroup: {fileID: 0}
+  _spatial: 1
   _configureSource: 1
-  _minDistance: 1.5
+  _minDistance: 3
   _maxDistance: 25
   _spatialize: 1
   OnLine:

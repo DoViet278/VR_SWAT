@@ -89,7 +89,7 @@ public class Hostage : NPCAgentBase
     [Tooltip("Chạy tới chỗ khuất rồi thì nấp (ngồi ôm đầu) ngần này giây, không đi tuần tra quay lại; thấy cảnh sát thì thôi.")]
     [SerializeField] private float _hideAfterFleeTime = 30f;
 
-    [Header("Giọng nói (NPCVoice ở NPCAgentBase, chưa có thì tự thêm; bộ giọng Audios/NPC/Hostage/Hostage_Male_Voice)")]
+    [Header("Giọng nói (CharacterVoice ở NPCAgentBase, chưa có thì tự thêm; bộ giọng Audios/NPC/Hostage_Voice)")]
     [Tooltip("Đang sợ: rên / kêu lại sau mỗi khoảng này (giây, random trong khoảng).")]
     [SerializeField] private Vector2 _scaredVoiceInterval = new(5f, 9f);
 
@@ -126,7 +126,6 @@ public class Hostage : NPCAgentBase
     private float _fledNoiseTime = float.NegativeInfinity;
     private Vector3 _fleeFrom;
     private float _hideUntil = float.NegativeInfinity;
-    private float _rescuedAt = -1f;
     private float _cuffFlinchAt = -1f;
 
     /// <summary>Mọi con tin đang bật trong scene.</summary>
@@ -197,7 +196,7 @@ public class Hostage : NPCAgentBase
             _heldBy = by;
             _lastSeenTime = Time.time;
             if (NPCActionUtils.TryGetAgent(gameObject, out NavMeshAgent agent)) { agent.ResetPath(); agent.isStopped = true; }
-            Say(NPCVoiceLine.Pleading);
+            Say(VoiceLine.Pleading);
             return true;
         }
         if (_heldBy != by && by != null) return false;
@@ -284,7 +283,7 @@ public class Hostage : NPCAgentBase
         if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
         _animator = GetComponentInChildren<Animator>();
         _body = GetComponent<CapsuleCollider>();
-        if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<NPCVoice>();
+        if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<CharacterVoice>();
         _shoutsNeeded = Random.Range(_shoutsToComply, Mathf.Max(_shoutsToComply, _shoutsToComplyMax) + 1);
         ScheduleNextHelp();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
@@ -308,7 +307,7 @@ public class Hostage : NPCAgentBase
             if (Time.time >= _nextHeldVoice)
             {
                 _nextHeldVoice = Time.time + Random.Range(4f, 7f);
-                if (!Say(NPCVoiceLine.Pleading)) Say(NPCVoiceLine.Scared);
+                if (!Say(VoiceLine.Pleading)) Say(VoiceLine.Scared);
             }
         }
 
@@ -328,12 +327,6 @@ public class Hostage : NPCAgentBase
         {
             _cuffFlinchAt = -1f;
             if (_animator != null) _animator.SetTrigger(FlinchHash);
-        }
-
-        // Còng xong một lúc: "Thank god you're here!" (một lần; đang nói câu khác thì thử lại, tối đa 6 s).
-        if (_rescuedAt > 0f && Time.time >= _rescuedAt)
-        {
-            if (Say(NPCVoiceLine.Rescued) || Time.time > _rescuedAt + 6f) _rescuedAt = -1f;
         }
     }
 
@@ -374,14 +367,14 @@ public class Hostage : NPCAgentBase
         bool scared = IsScared;
         if (scared && !_wasScared)
         {
-            Say(NPCVoiceLine.Scared);
+            Say(VoiceLine.Scared);
             ScheduleScaredVoice();
             OnScared?.Invoke();
         }
         else if (scared && !ComplyOrdered && Time.time >= _nextScaredVoice)
         {
             // Sợ lâu: thỉnh thoảng kêu / rên lại (đang nói câu khác thì để lượt sau).
-            if (_voice == null || !_voice.IsSpeaking) Say(NPCVoiceLine.Scared);
+            if (_voice == null || !_voice.IsSpeaking) Say(VoiceLine.Scared);
             ScheduleScaredVoice();
         }
         _wasScared = scared;
@@ -399,7 +392,7 @@ public class Hostage : NPCAgentBase
     {
         if (IsDead || IsSurrendered) return;
         _lastSeenTime = Time.time;
-        Say(NPCVoiceLine.Scared);
+        Say(VoiceLine.Scared);
     }
 
     /// <summary>
@@ -413,7 +406,7 @@ public class Hostage : NPCAgentBase
         NotifyThreat();
         if (IsHeld)
         {
-            Say(NPCVoiceLine.Pleading); // đang bị khống chế: không dám giơ tay
+            Say(VoiceLine.Pleading); // đang bị khống chế: không dám giơ tay
             return false;
         }
         bool stunned = NPCStun.IsStunnedObject(gameObject);
@@ -424,7 +417,7 @@ public class Hostage : NPCAgentBase
             if (stunned) Surrender();
             return true;
         }
-        if (!Say(NPCVoiceLine.Pleading)) Say(NPCVoiceLine.Scared); // chưa chịu giơ tay: van xin / hoảng lên
+        if (!Say(VoiceLine.Pleading)) Say(VoiceLine.Scared); // chưa chịu giơ tay: van xin / hoảng lên
         return false;
     }
 
@@ -454,7 +447,7 @@ public class Hostage : NPCAgentBase
         ScheduleNextHelp();
         if (IsDead || IsSurrendered) return 0f;
         if (_animator != null) _animator.SetTrigger(CallHelpHash);
-        Say(NPCVoiceLine.Help);
+        Say(VoiceLine.Help);
         return _callForHelpDuration;
     }
 
@@ -482,15 +475,14 @@ public class Hostage : NPCAgentBase
     protected override void AfterRestrain()
     {
         _cuffFlinchAt = _cuffFlinchDelay < 0f ? -1f : Time.time + _cuffFlinchDelay;
-        Say(NPCVoiceLine.Cuffed);
-        _rescuedAt = Time.time + 2.5f; // sau câu Cuffed: "Thank god you're here!"
+        Say(VoiceLine.Cuffed);
         OnRestrained?.Invoke();
         AnyRestrained?.Invoke(this);
         ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
     }
 
     /// <summary>Giật mình (nổ gần) khi đang quỳ: kêu lên.</summary>
-    protected override void OnFlinch() => Say(NPCVoiceLine.Scared);
+    protected override void OnFlinch() => Say(VoiceLine.Scared);
 
     // ---------- Sát thương (khuôn chung ở NPCAgentBase.ApplyDamage; con tin không có giáp) ----------
 
@@ -502,7 +494,7 @@ public class Hostage : NPCAgentBase
 
     protected override void OnHurt(DamageInfo info)
     {
-        Say(NPCVoiceLine.Hurt);
+        Say(VoiceLine.Hurt);
         if (info.Type == DamageType.Bullet) PlayHit(LastHitFromBack);
     }
 
@@ -513,7 +505,7 @@ public class Hostage : NPCAgentBase
         StopBehaviorGraph();
         SetScared(false);
         StopMoving();
-        Say(NPCVoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
+        Say(VoiceLine.Death); // ưu tiên cao nhất: cắt mọi câu đang nói, sau đó im hẳn
         OnDied?.Invoke();
         AnyDied?.Invoke(this);
         bool waitHit = LastDamage.Type == DamageType.Bullet && _hitBeforeDeathMax > 0f && PlayHit(LastHitFromBack);

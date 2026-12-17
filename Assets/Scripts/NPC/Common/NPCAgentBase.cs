@@ -54,8 +54,8 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     [SerializeField] protected float _kneelColliderHeight = 1.1f;
 
     [Header("Giọng nói")]
-    [Tooltip("Trống: lấy NPCVoice trên object này.")]
-    [SerializeField] protected NPCVoice _voice;
+    [Tooltip("Trống: lấy CharacterVoice trên object này.")]
+    [SerializeField] protected CharacterVoice _voice;
 
     [Header("Events")]
     public UnityEvent OnSurrendered;
@@ -379,7 +379,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         AfterSurrenderAnim();
         ShrinkBody(_kneelColliderHeight);
 
-        Say(NPCVoiceLine.Comply);
+        Say(VoiceLine.Comply);
         OnSurrendered?.Invoke();
         ObserverManager.InvokeEvent(CONST.NPC_SURRENDERED, gameObject);
         AfterSurrender();
@@ -437,8 +437,8 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
 
     // ---------- Giọng nói ----------
 
-    /// <summary>Nói một câu qua NPCVoice (không có NPCVoice / chưa có clip thì bỏ qua). NPCVoice lo ưu tiên, cooldown.</summary>
-    public bool Say(NPCVoiceLine line)
+    /// <summary>Nói một câu qua CharacterVoice (không có CharacterVoice / chưa có clip thì bỏ qua). CharacterVoice lo ưu tiên, cooldown.</summary>
+    public bool Say(VoiceLine line)
     {
         if (_voice == null && !TryGetComponent(out _voice)) return false;
         return _voice.Play(line);

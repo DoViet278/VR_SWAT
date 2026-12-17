@@ -2270,7 +2270,7 @@ Animator:
   m_GameObject: {fileID: 5886188904902453066}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: 35880f502f87e2049982edef443818c6, type: 3}
-  m_Controller: {fileID: 9100000, guid: dbde444db8e365a498bc96b3fee18c0d, type: 2}
+  m_Controller: {fileID: 9100000, guid: 29faca423990e8f4a9bd2b8cefecd5de, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -2507,11 +2507,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCVoice
   _voiceSet: {fileID: 11400000, guid: e132858c17283154b8c17bc7b01a860a, type: 2}
+  _lines: {fileID: 0}
+  _voice: 
   _source: {fileID: 941992733597301630}
   _mixerGroup: {fileID: 0}
+  _spatial: 1
   _configureSource: 0
   _minDistance: 1.5
-  _maxDistance: 3
+  _maxDistance: 15.6
   _spatialize: 1
   OnLine:
     m_PersistentCalls:

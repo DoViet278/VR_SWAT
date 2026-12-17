@@ -17,344 +17,1049 @@ MonoBehaviour:
   - key: ms1_AnnouncedCompliant
     category: Announce/Shout
     text: "I give up! Don't shoot!"
-    clips: []
-  - key: ms1_AnnouncedCompliant_m01
-    category: Announce/Shout
-    text: "Hey, I was just lookin' for dinner, man...."
-    clips: []
-  - key: ms1_AnnouncedCompliant_m05
-    category: Announce/Shout
-    text: "I don't give a damn about the fucking car!"
-    clips: []
-  - key: ms1_AnnouncedCompliant_m07
-    category: Announce/Shout
-    text: "How the hell did we get busted?"
-    clips: []
-  - key: ms1_AnnouncedCompliant_m09
-    category: Announce/Shout
-    text: "No! Don't shoot! The darkness... is coming..."
-    clips: []
-  - key: ms1_AnnouncedCompliant_m10
-    category: Announce/Shout
-    text: "This isn't over."
-    clips: []
-  - key: ms1_AnnouncedCompliant_m11
-    category: Announce/Shout
-    text: "Nothin' here! Leave me alone!"
-    clips: []
-  - key: ms1_AnnouncedCompliant_m12
-    category: Announce/Shout
-    text: "You think you've won, don't you?"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 17cbedf185ab570abf144106a1384641, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: cc2dbe274c7b5019b994fe4b7ddb6a7f, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 10b694c815da520fb556b49faf1cf993, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 17450ff2bffd5bb4bffb2f20afbf959e, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 7d4bb89ff45a5d579338626855999ced, type: 3}
   - key: ms1_AnnouncedFlee
     category: Announce/Shout
     text: "Run!"
-    clips: []
-  - key: ms1_AnnouncedFlee_m01
-    category: Announce/Shout
-    text: "I ain't facin' the cops..."
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: f5bc76a12c415b6eb2530e25fc9a7c8d, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: eb6772fbb3d6537982399204ddd6986e, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 8429ab67bd175fffab9173cf9a8b6a21, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 595e84f387395066885cae48c20a2bb6, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 1577718a75c95a52abac4903ab0606f7, type: 3}
   - key: ms1_AnnouncedFlee_m07
     category: Announce/Shout
     text: "There's a raid comin' thru!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: fda5cd1d9b28568081aeedde05abaecf, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: d9132c86d71d597aab1e87de77283bc2, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 281f4a1fb8ef566fabc1bcaa00ebd258, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: df34002cdbea5762a5d309fa7f851268, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 950b7c8e372c55b0ba374d48b802a05d, type: 3}
   - key: ms1_AnnouncedFlee_m08
     category: Announce/Shout
     text: "Pull back!"
-    clips: []
-  - key: ms1_AnnouncedFlee_m09
-    category: Announce/Shout
-    text: "Better to run than to fall!"
-    clips: []
-  - key: ms1_AnnouncedInvestigate
-    category: Announce/Shout
-    text: "Take a look..."
-    clips: []
-  - key: ms1_AnnouncedInvestigate_m04
-    category: Announce/Shout
-    text: "That's no clubbie!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: b9062686149e5d61b043970602574ce6, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: a1ad167864655b909a18540c1ee903d8, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 49032c001fc35fd28a9127912597466e, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 9a59b02b4b6653b39815c4549892318a, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: b3ad376accbf57699215a748466ac176, type: 3}
   - key: ms1_AnnouncedInvestigate_m05
     category: Announce/Shout
     text: "You hear that?"
-    clips: []
-  - key: ms1_AnnouncedInvestigate_m07
-    category: Announce/Shout
-    text: "Something's weird here?"
-    clips: []
-  - key: ms1_AnnouncedInvestigate_m09
-    category: Announce/Shout
-    text: "That's not the steps of our brothers!"
-    clips: []
-  - key: ms1_AnnouncedInvestigate_m10
-    category: Announce/Shout
-    text: "That bastard's around here somewhere!"
-    clips: []
-  - key: ms1_AnnouncedInvestigate_m13
-    category: Announce/Shout
-    text: "Too many stupid goddamned scientists..."
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 2ec3420c8749554a98dda28732d142fa, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 0e7d3148007750ee82430c4a815aac4f, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 71e1faecd19c5807a7ccee18c809297e, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 327b10f9bf995d9f84256f704895cab9, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 630ed0a11288541bb64a7d7e5742247a, type: 3}
   - key: ms1_AnnouncedNonCompliant
     category: Announce/Shout
     text: "You won't stop us!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m01
-    category: Announce/Shout
-    text: "Not again, damn it!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m03
-    category: Announce/Shout
-    text: "Not this time, coppers!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 74068fc70b755fc68d2853d630b2fe77, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 9034034750c8539a83da24d7c3aef029, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 5fe591f7dd775fe6a2119a448ff13139, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: a49c32ee41b25defa0c1c559e7261a2d, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: f0ebb599bb3d50138300f02fb2c1f60f, type: 3}
   - key: ms1_AnnouncedNonCompliant_m04
     category: Announce/Shout
     text: "Stay outta this!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m08
-    category: Announce/Shout
-    text: "I don't think so, not today!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m09
-    category: Announce/Shout
-    text: "I will die defending Taronne, whose words are Truth!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 5e715a5ac0225c4d94d0e6ac24a597fa, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 87f54a85840f5fc8aa6ffdb11b74fe0d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 2d0836bce37a5558b191f00142f0d32f, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: e1ecebc32c8e5445a762dc5a300b061e, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 5e9038a770245ecd936c8cb8d9539f05, type: 3}
   - key: ms1_AnnouncedNonCompliant_m10
     category: Announce/Shout
     text: "No mercy!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m11
-    category: Announce/Shout
-    text: "You won't get us all!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m12
-    category: Announce/Shout
-    text: "Die, for America!"
-    clips: []
-  - key: ms1_AnnouncedNonCompliant_m13
-    category: Announce/Shout
-    text: "No! There's a higher law!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 7bfa0262f7125b72b606ecb264ba8579, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 4be5a9411d0f580cb5bcf62e49850b12, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: c5032ab568f551d8bd9bc41f19f17da6, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 0feb41edf3eb5488a045d083d588b9ce, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 2a64f600427f5aeaab411f8720ef2bed, type: 3}
   - key: ms1_AnnouncedRestrained
     category: Announce/Shout
     text: "Goddamn cops."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m01
-    category: Announce/Shout
-    text: "Damn it, I'm clean, didn't do anything..."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m04
-    category: Announce/Shout
-    text: "Oh shit, my old man's gonna be pissed..."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m06
-    category: Announce/Shout
-    text: "Didn't mean t'hurt anyone..."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m07
-    category: Announce/Shout
-    text: "Goddamn cops, sticking their noses where they don't belong..."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m09
-    category: Announce/Shout
-    text: "Forgive me, Taronne... my fear made me weak...."
-    clips: []
-  - key: ms1_AnnouncedRestrained_m10
-    category: Announce/Shout
-    text: "You've got me... but we'll get that bastard yet!"
-    clips: []
-  - key: ms1_AnnouncedRestrained_m11
-    category: Announce/Shout
-    text: "This better not be a double cross!"
-    clips: []
-  - key: ms1_AnnouncedRestrained_m12
-    category: Announce/Shout
-    text: "We ain't done yet! You won't get us all!"
-    clips: []
-  - key: ms1_AnnouncedRestrained_m13
-    category: Announce/Shout
-    text: "You should be arresting the scientists who work here, not us!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: dd62e611e30a571982fb1698bbb2d6eb, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: de5987e6f6515d6fa5aee78c9799eae0, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 2a81d4a2a3715088ae41cf183632a301, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 5f8fe3fc34f653e78576dc770bd76dd6, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: ec2d57c900b2568794422912400e0a67, type: 3}
   - key: ms1_AnnouncedSpottedOfficer
     category: Announce/Shout
     text: "I see the cops!"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficer_m09
-    category: Announce/Shout
-    text: "The time is upon us!"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficer_m11
-    category: Announce/Shout
-    text: "Five-0h! Five-Oh!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 244ca935352755d2b4b7f794c633d786, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: b7925f8ceced577a985c09e2eeca7816, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: b7b7b88bf38f535793c3e2eb1cfc24b4, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 78dfb0a70f0e5fd7b84af91736e58849, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: a60f76a9d939505baf313db25092dc00, type: 3}
   - key: ms1_AnnouncedSpottedOfficerScared
     category: Announce/Shout
     text: "Where'd they come from?"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficerScared_m08
-    category: Announce/Shout
-    text: "Nothin' is goin' right today!"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficerScared_m09
-    category: Announce/Shout
-    text: "Not even for Him can I face them..."
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: a98ee7d023fd51e6a0b7220c32c04dbe, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: d02a88eb57665f56a74b139f404fe7c5, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 9f52520cf20750759ddc8109447653ec, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 66c86edc5f155ce3bc701756f0515946, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 2a513db2635d53118c0238f694fb4ed7, type: 3}
   - key: ms1_AnnouncedSpottedOfficerScared_m10
     category: Announce/Shout
     text: "Move, move, we got trouble!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: e3cc76d564a85499a6257646e50897b6, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 0ef4e7ec33f650f9a868338fda119490, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 07e8d648bf9f55619151bfd2f8e8260f, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 0a84aa41a77150558aca723fbc7c7eb4, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 980b747f2f2a56e897dbbac8ce808911, type: 3}
   - key: ms1_AnnouncedSpottedOfficerSurprised
     category: Announce/Shout
     text: "Hey! The cops'r'here!"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficerSurprised_m07
-    category: Announce/Shout
-    text: "Damn it! What happened to the alarm?"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficerSurprised_m09
-    category: Announce/Shout
-    text: "The Time has come too soon!"
-    clips: []
-  - key: ms1_AnnouncedSpottedOfficerSurprised_m10
-    category: Announce/Shout
-    text: "Cops incoming..."
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 2e1188bd13cd5ca0bed7570c12a07a93, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 7b6774cf574151aa83d984555ff18638, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 5e19a9be3eb05339a98368e2938e208b, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 63ffd72cc3215044b6b2a3152421c6da, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 051a7603f36058d4b71b65980a7c1186, type: 3}
   - key: ms1_CalledForHelp
     category: Conversation
     text: "Somebody get over here!"
-    clips: []
-  - key: ms1_CalledForHelp_m05
-    category: Conversation
-    text: "Forget the garage, help me!"
-    clips: []
-  - key: ms1_CalledForHelp_m07
-    category: Conversation
-    text: "It's some kinda sting! Al!"
-    clips: []
-  - key: ms1_CalledForHelp_m09
-    category: Conversation
-    text: "Help me, my Brothers!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: b5b42f66bdc0560f86f80264f3e10706, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 6c72e432a96b5168b69f17a5794551af, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: bf93f189584252e39e60e0ff8ad1c059, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 5255b0e84aa25669ac6c93801d65fffd, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 31eedb8bf0525e8887a5163df140e335, type: 3}
   - key: ms1_TalkedToHostage
     category: Conversation
     text: "Don't give me any trouble!"
-    clips: []
-  - key: ms1_TalkedToHostage_m09
-    category: Conversation
-    text: "Do you remember the Words of Taronne?"
-    clips: []
-  - key: ms1_DoorBlocked
-    category: Other
-    text: "Don't tell me this is locked!"
-    clips: []
-  - key: ms1_DoorBlocked_m12
-    category: Other
-    text: "Goddamn hotel doors..."
-    clips: []
-  - key: ms1_DoorBlocked_m13
-    category: Other
-    text: "Locked..."
-    clips: []
-  - key: ms1_ShotAFriend_m09
-    category: Other
-    text: "The darkness has claimed you."
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 357dff4608b85589819a62fe8fca123d, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 4ccda5477bde56fb8ca6b6ae2d4a792a, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 3e52ea0673c35461ae1cad0467b71238, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 4146868d6fc15a879dc310edc1cb768d, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 30ca2b26e2175dce871c80d5d86af231, type: 3}
   - key: ms1_ShotAtBreachedDoor
     category: Other
     text: "Start shooting!"
-    clips: []
-  - key: ms1_ShotAtBreachedDoor_m09
-    category: Other
-    text: "Don't let them stop the the Plan!"
-    clips: []
-  - key: ms1_ShotAtBreachedDoor_m13
-    category: Other
-    text: "Hold the line... fire!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 503fc92696805b8eac5168f70032eda8, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: fc6799d8fcd45c30ad9e08c078f7fb3d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 05634eb464d459c48764c1cea0dbd8de, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 7544b1fa52c051289280a7a48214e474, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: ab3786fab30a5560aab10a4b00406a0d, type: 3}
   - key: ms1_ReactedBang
     category: Reaction
     text: "Huh? What!?"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 9bfac898b294557193f386ebff4b3b47, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: e8dd1e71ed04588889a643720c50142d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 19d5977612125f499b5fea759fd3579f, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 1d916ef4cbfe51d9bd9094eed41dd8fe, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: d3341ceb090750ef99105e46be854919, type: 3}
   - key: ms1_ReactedBreach
     category: Reaction
     text: "The door!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: c20021c59b055b2884e66655e20b5f22, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 6a90355678c450db996724fd83af7cd3, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: b778fb3f3f3d51c7a923f8b0c0375d1f, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 292a3048bdd551f9b546e17beb621f14, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 56c3ee8290805c1caf9023a794600b93, type: 3}
   - key: ms1_ReactedDownOfficer
     category: Reaction
     text: "One less cop!"
-    clips: []
-  - key: ms1_ReactedDownOfficer_m09
-    category: Reaction
-    text: "Out of the Darkness you came, to darkness you go."
-    clips: []
-  - key: ms1_ReactedDownOfficer_m10
-    category: Reaction
-    text: "Goddamned cops should'a stayed out of it!"
-    clips: []
-  - key: ms1_ReactedDownOfficer_m13
-    category: Reaction
-    text: "You can't stop the truth, or those who defend it!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 5108474c2e6a591097fbbbfa48dff545, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 4acc65be73925c1aaf4914c00a574f87, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 068e15ef080d5dcd88064aadc1bcfbd4, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 1469690f820856cfab547a4e5afef9e9, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: df510c934b0c5b948921dcf4056cd7bd, type: 3}
   - key: ms1_ReactedDownSuspect
     category: Reaction
     text: "Hang in there.."
-    clips: []
-  - key: ms1_ReactedDownSuspect_m09
-    category: Reaction
-    text: "Your next breath will be with Taronne."
-    clips: []
-  - key: ms1_ReactedDownSuspect_m13
-    category: Reaction
-    text: "At least you fell a Martyr!"
-    clips: []
-  - key: ms1_ReactedHitByDoor
-    category: Reaction
-    text: "The door!"
-    clips: []
-  - key: ms1_ReactedHitByDoor_m05
-    category: Reaction
-    text: "What the fuck... the door!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: a130701e49e55663a34b7c082080edd4, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 7c9611a1827153c9986a66185550b388, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: bf7272672bba5d688046d320a98c2a60, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: d91ccebed6975af0ac89e840a4d07a57, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 2eb3ab4f2aae5a1fa6514165b7f68fac, type: 3}
   - key: ms1_ReactedInjuryIntense
     category: Reaction
     text: "They hit me!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: a6c344898fe556c2b56be53b77c53b70, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 9c432dc162dd5a7c9aa6f25bdcdcf0aa, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 85f6d7ed01285ca188b64e91002335da, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: f7898d7aae5c5aa7960106aed48bbf41, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 9eaa718c38075146be055591b2fa6e64, type: 3}
   - key: ms1_ReactedInjuryNormal
     category: Reaction
     text: "Damn it!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: f38a7ebbc49a568d9c92aaa2765f50e8, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 999cf960e0c15a3783ff824d2a9a8ec8, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: e0f0340b2c5455de8b0755889b56e98a, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: d9ce4b83404351aea3fdc7991f91fd0c, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: c794a2a4d97e5963ad6577abd8300f84, type: 3}
   - key: ms1_RepliedToHostage
     category: Reply/Ack
     text: "Just do what I say!"
-    clips: []
-  - key: ms1_RepliedToHostage_m09
-    category: Reply/Ack
-    text: "We will be together, in Taronne's Name."
-    clips: []
-  - key: ms1_RepliedToHostage_m13
-    category: Reply/Ack
-    text: "I'd be happy to kill you, so shut up!"
-    clips: []
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 467a81085b695903b56e1aaacd4ada1f, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: b5f40ef4ce845068a3ea6abdebd3115c, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 313f242b8bce571ea1b532fa2b1610e6, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 5d5d511b68e454409d855662ac73e6a3, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 1e262d53bc7c579b9bb8aa59d1cb283a, type: 3}
   - key: ms1_ThreatenedHostage
     category: Threat
     text: "Just keep comin' and see what happens..."
-    clips: []
-  - key: ms1_ThreatenedHostage_m06
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: fff44a403e9c5c5bb36236a8d89ae6e5, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 91f02f5bfb1e53c8b152b9891985eb72, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 8af5684896a951239b200c09cde53c3f, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 32063c98d43f5ad89771fcf8aefaecae, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 8b66463e16b754f4b2be6055ad97a469, type: 3}
+  - key: ak_AnnouncedCompliant
+    category: Announce/Shout
+    text: "I dropped it! Don't shoot!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 4d724d0f7af354b7bd130a1ca684be95, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 1c91658662545651a9f5220a6c603083, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 2e79ce27117b57b0bdb68d216b1eab62, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: c1700b7d17fc5f73a4889c7c3dae8217, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 7b91fe453622502aa936fafee8d6fa13, type: 3}
+  - key: ak_AnnouncedInvestigate
+    category: Announce/Shout
+    text: "What's that noise?"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: addfca403fb25defbd14baeafdcbf1a2, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: dbbf2f206dac5fcfbf094655277e4db0, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 9c0d54a5e84958369c2ee2fe0420fe88, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 10252e317bd75093a506d0359fc954b9, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 74cece53598a5144aa591af4957d0dce, type: 3}
+  - key: ak_AnnouncedRestrained
+    category: Announce/Shout
+    text: "You got a warrant?"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: cda2fc99b6755cfebc1b92e32b54294c, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 9452ec363e6751b38fb60aaf7d19803c, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 648a99e26d7a5a6cb69bb420d0ae375b, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: b37d46e3710e57a9907ac9876ecdc6c6, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 6ccd9a81aad15eb9826d6fd1067ac98a, type: 3}
+  - key: ak_AnnouncedSpottedOfficer
+    category: Announce/Shout
+    text: "Raid! Cops!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 263f51bba8105541b139b39f332ff3b2, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 9959deb0d9cb512097133ccb92d27907, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 6b8735a8debf5a13a94119ed975ee764, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 36c4e4edd8375f3481d326cfa8305594, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: c511e1e96d5e590c8a1380c4e115e582, type: 3}
+  - key: ak_CalledforHelp
+    category: Conversation
+    text: "Get over here!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: acae976b461f54f48bf8898da65fcf29, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 77f93a4422055a0082e5c39603fc814f, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: b86030e68fe6569f9063176936205d09, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: d16f42e1b94c5ff1ad6623ffbdd36e11, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 27cd4fe665d952279f0d70fb4ee61d09, type: 3}
+  - key: ak_TalkedToHostage
+    category: Conversation
+    text: "Don't move, and you'll be fine..."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: d25539fed57c5a6898549e1aa8a75eba, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: ab286ac8d18f589d89adcbf98fef1e49, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: a278a65d4f1f52d0b9e7211e2b3a2418, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 623a29541fb755789a51028fbebe8fbe, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: f72e37edf7b4555bbe23fe639a428781, type: 3}
+  - key: ak_ShotAtBreachedDoor
+    category: Other
+    text: "You ain't gettin' in!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 8547a20c3fd5579ab5f4bbdf85c41331, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 23974304b15a5fd0920fdd6d9c4cc0f4, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 4d6baec3658e5237ba9eb373eb608bea, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: f5befc229fdc58979f2592193907d0a4, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 8671d40970535cf494182369dc0232a1, type: 3}
+  - key: ak_ReactedBreach
+    category: Reaction
+    text: "The door! Watch out!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: f97ad955740b516180b277b85401f0be, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: f3e84206bb5d57948e1b882ce397b05d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: dae3ec5a09e8571b8e45d480a80be2a0, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 739c90158fd15401994ff2c7f87b4bb2, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: fc2e0d651f4150a2a4a499cbdb50ecf2, type: 3}
+  - key: ak_RepliedToHostage
+    category: Reply/Ack
+    text: "Don't get smart."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: a47252a60196554389dd6c369e10c933, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 4820d080c33351208a7d7f317b9130e8, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: ab2e944ed00e5fdea77dc692b2f59f88, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 597285795ba25b2cad53167d7765f9e5, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: e16a8e66039a5a5d96ebad09d0bef01e, type: 3}
+  - key: ak_ThreatenedHostage
     category: Threat
-    text: "Keep goin' and there's one less corporate tool!"
-    clips: []
-  - key: ms1_ThreatenedHostage_m08
+    text: "Stop there, or else!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 804b5185b81155af94814bfdcc0b459a, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 491011769cd75458a15ea84f3cfef730, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 90c8da3cad845ae7ab98a40ee9850b59, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 80dab28cdffc56f3960b3493b09673c2, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 2de863a537795dcaaa4487fbac4adc33, type: 3}
+  - key: alj_AnnouncedCompliant
+    category: Announce/Shout
+    text: "All right, all right..."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: ff1e3ae0199552749a207c1e4d7bdf22, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 83c680218573537e92f02d1a7383f876, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 4f669ca1bac05b319c41b30d9bef95fc, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: f9e56164cda059fab34348f4becaaefc, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 2cdff242820e5535b1b98d691df553af, type: 3}
+  - key: alj_AnnouncedInvestigate
+    category: Announce/Shout
+    text: "Who was that!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 6c2981ae17f656af983a78f5a32cfdb1, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: b2cf5b311ba9518cba6a167e1a12d6c4, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 40ab6a9526735ce589b4beb81a15f2d3, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 1696b3c6d59e54fabf81b3fe6065a22f, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 07d20572fd5e5265aa0ef9dbc61487c0, type: 3}
+  - key: alj_AnnouncedRestrained
+    category: Announce/Shout
+    text: "I ain't sayin' nothing to you!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 5418cefbb5635d18a4c969a095357bf6, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: e344f1323a8756d8afeb2ffc0a0cac08, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: ad6b3fa5931956cbbf8fe1cad28b54ad, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 2286eafd02045e9db8b650ff899f826c, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 6ea3178871b55b9ba3d974d4d11ae76b, type: 3}
+  - key: alj_AnnouncedSpottedOfficerScared
+    category: Announce/Shout
+    text: "Shit! Cops!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: ce367bf33e875826a43a905d7a2e081f, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: f5de0f832a7651a9aaba3923d254322d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: aeb5b3da9053515da6832e55e8921893, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: c5418bf19f1e5d9f8b4691ba5fd29599, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 13bb4d5261965adc88aa34a8788dea2c, type: 3}
+  - key: alj_AnnouncedSpottedOfficerSurprised
+    category: Announce/Shout
+    text: "Watch out!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: b73efc7676fd5968b90680d36f565197, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 08d9e9b59b045ed5a6644b78d40f2cec, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 9777b49f409958edbcbd5458a13bdc9b, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: faa055f8c20d5e0e9fc57ac5241826a8, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 4abed2e163055bf2af9d5e23100b040d, type: 3}
+  - key: alj_CalledforHelp
+    category: Conversation
+    text: "Over here!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 7c1a6baf2cff533eaafa64387746856b, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: f65fb9a2d0c2533eabc81a71de39b6d7, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: ad2b779277fa5da38db5069e4604fe6a, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 18ffc9d4ba925bf193e6d47070b0e687, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 4d2dff119f105693b5b9ee336fd5dee7, type: 3}
+  - key: alj_TalkedToHostage
+    category: Conversation
+    text: "Quit your whinin!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 683ce7b541135d679b090d84498314ca, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: c577f130fdd35e6295aefb07045acf5d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 565cd99fc2285349bf8564385d739af7, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 3ea5837767f1540881a0c9af3ea4ca4c, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 7bae8db29c2a5ef28ea394836bb49448, type: 3}
+  - key: alj_ReactedBang
+    category: Reaction
+    text: "Oh God, God!!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: aea96b87459d5caab883bb40e6ac33f6, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 05c6969bea6b59589779a417ce9e1526, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 0ab1210e6dce59bfbb10b12626372422, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 796a9ea8956256d38935348eb3cd1f91, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 917cd88671f1572aabe5f64c40b2b74b, type: 3}
+  - key: alj_ReactedBreach
+    category: Reaction
+    text: "They're comin' in!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 9207b371376056708a610c8b398d0b7e, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 2881cc32359d53cc924f516b3931735c, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 11915cac5f075cac96c2ed5e5e2ac77e, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: d79bf63484f55212838c75edeab6575d, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 5bb57b2544475b7287e0c9892e659527, type: 3}
+  - key: alj_ReactedDownOfficer
+    category: Reaction
+    text: "That's it. Stay down."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 960612d7c07d51df9c92bffba3935e04, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: d7cbadc91e0c5d6e937b0485403ac30f, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 30ce3059e64e54e3811d0a9a3934d963, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 961bb45e760250b1b58c9ab5b6b636ad, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 8458ddbf34ee5d3b8fc8bd664b5f2e55, type: 3}
+  - key: alj_ReactedDownSuspect
+    category: Reaction
+    text: "Get up, you ass!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 1e2fd65342d2576d87060d1b73b52dd4, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: cc581e969b7c5784a4a78b1c6b1acfb3, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 880affa8db34511ea68e8e03ae719e00, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 35ecf515a5955d23912f7d3556537ddb, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: d145c53a1c015681b4b453871a2fe079, type: 3}
+  - key: alj_ReactedPepper
+    category: Reaction
+    text: "Shit! You blinded me you stupid fuck!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 912bdc67d9c155fc86b4c8d07d76e4bf, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 9a71c5eb5d5b5cd5a7ce0a0f178f268f, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 5dc605aa7663510187ea6b3cd146225b, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 16b41d429e3f541988b31e83a24591e6, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 0a80227fcb7358c4bdecb2fdc3fdb795, type: 3}
+  - key: alj_ThreatenedHostage
     category: Threat
-    text: "You're disposable!"
-    clips: []
-  - key: ms1_ThreatenedHostage_m09
-    category: Threat
-    text: "I will save you from these evils!"
-    clips: []
-  - key: ms1_ThreatenedHostage_m12
-    category: Threat
-    text: "One more step and I'm wasting this French bastard!"
-    clips: []
-  - key: ms1_ThreatenedHostage_m13
-    category: Threat
-    text: "This stinking scientist is dead if you take another step!"
-    clips: []
+    text: "I'll shoot! I will!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: aa2ae39ba43f51edaee33f81bdd94fc8, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: ab8fd3fadc4a519db9e084953a4cda8d, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 99dcb274f4d255829b84c3ebbde740e1, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 08107737ae43587bade0471717c3669f, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: b32039e15e7b5a39ace34191332a5298, type: 3}
+  - key: ln_AnnouncedSpottedOfficer
+    category: Announce/Shout
+    text: "Cops!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: c96b54f15be8589e9aeaa6d6b8639f19, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: da9ec928a8015cc8b07d03e43819b608, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 4724f0ac94295e67956dae925ea04c32, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: fffe75519752501f88a5d030504a4ad3, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 419bdb241f6556d68cbed0134cfc0045, type: 3}
+  - key: ln_AnnouncedSpottedOfficerSurprised
+    category: Announce/Shout
+    text: "What? Cops?"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: ecc1768032b150a6aa7175c00d7c24a3, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: d5ed4d9c64a35deba21d57e2e16d25b9, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: ddea89c240275d6ab4634fe32eecf814, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 41d0967cde0e5898a6ba8ab5de769a09, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 06af6d73a52d5b7fb36ef6f6b6955bc0, type: 3}
+  - key: ln_ShotAtBreachedDoor
+    category: Other
+    text: "Stop them!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: bd2261f5902c54b5a8170847f7f7ce2c, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 2d84d98f7368531d830de194aa630d51, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 3459ea2dc17d551296cf4c0803b8d07d, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: d34a8b41a29f52d3988ac88ff8c0110e, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 43f756de9eaa530cbcecfec2f234f5d5, type: 3}
+  - key: ln_ReactedDownOfficer
+    category: Reaction
+    text: "One down..."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 5bcbd2e9c5e952d7908443964177adab, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 3f8a5f10bfc15a3781ea18bc9b2c9dc1, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: ee070aeb179953beb42f5b76088c8000, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 56bf7390d5c65c81b792dba73cd991bc, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: ab85650c84cc582e8990c52396b71495, type: 3}
+  - key: ln_ReactedDownSuspect
+    category: Reaction
+    text: "Oh, shit..."
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: b4633357266e54c099faf2ef2912ca1e, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: a7c2abc2307856829f328a07e38ff4d0, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 2f9c531edbca522ca4771893c373c843, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: f91a602ea3a7516887f74e920affcef7, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 848c99e1bb9458dea1c0a30c855f325e, type: 3}
+  - key: ln_RepliedToHostage
+    category: Reply/Ack
+    text: "Shut up!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 6bb61d257cb65074a72e7ae2cf46ae3f, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: c4e0d27f55ce5791bb8605746f88a75a, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 756d8405d9e358758d94aa5833993a2d, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 0acd171d90e250fc85630abb2083cc39, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: f83dc901910e5fd292195b459c390930, type: 3}
+  - key: ms1_ReactedDeath
+    category: Reaction
+    text: "(death)"
+    voices: []
+  - key: ms1_ReportedReloading
+    category: Report
+    text: "Reloading!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: 743a15504e085e778b7ed03f7082e528, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: 3e709c362d525da6bb45d874f763cefc, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: c70a29d6d23d5cf4b5167fd3bc480419, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: a23d5452aa335f33b3d80c258785a7dc, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: cb875f4436c35c419872b5e1555787ab, type: 3}
+  - key: ms1_ReportedGrenade
+    category: Report
+    text: "Grenade!"
+    voices:
+    - voice: SuspectA
+      clips:
+      - {fileID: 8300000, guid: ddcfd2102ac853ba92d90b1d75ef9d11, type: 3}
+    - voice: SuspectB
+      clips:
+      - {fileID: 8300000, guid: a6646dc2a20850c38845ed5e56503df1, type: 3}
+    - voice: SuspectC
+      clips:
+      - {fileID: 8300000, guid: 40edccbc53945293a19a67a437006e8e, type: 3}
+    - voice: SuspectD
+      clips:
+      - {fileID: 8300000, guid: 4ab3c1339e455a7dad3872441a4d6809, type: 3}
+    - voice: SuspectE
+      clips:
+      - {fileID: 8300000, guid: 8087a103ee1d5a57a39e182e0e6eef89, type: 3}

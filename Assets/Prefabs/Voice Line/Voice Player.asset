@@ -17,88 +17,148 @@ MonoBehaviour:
   - key: ld_AnnouncedComply
     category: Announce/Shout
     text: "Police! Put your hands up!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: aecbc29cafc95b26bd46eefbf7b4ebda, type: 3}
   - key: ld_AnnouncedComplyWithGun
     category: Announce/Shout
     text: "Police! Drop your weapons!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: fa7b02ab0f895f1d8fd4ef880aed345c, type: 3}
   - key: ld_ArrestedSuspect
     category: Other
     text: "You have the right to remain silent."
-    clips: []
-  - key: ld_ReassuredAggressiveHostage
-    category: Other
-    text: "Stay quiet.."
-    clips: []
-  - key: ld_ReassuredPassiveHostage
-    category: Other
-    text: "Youre safe now."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: d9b1825db83954769219fc5bdbdc77e0, type: 3}
   - key: ldMP_MissionDoneSuccess
     category: Other
     text: "Nice work. Let's head back to HQ."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: bab23d9d833b595988bb9bb75688885a, type: 3}
   - key: ld_OrderedBangNClear
     category: Player order
     text: "Bang and clear!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 90ab7db79b3653d08ed62d21ce2e84ba, type: 3}
   - key: ld_OrderedBreachBangNMakeEntry
     category: Player order
     text: "Bang and make entry!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 4d00690a6dcf56d19e01c44825a5d3c0, type: 3}
   - key: ld_OrderedBreachNClear
     category: Player order
     text: "Open and clear!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 3ec78be7ac115c308d3c289d3bf03e19, type: 3}
   - key: ld_OrderedBreachNMakeEntry
     category: Player order
     text: "Make entry and clear!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: bee136fc5e8e513ebb75dcb4904f3d7b, type: 3}
   - key: ld_OrderedDeployBang
     category: Player order
     text: "Deploy flashbang."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: fd69f78ea7a05679882544e6da37e576, type: 3}
   - key: ld_OrderedFallIn
     category: Player order
     text: "Fall in."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: f85b0208d9e8525aa98444abfdbe235d, type: 3}
   - key: ld_OrderedMoveNClear
     category: Player order
     text: "Move and clear."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 70344ec936af5bfdbdbd5be940abd9ab, type: 3}
   - key: ld_OrderedPickLock
     category: Player order
     text: "Pick the lock."
-    clips: []
-  - key: ld_CommandZuluGoGoGo
-    category: Player order
-    text: "Go, Go, Go!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 75ebf7346f0d5fdba3b0149ae946b247, type: 3}
   - key: ld_ReactedBang
     category: Reaction
     text: "Aah!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 0d9cc4450a335fa3883988d45cddcec6, type: 3}
   - key: ld_ReactedPepper
     category: Reaction
     text: "Hey!"
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: dfc2fba48c315891b7d569b99b8c2ff8, type: 3}
   - key: ld_ReportedCivilianSecured
     category: Report
     text: "TOC, this is entry team. Civilian secured and ready to evacuate."
-    clips: []
-  - key: ld_ReportedDeadSuspect
-    category: Report
-    text: "TOC, this is entry team. We have a dead suspect."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 76d4bb680eb45366acbc37f04b4bf0f1, type: 3}
   - key: ld_ReportedDeployingC2
     category: Report
     text: "Deploying charge, prepare for detonation.."
-    clips: []
-  - key: ld_ReportedOneSuspectSeen
-    category: Report
-    text: "Suspect is visible."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 54039a9518c45cc98fa47396799106c9, type: 3}
   - key: ld_ReportedPickingLock
     category: Report
     text: "Picking the lock..."
-    clips: []
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 727c3ccaae685652946991d52cc5a28e, type: 3}
+  - key: ld_OrderedStackUp
+    category: Player order
+    text: "Stack up."
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 2ad9d37e3a245930bbb7ad5019a6842d, type: 3}
+  - key: ld_OrderedOpenDoor
+    category: Player order
+    text: "Open the door."
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: 1474667f572e53f28c32490681b225c8, type: 3}
+  - key: ld_OrderedRestrain
+    category: Player order
+    text: "Cuff them."
+    voices:
+    - voice: Lead
+      clips:
+      - {fileID: 8300000, guid: f344283a9f88514fbf1e7db86791261d, type: 3}
+  - key: ld_ReactedInjuryNormal
+    category: Reaction
+    text: "(hurt)"
+    voices: []
+  - key: ld_ReactedDeath
+    category: Reaction
+    text: "(death)"
+    voices: []

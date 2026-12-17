@@ -229,6 +229,8 @@ namespace VRSwat.Grenades
             if (intensity01 <= 0f || maxOpacity <= 0f)
                 return;
 
+            if (intensity01 >= 0.2f) PlayerVoice.Say(VoiceLine.Stunned);
+
             EnsureOverlay();
 
             if (overlayRenderer == null)

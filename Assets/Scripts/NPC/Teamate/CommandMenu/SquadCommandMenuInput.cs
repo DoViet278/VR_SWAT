@@ -446,7 +446,7 @@ namespace VRSwat.Squad
 
             // Xét lại một lần nữa bên trong Issue: panel mở được vài giây, cửa hoặc đội có thể
             // đã đổi trạng thái.
-            squad.Issue(row.Command, row.Door, row.FlashFirst, null, null, row.Point);
+            squad.Issue(row.Command, row.Door, row.FlashFirst, null, null, row.Point, playerOrder: true);
         }
 
         private void CloseMenu(bool confirmed)

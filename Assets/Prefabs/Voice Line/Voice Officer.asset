@@ -17,208 +17,374 @@ MonoBehaviour:
   - key: b1_AnnouncedCivilianComplied
     category: Announce/Shout
     text: "Contact has complied!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: a37d3d6eb1355d199265c4c570f6becc, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 5cecba0d96055be5b453e37555bc96da, type: 3}
   - key: b1_AnnouncedClear
     category: Announce/Shout
     text: "Area clear!"
-    clips: []
-  - key: b1_AnnouncedDoorClosed
-    category: Announce/Shout
-    text: "Door closed."
-    clips: []
-  - key: b1_AnnouncedLostTarget
-    category: Announce/Shout
-    text: "Suspect is gone. Orders?"
-    clips: []
-  - key: b1_AnnouncedStillCovering
-    category: Announce/Shout
-    text: "Still clear."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: aad2fdc56f4a5d129df60ded9f385e80, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 16551c0e833d5ac492e8d93622c7b029, type: 3}
   - key: b1_AnnouncedSuspectComplied
     category: Announce/Shout
     text: "Suspect complied."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 022d26e6600c5c94bc523f5e4aed11f8, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 69cfd1a6f4dd5d77b33e84cdebab3e74, type: 3}
   - key: b1_CompletedFallIn
     category: Compliance
     text: "In position."
-    clips: []
-  - key: b1_AskedLeadToRestrain
-    category: Other
-    text: "You ready to cuff, Sir?"
-    clips: []
-  - key: b1_CouldntBreachLocked
-    category: Other
-    text: "It's locked; confirm breach?"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: c5f494ade4325d0180aab35e2ed803ac, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: ceb456c88b2c5cf1b64c0296314a6de8, type: 3}
   - key: b1_CouldntCompleteMove
     category: Other
     text: "Can't get there."
-    clips: []
-  - key: b1_CoveredCompliedUnrestrained
-    category: Other
-    text: "Stay down."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 4a5e1a795d395b6e9f91ae8193a27a3c, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 08909e066a00555a81506f1a173bb305, type: 3}
   - key: b1_MissionDoneSuccess
     category: Other
     text: "Good work, guys. Let's head to debrief."
-    clips: []
-  - key: b1_ReassuredAggressiveHostage
-    category: Other
-    text: "It's just procedure."
-    clips: []
-  - key: b1_ReassuredPassiveHostage
-    category: Other
-    text: "Easy, good guys are here."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 4ed6dba7438e5ea0acd8baf434dfe2d7, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: c523736615785208883485abd4d1bc07, type: 3}
   - key: b1_StartedClearing
     category: Other
     text: "Go, go, go! Time to move!"
-    clips: []
-  - key: b1_ToldPlayerBlocksDoor
-    category: Other
-    text: "You're blockin' the door."
-    clips: []
-  - key: b1_ToldPlayerToMove
-    category: Other
-    text: "You're in my way."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: a534a4bf6c815693acdbdc6832611010, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 2501642ded785fbcbce0de02f51f3007, type: 3}
   - key: b1_ReactedBang
     category: Reaction
     text: "Blinded!"
-    clips: []
-  - key: b1_ReactedFirstShot
-    category: Reaction
-    text: "Careful!"
-    clips: []
-  - key: b1_RepliedFallIn
-    category: Reply/Ack
-    text: "Roger -- moving to you."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 7f8ae395bef159edb1385b38baa5c7c5, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: dc10cc60206655599e367c59f269a2f8, type: 3}
   - key: b1_RepliedMoveTo
     category: Reply/Ack
     text: "Understood -- moving."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 3959e5344d1d5a69a005beaf02e17691, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 764eace273b75c96ba25fd28c7bf477a, type: 3}
   - key: b1_RepliedTOC
     category: Reply/Ack
     text: "Roger."
-    clips: []
-  - key: b1_RepliedToTOCMissionStart
-    category: Reply/Ack
-    text: "Copy. On our way."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: d46ffbfa8c735779b2d2524dce3c7d4c, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 20d868fe0bc154b3a152bab13f2756e5, type: 3}
   - key: b1_ReportedAlreadyBusy
     category: Report
     text: "I'm busy!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 03006c011b2d5de38198a76af576be66, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: d3efd083ce375dcab9b25b7134a8d01b, type: 3}
   - key: b1_ReportedCivilianRestrained
     category: Report
     text: "Civilian restrained."
-    clips: []
-  - key: b1_ReportedCivilianSpotted
-    category: Report
-    text: "Gotta contact..."
-    clips: []
-  - key: b1_ReportedContinuingClear2Minus
-    category: Report
-    text: "Moving forward!"
-    clips: []
-  - key: b1_ReportedContinuingClear2Plus
-    category: Report
-    text: "Moving forward! Trailers!"
-    clips: []
-  - key: b1_ReportedDeadSuspect
-    category: Report
-    text: "Suspect down!"
-    clips: []
-  - key: b1_ReportedDeployingBreachSG
-    category: Report
-    text: "Breaching now."
-    clips: []
-  - key: b1_ReportedDeployingC2
-    category: Report
-    text: "Beginning breach."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 29d0f24a24ef5905b77fa0e8ca748b5a, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 8bfb5829cd3d5935b9209b65c5c6ca9a, type: 3}
   - key: b1_ReportedDeployingFlashbang
     category: Report
     text: "Droppin' bang."
-    clips: []
-  - key: b1_ReportedDeployingToolkit
-    category: Report
-    text: "Unlocking it."
-    clips: []
-  - key: b1_ReportedDoorAlreadyClosed
-    category: Report
-    text: "Already closed."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 18d7f59ac2aa5189aa6570074a60d1c9, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: ba35446222be52f6bb5bcbd1f59ecce9, type: 3}
   - key: b1_ReportedDoorBlocked
     category: Report
     text: "Something's in the way!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: f1cf99c85ba85b60b104688b279a44ac, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: f41b5f42626b5b559be9c249e1c23e01, type: 3}
   - key: b1_ReportedDoorLocked
     category: Report
     text: "Door locked."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 624da425fea35089ac6bf663c3361bc6, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 0583081ec565597a99037ef17c936502, type: 3}
   - key: b1_ReportedDoorOpen
     category: Report
     text: "Door's unlocked."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 6d2ff8091fdf5ee99e08d4d5d8a4c9bc, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: cca7586e5dd05bf49880550d086c3fae, type: 3}
   - key: b1_ReportedDoorUnlocked
     category: Report
     text: "It's unlocked."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: ef05de03d1a255079b729585c6617023, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 13dbd1d2cdbd5ed38fe5793f664cfac8, type: 3}
   - key: b1_ReportedGenericOrderReply
     category: Report
     text: "Copy - on it."
-    clips: []
-  - key: b1_ReportedNoGun
-    category: Report
-    text: "Nothing there"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 08b9b120035c5ea1b3fe7dd15374321d, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 390274a1295957cd91c4fc98c334fa67, type: 3}
   - key: b1_ReportedSuspectDown
     category: Report
     text: "Bad guy down!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: de64ba820b595d2b956b07266e5abe28, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 97c83d526c3358ecb1c7614eddda5df5, type: 3}
   - key: b1_ReportedSuspectNeutralized
     category: Report
     text: "Suspect down!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: c042b52c2f7651309b2dcc89d948996d, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: a58c4d2e5bc651b48b0dc03ff931ca60, type: 3}
   - key: b1_ReportedSuspectRestrained
     category: Report
     text: "Suspect secured."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: d864f903b484568cbf43049689c628f0, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: e2b11b40cd775f8d8df5f163cdf9ae7f, type: 3}
   - key: b1_ReportedSuspectsAndCivsSeen
     category: Report
     text: "We got a party... Numerous guys and guns..."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 8acac594e5505ca98b15afb9eee2d6a2, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: a87b3dd4426e56c189be90c5deec1147, type: 3}
   - key: b1_ReportedSuspectSpotted
     category: Report
     text: "Suspect in sight!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 0e1620622d3d57ddb2054897b5539be6, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 68f1a56f9e4156d8a2ab7c6484782140, type: 3}
   - key: b1_ReportedSuspectWillNotComply
     category: Report
     text: "This one won't give up."
-    clips: []
-  - key: b1_ReportedTaserUnavailable
-    category: Report
-    text: "None availble!"
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: a08ec6c4d65554bf9c5b33d0511426aa, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: a9cf709e306656a8b76e10c1f35784f7, type: 3}
   - key: b1_ReportedThresholdClear
     category: Report
     text: "No visible threats."
-    clips: []
-  - key: b1_ReportedTrapDisabled
-    category: Report
-    text: "Trap removed."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 7e15ff706f49543fa078a669346378f9, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: be391448215156c6af3073a4970b344e, type: 3}
   - key: b1_ReportedTwoCiviliansSeen
     category: Report
     text: "Two unarmed contacts..."
-    clips: []
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 6a07ecfe09245f2dad97c84da80adffb, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 99a345a8678153dfbb6625d60fefbbc6, type: 3}
   - key: b1_ReportedTwoSuspectsSeen
     category: Report
     text: "Two armed suspects visible..."
-    clips: []
-  - key: b1_ReportedWeaponSecured
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 1ec88cf1a1405b03b6650ab6799e25b8, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: f0b1474b66365bbf8db134be396690b9, type: 3}
+  - key: b1_ReportedHit
     category: Report
-    text: "Weapon secured!"
-    clips: []
+    text: "I'm hit!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: e40875726439567ca55c1a33fbc2bbcc, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: f872a6ef32c157a5840d5e8422cf71df, type: 3}
+  - key: b1_ReportedOfficerDown
+    category: Report
+    text: "Officer down!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 4bc22fd3282d5265a9b48e1b051bec42, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: f5296391d1e55037beef62ccd12a4e94, type: 3}
+  - key: b1_ReactedDeath
+    category: Reaction
+    text: "(death)"
+    voices: []
+  - key: b1_ReportedRestraining
+    category: Report
+    text: "Restraining."
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: bf349dadbef952a4a423d8a6543043cb, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 90b86138a1215f42b032b61b17f8f279, type: 3}
+  - key: b1_ReportedCuffsOn
+    category: Report
+    text: "Cuffs on!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: e5652d1dc6c850978d9e3ac65bbb68f9, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: c912548761f75ffab49897aece6b93a6, type: 3}
+  - key: b1_ReportedPersonDetected
+    category: Report
+    text: "Person detected!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 5cd51f6d7dbe5145b665007a4a8d8559, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 5d99a2c9cb4c5f7b937ed5c289e17d77, type: 3}
+  - key: b1_AnnouncedComply
+    category: Announce/Shout
+    text: "Police! Drop your weapon!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 330abd9f15345d9c9295c45c12aab500, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 920395a7dd7f5cd3a440911cc162372d, type: 3}
+  - key: b1_ReportedReloading
+    category: Report
+    text: "Reloading!"
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 47a65451ab7d5f878f515f50a4504615, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 6f5e1e6a3a08564296dac2bfbb4d5082, type: 3}
+  - key: b1_ReportedMirrorSuspects
+    category: Report
+    text: "I see suspects."
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 97b4a80267815498bfd95f37b3d87fd7, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: 7ed1ad3d98ba55cfbeab09480b3433d5, type: 3}
+  - key: b1_ReportedMirrorCivilians
+    category: Report
+    text: "Civilians inside."
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: ed26d8934e4f56768ba957db730e4f69, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: bccd184046485c3f8d7f4a89b3c495e5, type: 3}
+  - key: b1_ReportedStatus
+    category: Report
+    text: "Status report."
+    voices:
+    - voice: Alpha
+      clips:
+      - {fileID: 8300000, guid: 251e5d190cc65c87b93df26139bf242d, type: 3}
+    - voice: Bravo
+      clips:
+      - {fileID: 8300000, guid: f23974b7c1365f59bcaa848f34395f8b, type: 3}

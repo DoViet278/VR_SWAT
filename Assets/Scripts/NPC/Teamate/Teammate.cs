@@ -161,15 +161,8 @@ public class Teammate : MonoBehaviour
     [Tooltip("Giảm cường độ choáng của flashbang (0 = như dân thường, 1 = miễn nhiễm).")]
     [SerializeField, Range(0f, 1f)] private float _flashResistance = 0.6f;
 
-    [Header("Giọng nói: NPCVoice, gán clip tay trong Assets/Audios/NPC/Teammate_Voice (Lines)")]
-    [SerializeField] private NPCVoice _npcVoice;
-    [SerializeField] private AudioSource _voice;
-    // Mảng clip cũ (dự phòng khi bộ giọng chưa có clip cho câu đó). Ẩn: chỉ gán clip ở một chỗ là bộ giọng.
-    [SerializeField, HideInInspector] private AudioClip[] _shoutClips;
-    [SerializeField, HideInInspector] private AudioClip[] _doorLockedClips;
-    [SerializeField, HideInInspector] private AudioClip[] _roomClearClips;
-    [SerializeField, HideInInspector] private AudioClip[] _hitClips;
-    [SerializeField, HideInInspector] private AudioClip[] _ackClips;
+    [Header("Giọng nói: CharacterVoice (giọng theo callsign), câu và clip trong Voice Officer")]
+    [SerializeField] private CharacterVoice _npcVoice;
     [SerializeField] private float _hitVoiceCooldown = 3f;
 
     [Header("Test lệnh (Play mode: tick để ra lệnh, đồng đội NÀY thực hiện; làm xong ô mới tự bỏ tick, bỏ tick = hủy)")]
@@ -442,14 +435,8 @@ public class Teammate : MonoBehaviour
         _npc = GetComponent<NPC>();
         _locomotion = GetComponent<NPCLocomotion>();
         _agent = GetComponent<BehaviorGraphAgent>();
-        if (_voice == null) _voice = GetComponent<AudioSource>();
-        if (_npcVoice == null) _npcVoice = GetComponent<NPCVoice>();
-        // Tiếng cũ (legacy): cùng khoảng nghe với NPCVoice, càng gần càng to, ngoài Max Distance im hẳn.
-        if (_voice != null)
-        {
-            if (_npcVoice != null) NPCVoice.ApplyFalloff(_voice, _npcVoice.MinDistance, _npcVoice.MaxDistance);
-            else NPCVoice.ApplyFalloff(_voice, _voice.minDistance, _voice.maxDistance);
-        }
+        if (_npcVoice == null) _npcVoice = GetComponent<CharacterVoice>();
+        if (_npcVoice != null) _npcVoice.Voice = _callSign; // Alpha / Bravo: chung câu, khác giọng
         _lookPoint = new GameObject($"{name}_LookPoint").transform;
         if (_npc != null) _npc.SetMaxHealth(_maxHealth);
         ApplyDamageScale();
@@ -678,7 +665,7 @@ public class Teammate : MonoBehaviour
     {
         if (IsDead || Time.time < _nextHitVoice) return;
         _nextHitVoice = Time.time + _hitVoiceCooldown;
-        Say("I'm hit!", NPCVoiceLine.Hit, _hitClips);
+        Say("I'm hit!", VoiceLine.Hit);
     }
 
     private void OnNpcDied()
@@ -882,54 +869,42 @@ public class Teammate : MonoBehaviour
 
     // ---------- Giọng nói ----------
 
-    /// <summary>Nói một câu: phát clip (nếu có), log ra Console và gọi OnSay (gắn phụ đề). Không dùng text-to-speech.</summary>
-    public void Say(string line, AudioClip[] clips = null)
-    {
-        Debug.Log($"[{_callSign}] {line}", this);
-        OnSay?.Invoke(line);
-        PlayLegacy(clips);
-    }
-
     /// <summary>
-    /// Nói câu voiceLine qua NPCVoice (bộ giọng Officer: ưu tiên, cooldown, không lặp clip). Không có NPCVoice / chưa
-    /// có clip cho câu đó thì phát mảng clip cũ (legacy). Luôn log + OnSay(text) làm phụ đề.
+    /// Nói câu voiceLine bằng giọng của đồng đội (clip trong Voice Officer, chưa có clip thì im). text chỉ để log và
+    /// phát qua OnSay.
     /// </summary>
-    public void Say(string text, NPCVoiceLine voiceLine, AudioClip[] legacy = null)
+    public void Say(string text, VoiceLine voiceLine, VoiceLine? fallback = null)
     {
         Debug.Log($"[{_callSign}] {text}", this);
         OnSay?.Invoke(text);
-        if (_npcVoice != null && _npcVoice.Play(voiceLine)) return;
-        PlayLegacy(legacy);
+        if (_npcVoice != null && !_npcVoice.Play(voiceLine) && fallback is VoiceLine other) _npcVoice.Play(other);
     }
 
-    private void PlayLegacy(AudioClip[] clips)
-    {
-        if (_voice == null || clips == null || clips.Length == 0) return;
-        AudioClip clip = clips[Random.Range(0, clips.Length)];
-        if (clip != null) _voice.PlayOneShot(clip);
-    }
-
-    public void SayDoorLocked() => Say("Door is locked.", NPCVoiceLine.DoorLocked, _doorLockedClips);
-    public void SayRoomClear() => Say("Room clear!", NPCVoiceLine.RoomClear, _roomClearClips);
-    public void SayAck() => Say("Copy.", NPCVoiceLine.Ack, _ackClips);
-    public void SayPicking() => Say("Picking the lock, cover me.", NPCVoiceLine.Moving, _ackClips);
-    public void SayUnlocked() => Say("Lock's picked.", NPCVoiceLine.DoorOpened, _ackClips);
-    public void SayFlashOut() => Say("Flashbang out!", NPCVoiceLine.FlashOut, _ackClips);
-    public void SayContact() => Say("Contact!", NPCVoiceLine.Contact);
-    public void SayStacked() => Say("Stacked up.", NPCVoiceLine.Stacked);
-    public void SayMoving() => Say("Moving.", NPCVoiceLine.Moving, _ackClips);
-    public void SayRestraining() => Say("Restraining.", NPCVoiceLine.Restraining);
-    public void SayPersonDetected() => Say("Person detected!", NPCVoiceLine.PersonDetected);
-    public void SayCuffsOn() => Say("Cuffs on!", NPCVoiceLine.CuffsOn);
+    public void SayDoorLocked() => Say("Door is locked.", VoiceLine.DoorLocked);
+    public void SayRoomClear() => Say("Room clear!", VoiceLine.RoomClear);
+    public void SayAck() => Say("Copy.", VoiceLine.Ack);
+    public void SayPicking() => Say("Picking the lock, cover me.", VoiceLine.Moving);
+    public void SayUnlocked() => Say("Lock's picked.", VoiceLine.DoorOpened);
+    public void SayFlashOut() => Say("Flashbang out!", VoiceLine.FlashOut);
+    public void SayContact() => Say("Contact!", VoiceLine.Contact);
+    public void SayStacked() => Say("Stacked up.", VoiceLine.Stacked);
+    public void SayMoving() => Say("Moving.", VoiceLine.Moving);
+    public void SayRestraining() => Say("Restraining.", VoiceLine.Restraining);
+    public void SayPersonDetected() => Say("Person detected!", VoiceLine.PersonDetected);
+    public void SayCuffsOn() => Say("Cuffs on!", VoiceLine.CuffsOn);
 
     /// <summary>Báo kết quả soi gương dưới cửa.</summary>
     public void SayMirror(int suspects, int civilians)
     {
-        if (suspects > 0)
-            Say(civilians > 0 ? $"I see suspects. {suspects} suspect(s), {civilians} civilian(s)." : $"I see suspects. {suspects} suspect(s).",
-                NPCVoiceLine.MirrorSuspects);
-        else if (civilians > 0) Say($"Civilians inside. {civilians} civilian(s).", NPCVoiceLine.MirrorCivilians);
-        else Say("Looks clear.", NPCVoiceLine.MirrorClear);
+        if (suspects > 0 && civilians > 0)
+            Say($"I see suspects. {suspects} suspect(s), {civilians} civilian(s).", VoiceLine.MirrorMixed, VoiceLine.MirrorSuspects);
+        else if (suspects > 0)
+            Say($"I see suspects. {suspects} suspect(s).", suspects > 1 ? VoiceLine.MirrorTwoSuspects : VoiceLine.MirrorSuspects,
+                VoiceLine.MirrorSuspects);
+        else if (civilians > 0)
+            Say($"Civilians inside. {civilians} civilian(s).", civilians > 1 ? VoiceLine.MirrorTwoCivilians : VoiceLine.MirrorCivilians,
+                VoiceLine.MirrorCivilians);
+        else Say("Looks clear.", VoiceLine.MirrorClear);
     }
 
     private void Set<T>(string variable, T value)

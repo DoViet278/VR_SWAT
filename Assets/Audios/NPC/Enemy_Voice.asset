@@ -13,12 +13,23 @@ MonoBehaviour:
   m_Name: Enemy_Voice
   m_EditorClassIdentifier: Assembly-CSharp::NPCVoiceSet
   _role: 1
-  _gender: 0
-  _basePitch: 1
+  _lines: {fileID: 11400000, guid: 8ecb6635621b4631b7506d19ba0a311c, type: 2}
+  _voices:
+  - Name: SuspectA
+    BasePitch: 1
+  - Name: SuspectB
+    BasePitch: 1
+  - Name: SuspectC
+    BasePitch: 1
+  - Name: SuspectD
+    BasePitch: 1
+  - Name: SuspectE
+    BasePitch: 1
   _entries:
   - Name: Comply
     Line: 2
-    Clips: []
+    Events:
+    - AnnouncedCompliant
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -26,7 +37,9 @@ MonoBehaviour:
     Cooldown: 1.5
   - Name: Hurt
     Line: 4
-    Clips: []
+    Events:
+    - ReactedInjuryNormal
+    - ReactedInjuryIntense
     Volume: 1
     Pitch: {x: 0.94, y: 1.06}
     Priority: 3
@@ -34,7 +47,8 @@ MonoBehaviour:
     Cooldown: 0.35
   - Name: Death
     Line: 5
-    Clips: []
+    Events:
+    - ReactedDeath
     Volume: 1
     Pitch: {x: 0.97, y: 1.03}
     Priority: 4
@@ -42,7 +56,10 @@ MonoBehaviour:
     Cooldown: 0
   - Name: Spotted
     Line: 6
-    Clips: []
+    Events:
+    - AnnouncedSpottedOfficer
+    - AnnouncedSpottedOfficerSurprised
+    - AnnouncedSpottedOfficerScared
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -50,7 +67,8 @@ MonoBehaviour:
     Cooldown: 8
   - Name: Taunt
     Line: 7
-    Clips: []
+    Events:
+    - AnnouncedNonCompliant
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -58,7 +76,10 @@ MonoBehaviour:
     Cooldown: 5
   - Name: Threaten
     Line: 8
-    Clips: []
+    Events:
+    - ThreatenedHostage
+    - TalkedToHostage
+    - RepliedToHostage
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -66,7 +87,8 @@ MonoBehaviour:
     Cooldown: 4
   - Name: Flee
     Line: 9
-    Clips: []
+    Events:
+    - AnnouncedFlee
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -74,7 +96,8 @@ MonoBehaviour:
     Cooldown: 5
   - Name: Reloading
     Line: 10
-    Clips: []
+    Events:
+    - ReportedReloading
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 1
@@ -82,7 +105,8 @@ MonoBehaviour:
     Cooldown: 4
   - Name: GrenadeOut
     Line: 11
-    Clips: []
+    Events:
+    - ReportedGrenade
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 2
@@ -90,7 +114,9 @@ MonoBehaviour:
     Cooldown: 3
   - Name: Stunned
     Line: 12
-    Clips: []
+    Events:
+    - ReactedBang
+    - ReactedPepper
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 3
@@ -98,9 +124,47 @@ MonoBehaviour:
     Cooldown: 2
   - Name: Investigate
     Line: 13
-    Clips: []
+    Events:
+    - AnnouncedInvestigate
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
     Priority: 0
+    InterruptSamePriority: 0
+    Cooldown: 6
+  - Name: Cuffed
+    Line: 3
+    Events:
+    - AnnouncedRestrained
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
+    InterruptSamePriority: 0
+    Cooldown: 1.5
+  - Name: AllyDown
+    Line: 52
+    Events:
+    - ReactedDownSuspect
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 8
+  - Name: CopDown
+    Line: 53
+    Events:
+    - ReactedDownOfficer
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 1
+    InterruptSamePriority: 0
+    Cooldown: 8
+  - Name: BreachReaction
+    Line: 54
+    Events:
+    - ReactedBreach
+    - ShotAtBreachedDoor
+    Volume: 1
+    Pitch: {x: 0.96, y: 1.04}
+    Priority: 2
     InterruptSamePriority: 0
     Cooldown: 6
