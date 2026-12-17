@@ -13,20 +13,20 @@ MonoBehaviour:
   m_Name: Enemy_NPCStats
   m_EditorClassIdentifier: Assembly-CSharp::NPCStats
   _maxHealth: 100
+  _hitBeforeDeathMax: 2.6
+  _targetTag: Player
+  _viewDistance: 10
+  _viewAngle: 120
+  _kneelColliderHeight: 1.1
   _regenPerSecond: 0
   _regenDelay: 5
   _damageTakenScale: 1
   _bodyArmor: 0
   _helmet: 0
-  _corpseLifetime: 60
-  _hitBeforeDeathMax: 2.6
-  _targetTag: Player
   _playerPriority: 4
   _targetHoldTime: 1.5
-  _attackRange: 5
+  _attackRange: 9
   _damage: 25
-  _viewDistance: 10
-  _viewAngle: 120
   _hideThreshold: 150
   _searchRadius: 10
   _coverTag: Cover
@@ -37,4 +37,3 @@ MonoBehaviour:
   _standUpTime: 0.4
   _dropWeaponTimeStanding: 1.5
   _dropWeaponTimeCrouching: 1.2
-  _kneelColliderHeight: 1.1

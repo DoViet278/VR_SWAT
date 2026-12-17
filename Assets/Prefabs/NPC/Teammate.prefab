@@ -1198,6 +1198,7 @@ MonoBehaviour:
   _readyAimError: 3
   _maxAimSettleTime: 0.8
   _maxAimCorrection: 80
+  _maxAimYaw: 60
   _aimCorrectionBlend: 0.2
   _keepHead: 0.7
   _tacticalReloadRatio: 0.4
@@ -1255,16 +1256,16 @@ MonoBehaviour:
   _rifleBlendTime: 0.25
   _upperBodyLayer: 1
   _flashbangPrefab: {fileID: 7301217664262472035, guid: f1d1c2856b965484ba57d8e75b2420a3, type: 3}
-  _flashbangs: -1
+  _flashbangs: 1
   _flashbangApex: 0.4
   _flashApexOptions:
   - 0.1
   - 0.25
   - 0.4
   - 0.6
-  _flashMinDepth: 1
+  _flashMinDepth: 2
   _flashbangRadius: 0.09
-  _throwRange: {x: 5, y: 18}
+  _throwRange: {x: 3, y: 8}
   _replanInterval: 0.5
   _cooldown: 4
   _throwImmediatelyWhenOutOfAmmo: 1
@@ -1550,6 +1551,8 @@ MonoBehaviour:
   _twistSpeed: 150
   _gunRadius: 0.04
   _searchInterval: 0.1
+  _lowerOnly: 1
+  _releaseDelay: 0.4
 --- !u!1 &1932291266078926935
 GameObject:
   m_ObjectHideFlags: 0

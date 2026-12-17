@@ -3020,10 +3020,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 990053212}
     m_Modifications:
-    - target: {fileID: 954515117169286315, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 29faca423990e8f4a9bd2b8cefecd5de, type: 2}
     - target: {fileID: 4315822360699744385, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
       propertyPath: m_LocalPosition.x
       value: 10.3
@@ -27822,21 +27818,20 @@ MonoBehaviour:
   _bravo: {fileID: 0}
   _stepTimeout: 10
   _moveOneByOne: 1
-  _entryDelay: 0.4
-  _flashWait: 1.5
+  _entryGap: 0.2
   _roomClearQuiet: 2
   _autoPickLock: 1
   _guardRadius: 10
   _restrainRange: 12
   _autoRestrain: 0
   _autoRestrainDelay: 5
-  _sliceTime: 1.5
-  _flashTurnAwayMax: 4
+  _slicePieTime: 0.5
+  _flashBangMaxWait: 2.5
+  _turnAwayFromFlash: 0
   _mirrorRange: 8
   _doorRange: 6
   _cuffMenuRange: 3
   _reportDistance: 2.5
-  _complyTimeout: 12
   _headingDeadZone: 35
   _headingTurnSpeed: 150
   _testKeys: 1
@@ -28827,10 +28822,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 990053212}
     m_Modifications:
-    - target: {fileID: 954515117169286315, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 29faca423990e8f4a9bd2b8cefecd5de, type: 2}
     - target: {fileID: 4315822360699744385, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
       propertyPath: m_LocalPosition.x
       value: 11
@@ -31225,10 +31216,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 990053212}
     m_Modifications:
-    - target: {fileID: 954515117169286315, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 29faca423990e8f4a9bd2b8cefecd5de, type: 2}
     - target: {fileID: 4315822360699744385, guid: dc2a4dc6e6e0b6940abe5962a728e418, type: 3}
       propertyPath: m_LocalPosition.x
       value: -2.26
