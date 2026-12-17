@@ -1856,10 +1856,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCVoice
   _voiceSet: {fileID: 11400000, guid: 3e6eab8d4f36fde40aac63b21f14aac6, type: 2}
+  _lines: {fileID: 0}
+  _voice: 
   _source: {fileID: 6334735445276922336}
   _mixerGroup: {fileID: 0}
+  _spatial: 1
   _configureSource: 1
-  _minDistance: 1.5
+  _minDistance: 3
   _maxDistance: 25
   _spatialize: 1
   OnLine:

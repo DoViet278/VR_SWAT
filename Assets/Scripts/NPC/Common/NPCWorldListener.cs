@@ -89,7 +89,10 @@ public class NPCWorldListener : MonoBehaviour
     {
         if (door == null) return;
         if (to == DoorState.Breached)
+        {
             NPCHearing.Report(door.transform.position, DoorBreachRadius, NoiseType.DoorBreach, door.gameObject);
+            VoiceReactions.DoorBreached(door.transform.position);
+        }
         else if (to == DoorState.Open && from == DoorState.Closed)
             NPCHearing.Report(door.transform.position, DoorOpenRadius, NoiseType.DoorOpen, door.gameObject);
     }

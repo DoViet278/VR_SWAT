@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.AI;
+using VRSwat;
 using T = NPCPlayModeTests;
 
 /// <summary>
-/// Test Play Mode: Voice.Sets — Enemy / Teammate / Hostage dùng đúng bộ giọng (Enemy_Voice / Teammate_Voice /
-/// Hostage_Voice), mọi clip nằm trong thư mục chung Audios/NPC/Clips, câu có clip thì phát được, câu trống thì im.
+/// Test Play Mode: Voice.Sets — 4 bộ giọng map được mọi loại câu vào Voice Lines, prefab dùng đúng bộ giọng, mỗi NPC
+/// một giọng riêng, giọng thiếu clip thì im (không mượn giọng khác).
 /// </summary>
 [InitializeOnLoad]
 public static class VoiceSetPlayModeTests
@@ -19,42 +19,104 @@ public static class VoiceSetPlayModeTests
 
     private static IEnumerator<float> Test()
     {
-        List<Teammate> mates = T.ShowTeammates();
-        Vector3 anchor = mates.Count > 0 ? mates[0].transform.position : Camera.main.transform.position;
-        T.MovePlayerAway(anchor, 45f);
-        var subjects = new List<(string label, GameObject go, string set)>();
-        if (mates.Count > 0) subjects.Add(("Teammate", mates[0].gameObject, NPCVoiceSetupTool.TeammateVoice));
-        foreach ((string label, string prefab, string set) in new[]
+        foreach (string path in new[]
                  {
-                     ("Enemy", "Assets/Prefabs/NPC/Enemy.prefab", NPCVoiceSetupTool.EnemyVoice),
-                     ("Hostage", "Assets/Prefabs/NPC/Hostage.prefab", NPCVoiceSetupTool.HostageVoice),
+                     NPCVoiceSetupTool.TeammateVoice, NPCVoiceSetupTool.EnemyVoice,
+                     NPCVoiceSetupTool.HostageVoice, NPCVoiceSetupTool.PlayerVoiceSet,
                  })
         {
-            NavMesh.SamplePosition(anchor + Random.insideUnitSphere * 10f, out NavMeshHit hit, 10f, NavMesh.AllAreas);
-            GameObject go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(prefab), hit.position, Quaternion.identity);
-            subjects.Add((label, go, set));
+            var set = AssetDatabase.LoadAssetAtPath<NPCVoiceSet>(path);
+            if (!T.Check(set != null && set.Lines != null, $"{path}: có bộ giọng + Voice Lines")) continue;
+            List<string> problems = VoiceLinesValidator.Problems(set).ToList();
+            T.Check(problems.Count == 0, $"{set.name}: cấu hình đúng {string.Join(" | ", problems)}");
         }
-        yield return 1f;
 
-        foreach ((string label, GameObject go, string setPath) in subjects)
+        foreach ((string prefab, string set) in new[]
+                 {
+                     ("Assets/Prefabs/NPC/Teammate.prefab", NPCVoiceSetupTool.TeammateVoice),
+                     ("Assets/Prefabs/NPC/Enemy.prefab", NPCVoiceSetupTool.EnemyVoice),
+                     ("Assets/Prefabs/NPC/Hostage.prefab", NPCVoiceSetupTool.HostageVoice),
+                 })
         {
-            NPCVoice voice = go.GetComponent<NPCVoice>();
-            if (!T.Check(voice != null && voice.VoiceSet != null, $"{label}: có NPCVoice + bộ giọng")) continue;
-            T.Check(AssetDatabase.GetAssetPath(voice.VoiceSet) == setPath, $"{label}: dùng {System.IO.Path.GetFileName(setPath)} ({AssetDatabase.GetAssetPath(voice.VoiceSet)})");
-            foreach (NPCVoiceSet.Entry e in voice.VoiceSet.Entries)
-                foreach (AudioClip c in e.Clips.Where(c => c != null))
-                    T.Check(AssetDatabase.GetAssetPath(c).StartsWith(NPCVoiceSetupTool.ClipsFolder + "/"), $"{label}.{e.Line}: clip {c.name} trong thư mục Clips");
-            NPCVoiceSet.Entry withClip = voice.VoiceSet.Entries.FirstOrDefault(e => e.Clips.Any(c => c != null) && e.Line != NPCVoiceLine.Death);
-            NPCVoiceSet.Entry empty = voice.VoiceSet.Entries.FirstOrDefault(e => !e.Clips.Any(c => c != null));
-            if (withClip != null) T.Check(voice.Play(withClip.Line) && voice.IsSpeaking, $"{label}: câu {withClip.Line} (có clip) phát được");
-            else T.Log($"   ({label}: chưa gán clip câu nào)");
-            yield return 0.1f;
-            if (empty != null) T.Check(!voice.Play(empty.Line), $"{label}: câu {empty.Line} (chưa có clip) thì im");
+            CharacterVoice voice = AssetDatabase.LoadAssetAtPath<GameObject>(prefab).GetComponent<CharacterVoice>();
+            T.Check(voice != null && AssetDatabase.GetAssetPath(voice.VoiceSet) == set, $"{prefab}: dùng {set}");
         }
-        var names = voice_labels(subjects.Select(s => s.go.GetComponent<NPCVoice>()?.VoiceSet).Where(s => s != null));
-        T.Log($"   (thông tin) {names}");
+
+        // Dữ liệu giả: một sự kiện có 2 câu; giọng A thu cả hai, giọng B chỉ thu câu thứ hai, giọng C chưa thu.
+        AudioClip[] clips = AssetDatabase.FindAssets("t:AudioClip", new[] { VoiceLines.VoiceRoot })
+            .Take(3).Select(g => AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+        if (!T.Check(clips.Length == 3, "Có ít nhất 3 clip trong Audios/Voice để test")) yield break;
+        var lines = ScriptableObject.CreateInstance<VoiceLines>();
+        lines.name = "TestLines";
+        lines.lines = new[]
+        {
+            Line("t1_AnnouncedFlee", ("A", clips[0])),
+            Line("t2_AnnouncedFlee", ("A", clips[1]), ("B", clips[2])),
+        };
+        var testSet = ScriptableObject.CreateInstance<NPCVoiceSet>();
+        testSet.Setup(VoiceRole.Suspect, lines, "A", "B");
+
+        CharacterVoice first = Spawn(testSet), second = Spawn(testSet);
+        yield return 0.2f;
+        T.Check(first.Voice != second.Voice, $"2 NPC cùng vai nhận 2 giọng khác nhau ({first.Voice}, {second.Voice})");
+
+        first.Voice = "A";
+        second.Voice = "B";
+        T.Check(first.Play(VoiceLine.Flee) && (first.Source.clip == clips[0] || first.Source.clip == clips[1]), "Giọng A phát clip của A");
+        T.Check(second.Play(VoiceLine.Flee) && second.Source.clip == clips[2], "Giọng B chỉ phát câu B có clip");
+
+        CharacterVoice silent = Spawn(testSet);
+        silent.Voice = "C";
+        T.Check(!silent.Play(VoiceLine.Flee) && !silent.IsSpeaking, "Giọng chưa có clip thì im, không mượn giọng khác");
+
+        T.Check(!first.Play(VoiceLine.Death), "Chưa có clip chết: không phát");
+        T.Check(!first.IsSpeaking && !first.Play(VoiceLine.Flee), "Chết rồi thì im hẳn");
+
+        foreach (CharacterVoice v in new[] { first, second, silent }) Object.Destroy(v.gameObject);
+
+        // Phản ứng theo sự kiện: 2 nghi phạm gần nhau, cảnh sát gục thì chỉ MỘT người nói.
+        var reactLines = ScriptableObject.CreateInstance<VoiceLines>();
+        reactLines.lines = new[] { Line("t_ReactedDownOfficer", ("A", clips[0])) };
+        var reactSet = ScriptableObject.CreateInstance<NPCVoiceSet>();
+        reactSet.Setup(VoiceRole.Suspect, reactLines, "A");
+        var prefabEnemy = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/NPC/Enemy.prefab");
+        Vector3 anchor = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+        T.ShowTeammates();
+        UnityEngine.AI.NavMesh.SamplePosition(anchor, out UnityEngine.AI.NavMeshHit spot, 20f, UnityEngine.AI.NavMesh.AllAreas);
+        GameObject e1 = Object.Instantiate(prefabEnemy, spot.position, Quaternion.identity);
+        GameObject e2 = Object.Instantiate(prefabEnemy, spot.position + Vector3.right, Quaternion.identity);
+        yield return 0.5f;
+        foreach (GameObject e in new[] { e1, e2 })
+        {
+            CharacterVoice v = e.GetComponent<CharacterVoice>();
+            v.Stop();
+            v.VoiceSet = reactSet;
+        }
+        VoiceReactions.Chance = 1f;
+        VoiceReactions.ResetCooldowns();
+        VoiceReactions.CopDown(spot.position);
+        int speaking = new[] { e1, e2 }.Count(e => e.GetComponent<CharacterVoice>().IsSpeaking);
+        T.Check(speaking == 1, $"Cảnh sát gục: đúng 1 nghi phạm nói ({speaking})");
+        VoiceReactions.Chance = 0.5f;
+        Object.Destroy(e1);
+        Object.Destroy(e2);
+
+        PlayerVoice.Say(VoiceLine.ShoutCompliance);
+        CharacterVoice player = PlayerVoice.Current;
+        T.Check(player != null && player.Voice == "Lead" && Mathf.Approximately(player.Source.spatialBlend, 0f), "Người chơi: giọng Lead, âm 2D");
     }
 
-    private static string voice_labels(IEnumerable<NPCVoiceSet> sets) =>
-        string.Join(" | ", sets.Select(s => $"{s.name}: {s.Entries.Count(e => e.Clips.Any(c => c != null))}/{s.Entries.Count} câu có clip"));
+    private static CharacterVoice Spawn(NPCVoiceSet set)
+    {
+        var go = new GameObject("NPCTest_Voice");
+        var voice = go.AddComponent<CharacterVoice>();
+        voice.VoiceSet = set;
+        return voice;
+    }
+
+    private static VoiceLines.Line Line(string key, params (string voice, AudioClip clip)[] voices) => new()
+    {
+        key = key,
+        voices = voices.Select(v => new VoiceLines.VoiceClips { voice = v.voice, clips = new[] { v.clip } }).ToArray(),
+    };
 }

@@ -188,6 +188,7 @@ namespace VRSwat.Doors
                     if (pickingLoop != null && !pickingLoop.isPlaying)
                         pickingLoop.Play();
 
+                    PlayerVoice.Say(VoiceLine.PickingLock);
                     PickStarted?.Invoke(this, Target);
                 }
 

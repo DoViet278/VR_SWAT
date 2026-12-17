@@ -36,8 +36,6 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
     [Tooltip("Dưới tỉ lệ máu này thì viền đỏ liên tục.")]
     [SerializeField, Range(0f, 1f)] private float _lowHealthRatio = 0.35f;
     [SerializeField, Range(0f, 1f)] private float _hapticAmplitude = 0.7f;
-    [SerializeField] private AudioClip[] _hurtClips;
-    [SerializeField] private AudioClip _deathClip;
 
     [Header("Chết")]
     [SerializeField] private string _deathText = "YOU ARE DOWN";
@@ -62,7 +60,6 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
     private TextMeshProUGUI _text;
     private float _flashUntil;
     private float _deathFade;
-    private AudioSource _audio;
 
     public float Health => _health;
     public float MaxHealth => _maxHealth;
@@ -139,7 +136,7 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
         _flashUntil = Time.time + _hitFlashTime;
         Haptic(XRNode.LeftHand, info.Type == DamageType.Explosion ? 1f : _hapticAmplitude);
         Haptic(XRNode.RightHand, info.Type == DamageType.Explosion ? 1f : _hapticAmplitude);
-        PlayClip(_hurtClips != null && _hurtClips.Length > 0 ? _hurtClips[Random.Range(0, _hurtClips.Length)] : null);
+        if (!IsDead) PlayerVoice.Say(VoiceLine.Hurt);
         OnDamaged?.Invoke(amount);
         AnyDamaged?.Invoke(this, amount, info);
         if (IsDead) Die();
@@ -155,7 +152,7 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
     private void Die()
     {
         Debug.LogWarning("[Player] Người chơi đã bị hạ.", this);
-        PlayClip(_deathClip);
+        PlayerVoice.Say(VoiceLine.Death);
         OnDied?.Invoke();
         Died?.Invoke(this);
         if (_reloadSceneOnDeath) StartCoroutine(ReloadAfter(_reloadDelay));
@@ -221,18 +218,6 @@ public class SwatPlayerHealth : MonoBehaviour, IDamageable
         _text.raycastTarget = false;
         _text.enabled = false;
         return true;
-    }
-
-    private void PlayClip(AudioClip clip)
-    {
-        if (clip == null) return;
-        if (_audio == null)
-        {
-            _audio = gameObject.AddComponent<AudioSource>();
-            _audio.playOnAwake = false;
-            _audio.spatialBlend = 0f;
-        }
-        _audio.PlayOneShot(clip);
     }
 
     private static void Haptic(XRNode node, float amplitude)

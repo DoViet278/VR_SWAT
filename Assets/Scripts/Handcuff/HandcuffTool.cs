@@ -241,6 +241,8 @@ namespace VRSwat.Restraints
 
             SendHaptic(hapticAmplitude, hapticDuration);
 
+            PlayerVoice.Say(target.Hostage != null ? VoiceLine.CivilianSecured : VoiceLine.Arrest);
+
             if (target.Hostage != null)
             {
                 onCuffed?.Invoke(target.Hostage);

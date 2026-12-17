@@ -508,6 +508,35 @@ public class SquadController : MonoBehaviour
         return true;
     }
 
+    /// <summary>Câu người chơi đọc khi ra lệnh (null = lệnh không có câu).</summary>
+    private static VoiceLine? OrderLine(SquadCommand cmd) => cmd switch
+    {
+        SquadCommand.FallIn => VoiceLine.OrderFallIn,
+        SquadCommand.StackUp => VoiceLine.OrderStackUp,
+        SquadCommand.MoveTo or SquadCommand.MoveForward => VoiceLine.OrderMoveTo,
+        SquadCommand.OpenDoor => VoiceLine.OrderOpenDoor,
+        SquadCommand.OpenAndClear => VoiceLine.OrderOpenAndClear,
+        SquadCommand.OpenFlashAndClear => VoiceLine.OrderOpenFlashAndClear,
+        SquadCommand.BreachAndClear => VoiceLine.OrderBreachAndClear,
+        SquadCommand.ThrowFlash or SquadCommand.OpenAndFlash => VoiceLine.OrderThrowFlash,
+        SquadCommand.PickLock => VoiceLine.OrderPickLock,
+        SquadCommand.Restrain => VoiceLine.OrderRestrain,
+        _ => null,
+    };
+
+    /// <summary>Đồng đội đáp "Copy" sau khi người chơi nói xong (lệnh vẫn thực hiện ngay).</summary>
+    private void AckAfterPlayer(Teammate mate, int serial)
+    {
+        if (!PlayerVoice.IsSpeaking) mate.SayAck();
+        else StartCoroutine(AckLater(mate, serial));
+    }
+
+    private IEnumerator AckLater(Teammate mate, int serial)
+    {
+        while (PlayerVoice.IsSpeaking) yield return null;
+        if (serial == CommandSerial && mate != null) mate.SayAck();
+    }
+
     /// <summary>
     /// Ra lệnh cho cả đội. flashFirst null = dùng FlashFirst hiện tại. issuerPos null = vị trí đầu người chơi
     /// (dùng để kiểm tra đứng đúng phía cửa). lead: đồng đội làm việc chính (mở cửa, phá khóa, ném flash, đi / vào
@@ -515,7 +544,7 @@ public class SquadController : MonoBehaviour
     /// Trả false nếu lệnh không hợp lệ.
     /// </summary>
     public bool Issue(SquadCommand cmd, DoorController door = null, bool? flashFirst = null, Vector3? issuerPos = null,
-        Teammate lead = null, Vector3? point = null)
+        Teammate lead = null, Vector3? point = null, bool playerOrder = false)
     {
         Transform head = Teammate.PlayerHead;
         Vector3 playerPos = issuerPos ?? (head != null ? head.position : transform.position);
@@ -541,7 +570,8 @@ public class SquadController : MonoBehaviour
         bool clears = cmd is SquadCommand.OpenAndClear or SquadCommand.OpenFlashAndClear or SquadCommand.BreachAndClear;
         Debug.Log($"[Squad] Lệnh {cmd}{(CurrentDoor != null ? $" cửa {door.name}" : "")}{(point.HasValue && NeedsPoint(cmd) ? $" tới {point.Value}" : "")}" +
                   $"{(flash && clears ? " + flashbang" : "")}{(Lead != null ? $", {Lead.CallSign} thực hiện" : "")}.", this);
-        if (cmd != SquadCommand.ReportStatus) (Lead ?? Opener).SayAck();
+        if (playerOrder && OrderLine(cmd) is VoiceLine order) PlayerVoice.Say(order);
+        if (cmd != SquadCommand.ReportStatus) AckAfterPlayer(Lead ?? Opener, serial);
 
         if (cmd == SquadCommand.FallIn) ObserverManager.InvokeEvent(CONST.CMD_FALL_IN);
         else if (door != null) ObserverManager.InvokeEvent(CONST.CMD_DOOR, door.gameObject);
@@ -837,7 +867,7 @@ public class SquadController : MonoBehaviour
         if (Opener != null)
         {
             if (locked) Opener.SayDoorLocked();
-            else Opener.Say("Can't open the door!", NPCVoiceLine.DoorLocked);
+            else Opener.Say("Can't open the door!", VoiceLine.DoorBlocked);
         }
         HoldAll(look, door);
         if (!waitForPlayer) yield break;
@@ -1118,7 +1148,8 @@ public class SquadController : MonoBehaviour
             cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
             yield break;
         }
-        yield return ReturnAndReport(cuffer, t => t.SayCuffsOn());
+        yield return ReturnAndReport(cuffer, t =>
+            t.Say("Cuffs on!", suspect ? VoiceLine.SuspectSecured : VoiceLine.CivilianSecured, VoiceLine.CuffsOn));
     }
 
 
@@ -1211,7 +1242,7 @@ public class SquadController : MonoBehaviour
                      $"{civFree} civilian(s) unsecured, {civSafe} secured{(civDown > 0 ? $", {civDown} down" : "")}. " +
                      $"Team: {string.Join(", ", team)}.";
         Teammate speaker = Lead ?? Opener;
-        if (speaker != null) speaker.Say(LastStatus, NPCVoiceLine.ReportStatus);
+        if (speaker != null) speaker.Say(LastStatus, VoiceLine.ReportStatus);
         yield break;
     }
 
@@ -1351,7 +1382,7 @@ public class SquadController : MonoBehaviour
     {
         Debug.LogWarning($"[Squad] Đồng đội {t.CallSign} đã chết: thua màn.", t);
         foreach (Teammate other in Members())
-            if (other != t) other.Say("Officer down!", NPCVoiceLine.ManDown);
+            if (other != t) other.Say("Officer down!", VoiceLine.ManDown);
         OnTeammateDown?.Invoke(t);
     }
 

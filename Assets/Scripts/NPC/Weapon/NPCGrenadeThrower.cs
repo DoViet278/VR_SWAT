@@ -775,7 +775,7 @@ public class NPCGrenadeThrower : MonoBehaviour
 
         _nextAllowed = Time.time + _cooldown;
         if (_logDecisions) Debug.Log($"[{name}] Rút bom ném: {LastPlanReport}", this);
-        if (_npc != null) _npc.Say(NPCVoiceLine.GrenadeOut); // "Grenade!"
+        if (_npc != null) _npc.Say(VoiceLine.GrenadeOut); // "Grenade!"
         StartThrowAnim();
         return true;
     }

@@ -299,7 +299,7 @@ public class NPC : NPCAgentBase
     {
         if (IsDead || IsSurrendered) return;
         Alert();
-        Say(NPCVoiceLine.Stunned);
+        Say(VoiceLine.Stunned);
     }
 
     // ---------- Morale / đầu hàng ----------
@@ -406,7 +406,7 @@ public class NPC : NPCAgentBase
         _animator = GetComponentInChildren<Animator>();
         _weaponHolder = GetComponentInChildren<NPCWeaponHolder>();
         _morale = GetComponent<NPCMorale>();
-        if (_voice == null) _voice = GetComponent<NPCVoice>();
+        if (_voice == null) _voice = GetComponent<CharacterVoice>();
         NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         if (!TryGetComponent(out Teammate _)) NPCDoorPassage.Ensure(gameObject); // Teammate tự thêm TeammateDoorPassage
         NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
@@ -452,7 +452,7 @@ public class NPC : NPCAgentBase
         // Nghi phạm vừa phát hiện cảnh sát: "Cops!" (đồng đội hô "Contact!" qua Teammate).
         bool alerted = IsAlerted;
         bool wasAlerted = _wasAlerted;
-        if (alerted && !_wasAlerted && CanSeeTarget && _team == Team.Suspect) Say(NPCVoiceLine.Spotted);
+        if (alerted && !_wasAlerted && CanSeeTarget && _team == Team.Suspect) Say(VoiceLine.Spotted);
         _wasAlerted = alerted;
         // Hết giao chiến (mất dấu quá AlertMemory giây / mục tiêu chết hết): đứng dậy khỏi chỗ nấp để đi tuần tra như mặc định.
         if (wasAlerted && !alerted && !IsSurrendered && !IsDead && (_cover.Cover != null || _crouchInPlace)) LeaveCover();
@@ -675,7 +675,7 @@ public class NPC : NPCAgentBase
     {
         // Đang thay đạn / rút, ném bom thì không phát anim trúng đạn (cùng layer UpperBody) để anim và model không bị ngắt.
         // Đã đầu hàng: trigger Hit* chạy anim complyHit* / cuffedHit* ở Base Layer (UpperBody bỏ qua khi Surrendered).
-        if (_team == Team.Suspect) Say(NPCVoiceLine.Hurt); // đồng đội nói "I'm hit!" qua Teammate
+        if (_team == Team.Suspect) Say(VoiceLine.Hurt); // đồng đội nói "I'm hit!" qua Teammate
         bool reloading = !IsSurrendered && _weaponHolder != null && (_weaponHolder.IsReloading || _weaponHolder.IsThrowing);
         if (_animator != null && !reloading) _animator.SetTrigger(HitTrigger(LastHitSide));
     }
@@ -687,7 +687,7 @@ public class NPC : NPCAgentBase
     /// </summary>
     protected override void Die()
     {
-        Say(NPCVoiceLine.Death); // ưu tiên cao nhất, sau đó NPCVoice im hẳn
+        Say(VoiceLine.Death); // ưu tiên cao nhất, sau đó CharacterVoice im hẳn
         Debug.Log($"[NPC] {name} chết ({LastDamage}, hướng {LastHitSide}).", this);
 
         StopBehaviorGraph(); // node đang chạy dọn dẹp (thả cửa, hạ tay...)

@@ -375,7 +375,7 @@ public class NPCWeaponHolder : MonoBehaviour
 
         _animator.ResetTrigger(FireHash);
         _animator.SetTrigger(tactical ? ReloadTacticalHash : ReloadHash);
-        if (_npc != null && !tactical) _npc.Say(NPCVoiceLine.Reloading); // hết băng giữa giao chiến: "Reloading!"
+        if (_npc != null && !tactical) _npc.Say(VoiceLine.Reloading); // hết băng giữa giao chiến: "Reloading!"
         return true;
     }
 

@@ -69,10 +69,6 @@ public class PlayerShout : MonoBehaviour
     [SerializeField] private float _throughWallsRadius = 5f;
     [SerializeField] private float _cooldown = 1f;
 
-    [Header("Audio")]
-    [SerializeField] private AudioSource _audio;
-    [SerializeField] private AudioClip[] _clips;
-
     [Header("Phản hồi")]
     [Tooltip("Rung tay cầm mỗi lần hô. 0 = tắt.")]
     [SerializeField, Range(0f, 1f)] private float _haptic = 0.25f;
@@ -129,14 +125,23 @@ public class PlayerShout : MonoBehaviour
         _nextShout = Time.time + _cooldown;
 
         Transform mouth = _mouth != null ? _mouth : Camera.main != null ? Camera.main.transform : transform;
-        if (_audio != null && _clips != null && _clips.Length > 0)
-            _audio.PlayOneShot(_clips[Random.Range(0, _clips.Length)]);
+        PlayerVoice.Say(ArmedSuspectNear(mouth.position) ? VoiceLine.ShoutArmed : VoiceLine.ShoutCompliance);
 
         ObserverManager.InvokeEvent(CONST.PLAYER_SHOUT, mouth.position);
         Shouted?.Invoke(mouth.position, _radius, _throughWallsRadius);
         NPCHearing.Report(mouth.position, _radius, NoiseType.Shout, transform.root.gameObject);
         return Compliance.Order(mouth.position, _radius, _throughWallsRadius,
             issuer: GameObject.FindWithTag(NPCTags.Player)); // nghi phạm + con tin
+    }
+
+    /// <summary>Có nghi phạm đang cầm súng trong tầm hô: hô "bỏ súng" thay vì "giơ tay".</summary>
+    private bool ArmedSuspectNear(Vector3 from)
+    {
+        foreach (NPC npc in NPC.Active)
+            if (npc != null && npc.Team == Team.Suspect && (npc.transform.position - from).sqrMagnitude <= _radius * _radius &&
+                npc.TryGetComponent(out NPCWeaponHolder holder) && holder.HasWeapon)
+                return true;
+        return false;
     }
 
     // ---------- Nút mặc định trên tay cầm ----------
