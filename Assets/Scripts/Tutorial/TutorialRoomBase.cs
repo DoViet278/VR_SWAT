@@ -97,7 +97,7 @@ namespace VRSwat.Tutorial
             ClearOutlines();
             if (exitDoor) exitDoor.Unlock();   // DoorLockLight tự đổi đèn xanh + phát tiếng mở khóa
             if (announce) Say(CONST.TutorialLine.COMMON_ROOM_DONE);
-            if (announce && OutlineExitDoor && exitDoor) StartCoroutine(OutlineDoorUntilTouched(exitDoor));
+            if (announce && exitDoor) StartCoroutine(OutlineDoorUntilTouched(exitDoor));
             Completed?.Invoke(this);
         }
 
@@ -108,7 +108,6 @@ namespace VRSwat.Tutorial
         }
 
         // Phòng con bật true để cửa ra có outline sau khi phòng xong, tắt khi người chơi nắm/mở cửa
-        protected virtual bool OutlineExitDoor => false;
 
         IEnumerator OutlineDoorUntilTouched(DoorController door)
         {

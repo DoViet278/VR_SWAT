@@ -29,7 +29,8 @@ public class Room04_Grenades : TutorialRoomBase
         foreach (var g in grenades)
         {
             if (!g || !g.IsHeld) continue;
-            if (g.IsFlashbang) holdFlash = true; else holdFrag = true;
+            if (g.IsFlashbang) 
+                holdFlash = true; else holdFrag = true;
         }
         SetZoneOutline(flashZone, holdFlash, true);   // vòng flashbang nhìn xuyên tường
         SetZoneOutline(fragZone, holdFrag);
@@ -37,8 +38,16 @@ public class Room04_Grenades : TutorialRoomBase
 
     void SetZoneOutline(GrenadeTargetZone zone, bool held, bool xray = false)
     {
-        if (!zone || !zone.pendingVisual) return;
-        Outline(zone.pendingVisual, held && !zone.IsDone, xray);
+        if (!zone || !zone.pendingVisual)
+        {
+            // Debug.LogWarning($"[Room04] Zone hoặc pendingVisual bị NULL: {zone}");
+            return;
+        }
+
+        bool show = held && !zone.IsDone;
+        // Debug.Log($"[Room04] {zone.name} | pendingVisual={zone.pendingVisual.name} | held={held} | isDone={zone.IsDone} | show={show}");
+        zone.pendingVisual.SetActive(show);
+        Outline(zone.pendingVisual, show, xray);
     }
 
     protected override IEnumerator Script()

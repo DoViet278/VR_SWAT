@@ -72,8 +72,7 @@ public class Room02_StaticRange : TutorialRoomBase
     }
 
     bool outlineGuns;
-
-    protected override bool OutlineExitDoor => true;
+    
 
     // Súng có outline khi chưa ai cầm và bia của nó chưa xong; cầm lên thì tắt, thả ra giữa chừng thì bật lại
     void RefreshGunOutlines()
