@@ -65,7 +65,7 @@ public static class SurrenderKneelPlayModeTests
             float standHips = Hips(who, a);
             T.Check(who.Surrender(), $"{label}: đầu hàng");
             var seen = new List<string>();
-            float prevHips = standHips, maxStep = 0f;
+            float prevHips = standHips, maxStep = 0f, prevTime = Time.time;
             string maxStepAt = "";
             int shot = 1;
             float compliedAt = -1f;
@@ -75,8 +75,11 @@ public static class SurrenderKneelPlayModeTests
                 string st = State(a, chain);
                 if (st != null && (seen.Count == 0 || seen[seen.Count - 1] != st)) { seen.Add(st); Snapshot(who, a, $"{label}_{shot++}_{st}"); }
                 float hips = Hips(who, a);
-                float step = Mathf.Abs(hips - prevHips);
-                if (step > maxStep) { maxStep = step; maxStepAt = $"{StateName(a)} t={t:0.00}"; }
+                // Quy về mỗi 0.05 s theo thời gian game thật đã trôi (frame giật của editor, vd. lúc chụp ảnh: một frame 0.33 s).
+                float step = Mathf.Abs(hips - prevHips) * 0.05f / Mathf.Max(0.05f, Time.time - prevTime);
+                float span = Time.time - prevTime;
+                prevTime = Time.time;
+                if (step > maxStep) { maxStep = step; maxStepAt = $"{StateName(a)} t={t:0.00}, cách lần đo trước {span:0.000} s, frame {Time.deltaTime:0.000} s; hông tuyệt đối {a.GetBoneTransform(HumanBodyBones.Hips).position.y - who.transform.position.y:0.00} m so với gốc, sàn {GroundInfo(who, a.GetBoneTransform(HumanBodyBones.Hips).position)}"; }
                 prevHips = hips;
                 if (Mathf.Abs(t % 0.5f) < 0.025f) T.Log($"      {label} t={t:0.0} {StateName(a)} hông={hips:0.00} m");
                 if (st == "Comply" && !a.IsInTransition(0)) { compliedAt = t; break; }
@@ -205,7 +208,15 @@ public static class SurrenderKneelPlayModeTests
             T.Check(off > 0.7f, $"{who.name}: ra khỏi đường đi của người chơi (cách {off:0.00} m)");
             T.Check(compSlide < 0.05f && compSlide < bodySpeed * 0.2f, $"{who.name}: lết không trượt (gối trụ trượt {compSlide:0.000} m/s, thân {bodySpeed:0.00} m/s)");
             T.Check(!way.IsMoving && a.GetCurrentAnimatorStateInfo(0).IsName("Cuffed"), $"{who.name}: quỳ yên lại (state {StateName(a)})");
-            T.Check(Mathf.Abs(who.transform.position.y - p0.y) < 0.15f, $"{who.name}: vẫn trên sàn (lệch cao {who.transform.position.y - p0.y:0.00} m)");
+            float nav0 = UnityEngine.AI.NavMesh.SamplePosition(p0, out UnityEngine.AI.NavMeshHit navHit0, 1f, UnityEngine.AI.NavMesh.AllAreas) ? navHit0.position.y - p0.y : 99f;
+            float nav1 = UnityEngine.AI.NavMesh.SamplePosition(who.transform.position, out UnityEngine.AI.NavMeshHit navHit1, 1f, UnityEngine.AI.NavMesh.AllAreas) ? navHit1.position.y - p0.y : 99f;
+            T.Log($"   (thông tin) {who.name}: NavMesh chỗ xuất phát {nav0:+0.00;-0.00} m, chỗ dừng {nav1:+0.00;-0.00} m so với gốc lúc đầu");
+            // Sàn vật lý ngay dưới chỗ xuất phát / chỗ dừng (thông tin).
+            float floor0 = Ground(who, p0), floor1 = Ground(who, who.transform.position);
+            T.Log($"   (thông tin) {who.name}: sàn vật lý chỗ xuất phát {floor0 - p0.y:+0.00;-0.00} m, chỗ dừng {floor1 - p0.y:+0.00;-0.00} m so với gốc lúc đầu");
+            // Lết bám NavMesh (agent.nextPosition): gốc phải nằm đúng trên NavMesh chỗ dừng. NavMesh bake lệch sàn vật lý vài
+            // cm tùy chỗ (sai số voxel), phần đó chỉ ghi lại làm thông tin.
+            T.Check(Mathf.Abs(nav1 - (who.transform.position.y - p0.y)) < 0.05f, $"{who.name}: vẫn bám mặt NavMesh (gốc lệch NavMesh {who.transform.position.y - p0.y - nav1:+0.00;-0.00} m; so với chỗ cũ {who.transform.position.y - p0.y:+0.00;-0.00} m)");
             T.Check(ringErr < 0.02f, $"{who.name}: lết thì còng vẫn ôm đúng cổ tay (lệch lớn nhất {ringErr:0.000} m, lúc lết {ringErrMove:0.000} m)");
             PlacePlayer(who.transform.position + Vector3.forward * 30f);
             yield return 1f;
@@ -265,7 +276,7 @@ public static class SurrenderKneelPlayModeTests
     // ---------- Tiện ích ----------
 
     /// <summary>Tạm tắt nghi phạm / con tin sẵn có của scene (không bắn người chơi / chiếm chỗ trong lúc test).</summary>
-    private static void HideSceneNpcs()
+    internal static void HideSceneNpcs()
     {
         int n = 0;
         foreach (NPC x in NPC.Active.Where(x => x != null && x.GetComponent<Teammate>() == null).ToList()) { x.gameObject.SetActive(false); n++; }
@@ -277,7 +288,7 @@ public static class SurrenderKneelPlayModeTests
     /// Chỗ quỳ trên NavMesh (cả scene nhỏ nhiều phòng): cách avoid >= 2.5 m, có một hướng trống >= 1.6 m (open) để lết tránh.
     /// Ưu tiên chỗ thoáng nhất.
     /// </summary>
-    private static bool FindKneelSpot(Vector3? avoid, out Vector3 point, out Vector3 open)
+    internal static bool FindKneelSpot(Vector3? avoid, out Vector3 point, out Vector3 open)
     {
         point = default;
         open = Vector3.forward;
@@ -310,7 +321,7 @@ public static class SurrenderKneelPlayModeTests
         return best > 0f;
     }
 
-    private static GameObject Spawn(string path, Vector3 near)
+    internal static GameObject Spawn(string path, Vector3 near)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
         if (prefab == null || !NavMesh.SamplePosition(near, out NavMeshHit hit, 2f, NavMesh.AllAreas)) return null;
@@ -319,7 +330,7 @@ public static class SurrenderKneelPlayModeTests
         return go;
     }
 
-    private static void PlacePlayer(Vector3 feet)
+    internal static void PlacePlayer(Vector3 feet)
     {
         Camera cam = Camera.main;
         if (cam == null) return;
@@ -333,11 +344,11 @@ public static class SurrenderKneelPlayModeTests
         return null;
     }
 
-    private static string StateName(Animator a)
+    internal static string StateName(Animator a)
     {
         AnimatorStateInfo s = a.GetCurrentAnimatorStateInfo(0);
         foreach (string n in new[] { "Locomotion", "Crouch", "SurrenderStand", "SurrenderCrouch", "Surrender", "SurrenderKneel", "SurrenderHandsUp",
-                     "Comply", "ComplyFlinch", "Cuffed", "CuffedMove", "CuffedFlinch", "ComplyHitFront", "CuffedHitFront" })
+                     "Comply", "ComplyFlinch", "Cuffed", "CuffedMove", "CuffedFlinch", "ComplyHitFront", "CuffedHitFront", "Held", "Scared" })
             if (s.IsName(n)) return a.IsInTransition(0) ? n + "*" : n;
         return a.IsInTransition(0) ? "?*" : "?";
     }
@@ -353,6 +364,17 @@ public static class SurrenderKneelPlayModeTests
         return who.transform.position.y;
     }
 
+
+    private static string GroundInfo(Component who, Vector3 at)
+    {
+        foreach (RaycastHit hit in Physics.RaycastAll(at + Vector3.up * 1.5f, Vector3.down, 4f, ~0, QueryTriggerInteraction.Ignore).OrderBy(x => x.distance))
+        {
+            if (hit.collider.transform.IsChildOf(who.transform)) continue;
+            if (hit.collider.attachedRigidbody != null && !hit.collider.attachedRigidbody.isKinematic) continue;
+            return $"{hit.collider.name} {hit.point.y - who.transform.position.y:+0.00;-0.00} m";
+        }
+        return "-";
+    }
     private static float Hips(Component who, Animator a)
     {
         Transform t = a.GetBoneTransform(HumanBodyBones.Hips);
@@ -371,7 +393,7 @@ public static class SurrenderKneelPlayModeTests
     }
 
     /// <summary>Ảnh chéo 3/4 phía trước, ngang ngực người quỳ: Library/SurrenderKneel_&lt;tag&gt;.png.</summary>
-    private static void Snapshot(Component who, Animator a, string tag)
+    internal static void Snapshot(Component who, Animator a, string tag)
     {
         var go = new GameObject("SurrenderKneel Snapshot Camera");
         Camera cam = go.AddComponent<Camera>();
@@ -396,6 +418,6 @@ public static class SurrenderKneelPlayModeTests
         Object.Destroy(go);
     }
 
-    private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
-    private static Vector3 Flat3(Vector3 v) => new(v.x, 0f, v.z);
+    internal static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+    internal static Vector3 Flat3(Vector3 v) => new(v.x, 0f, v.z);
 }

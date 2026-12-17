@@ -30,9 +30,9 @@ public class TeammateStats : ScriptableObject
     [SerializeField, Min(0f)] private float _runDistance = 5f;
 
     [Header("Giao chiến")]
-    [Tooltip("Hô xong chờ bao lâu (giây) rồi mới bắn nếu nghi phạm chưa đầu hàng.")]
+    [Tooltip("Chĩa súng vào nghi phạm đe dọa ngần này giây (phản xạ) rồi mới bắn nếu nó chưa đầu hàng. Đồng đội không hô hàng.")]
     [SerializeField, Min(0f)] private float _shoutWait = 0.5f;
-    [Tooltip("Khoảng nghỉ tối thiểu giữa 2 lần hô (giây).")]
+    [Tooltip("Không dùng: đồng đội không hô hàng (chỉ người chơi hô).")]
     [SerializeField, Min(0f)] private float _shoutCooldown = 2f;
     [Tooltip("Số viên mỗi loạt (gồm cả 2 đầu).")]
     [SerializeField] private Vector2Int _burst = new(2, 3);
@@ -51,7 +51,7 @@ public class TeammateStats : ScriptableObject
     [SerializeField] private ThreatLevel _fireAtThreat = ThreatLevel.Medium;
     [Tooltip("Nghi phạm nổ súng trong ngần này giây trước thì vẫn coi là đe dọa cao.")]
     [SerializeField, Min(0f)] private float _recentFireMemory = 3f;
-    [Tooltip("Nghi phạm chưa đủ đe dọa mà chưa đầu hàng: hô lại sau ngần này giây.")]
+    [Tooltip("Không dùng: đồng đội không hô hàng (chỉ người chơi hô).")]
     [SerializeField, Min(0f)] private float _reShoutInterval = 3f;
 
     [Header("Clear phòng")]
@@ -77,9 +77,9 @@ public class TeammateStats : ScriptableObject
     [SerializeField, Min(0f)] private float _mirrorTime = 2f;
 
     [Header("Hô hàng / choáng")]
-    [Tooltip("Người khác (nghi phạm, con tin) trong bán kính này nghe đồng đội hô hàng (m).")]
+    [Tooltip("Không dùng: đồng đội không hô hàng (chỉ người chơi hô).")]
     [SerializeField, Min(0f)] private float _shoutRadius = 12f;
-    [Tooltip("Trong khoảng này nghe được cả qua tường (m).")]
+    [Tooltip("Không dùng: đồng đội không hô hàng (chỉ người chơi hô).")]
     [SerializeField, Min(0f)] private float _shoutThroughWallsRadius = 4f;
     [Tooltip("Giảm cường độ choáng của flashbang (0 = như dân thường, 1 = miễn nhiễm).")]
     [SerializeField, Range(0f, 1f)] private float _flashResistance = 0.6f;

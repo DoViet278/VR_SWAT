@@ -78,7 +78,12 @@ public static class BulletBloodPlayModeTests
         Rigidbody boxBody = box.AddComponent<Rigidbody>();
         boxBody.useGravity = false;
         boxBody.mass = 0.5f;
-        yield return 0.1f;
+        // Giơ súng ngắm vào mục tiêu trước (như AttackAction): đạn bay theo nòng.
+        for (float t = 0f; t < 0.8f; t += 0.05f)
+        {
+            holder.KeepAiming(target.gameObject);
+            yield return 0.05f;
+        }
         float hp0 = target.Health;
         bool fired = holder.Fire(target.gameObject, true, new BulletPayload { Damage = 10f, Accuracy = 1f, Shooter = shooter.gameObject });
         yield return 0.2f;

@@ -48,6 +48,8 @@ public class NPCWeapon : MonoBehaviour
     [Header("Ballistics")]
     [Tooltip("Vận tốc đầu nòng (m/s). 5.56 mm NATO ~ 880-950.")]
     [SerializeField, Min(10f)] private float _muzzleVelocity = NPCBullet.DefaultSpeed;
+    [Tooltip("Góc (độ) tối đa viên đạn được lệch khỏi trục nòng để tới điểm ngắm. Lớn hơn thì đạn bay theo nòng.")]
+    [SerializeField, Range(0f, 180f)] private float _maxBarrelDeviation = 4f;
     [Tooltip("Khối lượng đầu đạn (kg), dùng tính động lượng đẩy vật bị trúng.")]
     [SerializeField, Min(0.0001f)] private float _bulletMass = NPCBullet.DefaultMass;
     [Tooltip("Hệ số cản không khí (1/m): dv/dx = -k·v. 0.0014 ~ mất 25% vận tốc sau 200 m.")]
@@ -140,9 +142,14 @@ public class NPCWeapon : MonoBehaviour
         _ammo--;
 
         Vector3 origin = _muzzle != null ? _muzzle.position : transform.position;
+        Vector3 barrel = _muzzle != null ? _muzzle.forward : transform.forward;
         Vector3 dir = (aimPoint - origin).sqrMagnitude < 0.0001f
-            ? (_muzzle != null ? _muzzle.forward : transform.forward)
+            ? barrel
             : NPCBullet.BallisticDirection(origin, aimPoint, _muzzleVelocity);
+        // Đạn ra theo nòng súng: chỉ lệch khỏi trục nòng tối đa _maxBarrelDeviation (độ tản / ngắm tinh trong anim).
+        // Nòng chưa chĩa tới mục tiêu (đang quay, anim lệch) thì đạn bay theo nòng, không bẻ cong về mục tiêu.
+        if (_muzzle != null && _maxBarrelDeviation < 180f)
+            dir = Vector3.RotateTowards(barrel, dir, _maxBarrelDeviation * Mathf.Deg2Rad, 0f);
         if (!hit) dir = Deviate(dir, Random.Range(_missAngle.x, _missAngle.y));
 
         PlayShotSound();

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Nghi phạm / con tin ĐÃ BỊ CÒNG tránh đường cho người chơi và đồng đội: ai đó đang đi tới mà mình nằm trên đường đi
+/// Nghi phạm / con tin ĐANG ĐẦU HÀNG (quỳ giơ tay) hoặc ĐÃ BỊ CÒNG tránh đường cho người chơi và đồng đội: ai đó đang đi tới mà mình nằm trên đường đi
 /// (trong "ống" rộng CorridorHalfWidth phía trước, xa tới LookAhead m; với đồng đội xét cả các góc đường đi của agent)
 /// thì lết gối sang chỗ trống bên cạnh đường đi, rồi quỳ yên ở đó (không quay về chỗ cũ).
 ///
@@ -11,8 +11,10 @@ using UnityEngine.AI;
 /// trong pose Animator vừa tính (LateUpdate): gối trụ đứng yên trên sàn, không trượt. Animator bị cull (không ai thấy,
 /// xương không cập nhật) thì dời theo tốc độ dự phòng.
 ///
-/// - Chỉ hoạt động khi đã còng xong (IsRestrained, hết IsCuffSettling) và đã quỳ yên SettleTime giây. Đang đầu hàng
-///   (chưa còng) thì vẫn quỳ yên tại chỗ như cũ để người chơi còng.
+/// - Hoạt động khi đã còng (Cuffed &lt;-&gt; CuffedMove) hoặc đang đầu hàng (Comply &lt;-&gt; ComplyMove: chân lết như khi bị
+///   còng, hai tay giữ dáng giơ của Comply), đã quỳ yên SettleTime giây. KHÔNG tránh khi đang trong quá trình còng
+///   (CuffableBase.IsInCuffProcess: người chơi đang còng / cầm còng chĩa vào, đồng đội đã nhận lệnh còng mình, vừa khoá
+///   còng xong) và khi con tin đang bị nghi phạm giữ.
 /// - Chỗ tránh: trên NavMesh, lết thẳng tới được, không ai đứng, không nằm trên đường của ai khác, cách chỗ cũ tối đa
 ///   MaxShift m, đường lết không đi lại gần người đang tới.
 /// - Vị trí kẹp trên NavMesh qua NavMeshAgent.nextPosition (agent chỉ còn là chướng ngại, updatePosition = false).
@@ -28,6 +30,9 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private static readonly int KneelYHash = Animator.StringToHash("KneelY");
     private static readonly int KneelSpeedHash = Animator.StringToHash("KneelSpeed");
     private static readonly int CuffedMoveHash = Animator.StringToHash("CuffedMove");
+    private static readonly int ComplyMoveHash = Animator.StringToHash("ComplyMove");
+    private static readonly int CuffedHash = Animator.StringToHash("Cuffed");
+    private static readonly int ComplyHash = Animator.StringToHash("Comply");
 
     private const float ArriveDistance = 0.06f;
 
@@ -71,7 +76,9 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private Vector3? _target;
     private float _moveStart;
     private float _nextCheck;
-    private float _restrainedAt = -1f;
+    private float _kneelSince = -1f;
+    private bool _hasComplyMove;
+    private Hostage _hostage;
     private Vector2 _blend;     // hướng lết muốn (một trong 4 hướng của clip)
     private Vector2 _animBlend; // KneelX / KneelY đang đặt (đổi hướng mượt)
     private Vector3[] _prevLocal;
@@ -126,6 +133,9 @@ public class NPCCuffedMakeWay : MonoBehaviour
         _contacts = list.ToArray();
         _prevLocal = new Vector3[_contacts.Length];
         _prevWorld = new Vector3[_contacts.Length];
+        _hostage = GetComponent<Hostage>();
+        _hasComplyMove = _animator.HasState(0, ComplyMoveHash);
+        SetupArms();
     }
 
     private bool HasParam(int hash)
@@ -140,17 +150,24 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private void Update()
     {
         if (!_enabled || !_ready) return;
-        if (_agent.IsDead || !_agent.IsRestrained || (_cuff != null && (_cuff.IsCuffSettling || _cuff.IsAICuffing || _cuff.IsHeldForAICuff)))
+        // Tránh đường khi đã còng hoặc đang đầu hàng (quỳ giơ tay); KHÔNG tránh khi đang trong quá trình còng
+        // (người chơi đang còng / chĩa còng vào, đồng đội đã nhận lệnh còng mình, vừa khoá còng xong).
+        if (!MayMakeWay())
         {
             Stop();
-            if (!_agent.IsRestrained || _agent.IsDead) _restrainedAt = -1f;
+            _kneelSince = -1f;
             return;
         }
-        if (_restrainedAt < 0f) _restrainedAt = Time.time;
         // Vận tốc người chơi trong NPCBodies đo giữa hai lần đọc liên tiếp: đọc mỗi frame (cache theo frame, rẻ) để
         // không bị coi là dịch chuyển tức thời khi chỉ mình đọc (vd. không còn đồng đội nào đang đi).
         _ = NPCBodies.All;
-        if (Time.time - _restrainedAt < _settleTime) return;
+        // Bắt đầu đếm khi đã quỳ yên hẳn (xong anim quỳ xuống / giơ tay / khoá còng), quỳ đủ SettleTime mới tránh.
+        if (_kneelSince < 0f)
+        {
+            if (!InIdleKneel()) return;
+            _kneelSince = Time.time;
+        }
+        if (Time.time - _kneelSince < _settleTime) return;
 
         Vector3 me = transform.position;
         if (_target.HasValue)
@@ -177,6 +194,7 @@ public class NPCCuffedMakeWay : MonoBehaviour
 
         if (Time.time < _nextCheck) return;
         _nextCheck = Time.time + 0.25f;
+        if (!InIdleKneel()) return; // đang trúng đạn / giật mình / chưa quỳ xong: để anim chạy hết
         if (!FindMoverInWay(me, out NPCBodies.Body mover, out Vector3 dir)) return;
         if (!TryFindSpot(me, mover, dir, out Vector3 spot)) return;
         Begin(spot, mover);
@@ -207,7 +225,9 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private void SetAnimator(bool moving)
     {
         _animator.SetBool(KneelMovingHash, moving);
-        _animBlend = Vector2.MoveTowards(_animBlend, _blend, Time.deltaTime * 5f);
+        // Đổi hướng lết (chữ L): blend tree trộn hai clip lệch pha nên gối "nhảy" trong pose; trộn CHẬM (~0.45 s cho 90°) để
+        // tốc độ gối đó dưới MaxSpeed, thân theo kịp gối trụ (trộn nhanh thì thân bị cắt tốc độ, gối trượt).
+        _animBlend = Vector2.MoveTowards(_animBlend, _blend, Time.deltaTime * 3f);
         _animator.SetFloat(KneelXHash, _animBlend.x);
         _animator.SetFloat(KneelYHash, _animBlend.y);
         if (_hasSpeedParam) _animator.SetFloat(KneelSpeedHash, _animSpeed);
@@ -229,9 +249,78 @@ public class NPCCuffedMakeWay : MonoBehaviour
         return useX ? new Vector2(Mathf.Sign(l.x), 0f) : new Vector2(0f, Mathf.Sign(l.z));
     }
 
+
+    /// <summary>
+    /// Được lết tránh đường: còn sống, đã còng (Cuffed) hoặc đang đầu hàng quỳ giơ tay (controller có ComplyMove), không
+    /// trong quá trình còng (CuffableBase.IsInCuffProcess), con tin không bị nghi phạm giữ làm lá chắn.
+    /// </summary>
+    private bool MayMakeWay()
+    {
+        if (_agent.IsDead) return false;
+        if (!_agent.IsRestrained && !(_agent.IsSurrendered && _hasComplyMove)) return false;
+        if (_cuff != null && _cuff.IsInCuffProcess) return false;
+        if (_hostage != null && _hostage.IsHeld) return false;
+        return true;
+    }
+
+    // ---------- Giữ hai tay giơ khi lết lúc đầu hàng ----------
+
+    // ComplyMove dùng chung blend tree lết của CuffedMove (tay sau lưng): chép lại tay giơ của dáng Comply lên tay.
+    private Transform[] _armBones;
+    private Quaternion[] _armPose;
+    private bool _hasArmPose;
+    private Transform _spine;
+    private Quaternion _spinePose;
+
+    private void SetupArms()
+    {
+        var list = new System.Collections.Generic.List<Transform>();
+        // Cả cột sống lên tới đầu: clip lết (tay sau lưng) gập thân về trước, chỉ chép tay thì tay giơ cũng chúi xuống theo.
+        foreach (var b in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head,
+                                  HumanBodyBones.LeftShoulder, HumanBodyBones.RightShoulder })
+        {
+            Transform t = _animator.GetBoneTransform(b);
+            if (t != null) list.Add(t);
+        }
+        foreach (var b in new[] { HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm })
+        {
+            Transform t = _animator.GetBoneTransform(b);
+            if (t != null) list.AddRange(t.GetComponentsInChildren<Transform>(true)); // cánh tay, cẳng tay, bàn tay, ngón
+        }
+        _armBones = list.ToArray();
+        _spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
+        _armPose = new Quaternion[_armBones.Length];
+    }
+
+    /// <summary>Sau Animator: quỳ yên Comply thì nhớ dáng tay; đang lết ComplyMove thì đặt lại tay giơ như lúc quỳ yên.</summary>
+    private void HoldComplyArms()
+    {
+        if (_armBones == null || !_hasComplyMove) return;
+        bool trans = _animator.IsInTransition(0);
+        int cur = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+        if (cur == ComplyHash && !trans)
+        {
+            for (int i = 0; i < _armBones.Length; i++) _armPose[i] = _armBones[i].localRotation;
+            if (_spine != null) _spinePose = Quaternion.Inverse(transform.rotation) * _spine.rotation;
+            _hasArmPose = true;
+            return;
+        }
+        if (!_hasArmPose) return;
+        bool moving = cur == ComplyMoveHash || (trans && cur == ComplyHash && _animator.GetNextAnimatorStateInfo(0).shortNameHash == ComplyMoveHash);
+        if (!moving) return;
+        for (int i = 0; i < _armBones.Length; i++) _armBones[i].localRotation = _armPose[i];
+        // Hông lắc / gập theo nhịp lết: giữ hướng cột sống theo gốc nhân vật (không theo hông), thân trên thẳng như lúc quỳ yên.
+        if (_spine != null) _spine.rotation = transform.rotation * _spinePose;
+    }
     // ---------- Dời thân theo gối trụ ----------
 
     private void LateUpdate()
+    {
+        if (_ready) HoldComplyArms();
+        MoveAlongPlantedKnee();
+    }
+
+    private void MoveAlongPlantedKnee()
     {
         if (!_target.HasValue || !_ready || !InMoveState())
         {
@@ -257,13 +346,17 @@ public class NPCCuffedMakeWay : MonoBehaviour
             for (int i = 0; i < _contacts.Length; i++)
                 lowest = Mathf.Min(lowest, transform.InverseTransformPoint(_contacts[i].position).y);
             float best = 0f;
+            // Lúc blend đang đổi hướng lết (vd. TRÁI -> LÙI), gối trụ lùi theo hướng pha giữa hai clip, lệch khỏi hướng blend:
+            // xét cả hướng tới đích, không thì gối trụ bị bỏ qua (thân đứng im) mà gối vẫn trượt trên sàn.
+            Vector3 toLocal = Flat(transform.InverseTransformDirection(to));
+            toLocal = toLocal.sqrMagnitude > 0.0001f ? toLocal.normalized : dirLocal;
             for (int i = 0; i < _contacts.Length; i++)
             {
                 Vector3 p = transform.InverseTransformPoint(_contacts[i].position);
                 if (_hasPrev && p.y < lowest + GroundBand)
                 {
                     Vector3 d = Flat(p - _prevLocal[i]);
-                    float back = -Vector3.Dot(d, dirLocal);
+                    float back = Mathf.Max(-Vector3.Dot(d, dirLocal), -Vector3.Dot(d, toLocal));
                     if (back > best)
                     {
                         best = back;
@@ -274,6 +367,8 @@ public class NPCCuffedMakeWay : MonoBehaviour
             }
             _hasPrev = true;
             float raw = step.magnitude;
+            // Giới hạn theo quãng còn lại tới đích đo theo chính hướng thân sắp dời (lúc đổi hướng nó lệch hướng blend).
+            if (raw > 0.0001f) cap = Mathf.Min(Mathf.Max(0f, Vector3.Dot(to, step / raw)) + 0.02f, _maxSpeed * Time.deltaTime);
             if (raw > cap) step = step.normalized * cap;
             PlantedTravel += step.magnitude;
             if (InSteadyMove()) CappedTravel += raw - step.magnitude;
@@ -296,7 +391,17 @@ public class NPCCuffedMakeWay : MonoBehaviour
     public float CappedTravel { get; private set; }
 
     private bool InSteadyMove() =>
-        !_animator.IsInTransition(0) && _animator.GetCurrentAnimatorStateInfo(0).shortNameHash == CuffedMoveHash;
+        !_animator.IsInTransition(0) && IsMoveHash(_animator.GetCurrentAnimatorStateInfo(0).shortNameHash);
+
+    private static bool IsMoveHash(int h) => h == CuffedMoveHash || h == ComplyMoveHash;
+
+    /// <summary>Đang quỳ yên (Comply: đầu hàng giơ tay / Cuffed: đã còng), không giữa transition: mới được bắt đầu lết.</summary>
+    private bool InIdleKneel()
+    {
+        if (_animator.IsInTransition(0)) return false;
+        int h = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+        return h == CuffedHash || (h == ComplyHash && _hasComplyMove);
+    }
 
     /// <summary>Tổng quãng gối trụ (gối đứng yên nhất) trượt trên sàn trong lúc lết (m, test).</summary>
     public float SlideTravel { get; private set; }
@@ -317,7 +422,8 @@ public class NPCCuffedMakeWay : MonoBehaviour
             if (_hasPrevWorld && p.y < lowest + GroundBand) min = Mathf.Min(min, Flat(p - _prevWorld[i]).magnitude);
             _prevWorld[i] = p;
         }
-        if (_hasPrevWorld && steady && min < float.MaxValue)
+        // Frame giật (dt lớn): anim nhảy cả đoạn trong một frame, không đo được trượt thật, bỏ qua.
+        if (_hasPrevWorld && steady && min < float.MaxValue && Time.deltaTime <= 0.1f)
         {
             SlideTravel += min;
             MoveTime += Time.deltaTime;
@@ -327,8 +433,8 @@ public class NPCCuffedMakeWay : MonoBehaviour
 
     private bool InMoveState()
     {
-        if (_animator.GetCurrentAnimatorStateInfo(0).shortNameHash == CuffedMoveHash) return true;
-        return _animator.IsInTransition(0) && _animator.GetNextAnimatorStateInfo(0).shortNameHash == CuffedMoveHash;
+        if (IsMoveHash(_animator.GetCurrentAnimatorStateInfo(0).shortNameHash)) return true;
+        return _animator.IsInTransition(0) && IsMoveHash(_animator.GetNextAnimatorStateInfo(0).shortNameHash);
     }
 
     private void MoveBy(Vector3 delta)

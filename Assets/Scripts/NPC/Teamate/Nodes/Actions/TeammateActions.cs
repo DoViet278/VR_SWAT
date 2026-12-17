@@ -53,7 +53,7 @@ public partial class TeammateFollowPlayerAction : Action
             if (_t.TryGetFollowSlot(out Vector3 slot) && (!_agent.hasPath || Vector3.Distance(slot, _slot) > 0.4f))
             {
                 _slot = slot;
-                TeammateNodeUtils.MoveTo(_t, _agent, slot, 0.3f);
+                TeammateNodeUtils.MoveTo(_t, _agent, slot, 0.3f, tactical: false);
             }
         }
 
@@ -225,11 +225,11 @@ public partial class TeammateOpenDoorAction : Action
     [SerializeReference] public BlackboardVariable<GameObject> Self;
 
     private const float HandleStandOff = 0.55f; // đứng cách mặt cửa (m)
-    private const float FacingTolerance = 25f;
-    private const float TurnTime = 1f;          // quay quá lâu (vướng) thì vươn tay luôn
-    private const float ReachTime = 0.6f;       // tay chưa tới thì vẫn đẩy (tránh treo)
+    private const float FacingTolerance = 35f;
+    private const float TurnTime = 0.5f;        // quay quá lâu (vướng) thì vươn tay luôn
+    private const float ReachTime = 0.3f;       // tay chưa tới thì vẫn đẩy (tránh treo)
     private const float RattleTime = 0.5f;      // lắc tay nắm cửa khóa
-    private const float MaxPushTime = 0.8f;     // tay bám cửa tối đa
+    private const float MaxPushTime = 0.4f;     // tay bám cửa tối đa (đẩy mạnh rồi buông, cửa tự quay tiếp)
     private const float PalmOffset = 0.05f;     // lòng bàn tay đặt trước tay nắm
 
     private enum Phase { Approach, Turn, Reach, Push, Rattle, Return }
@@ -281,7 +281,7 @@ public partial class TeammateOpenDoorAction : Action
         if (TryGetHandleSpot(out Vector3 spot) && Vector3.Distance(Flat(_t.transform.position), Flat(spot)) > 0.25f)
         {
             _phase = Phase.Approach;
-            NPCActionUtils.MoveTo(_agent, spot, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.1f);
+            NPCActionUtils.MoveTo(_agent, spot, TeammateNodeUtils.TacticalSpeed(_t), 0.1f);
             _phaseEnd = Time.time + TeammateNodeUtils.MoveTimeout;
         }
         else BeginTurn();
@@ -507,7 +507,7 @@ public partial class TeammateBreachDoorAction : Action
         else if (TryGetPickSpot(out Vector3 spot))
         {
             _phase = Phase.Approach;
-            NPCActionUtils.MoveTo(_agent, spot, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.1f);
+            NPCActionUtils.MoveTo(_agent, spot, TeammateNodeUtils.TacticalSpeed(_t), 0.1f);
             _deadline = Time.time + TeammateNodeUtils.MoveTimeout;
         }
         else
@@ -733,7 +733,7 @@ public partial class TeammateThrowFlashAction : Action
     [SerializeReference] public BlackboardVariable<GameObject> Self;
 
     private const float FacingTolerance = 10f;
-    private const float TurnTime = 1.5f;
+    private const float TurnTime = 0.8f;
     private static readonly float[] SpotDepths = { 1.0f, 1.4f, 1.8f, 2.3f };   // lùi khỏi mặt cửa (m)
     private static readonly float[] SpotSides = { 0.6f, 0.35f, 0f, -0.35f };   // lệch về phía mình (m)
 
@@ -797,7 +797,7 @@ public partial class TeammateThrowFlashAction : Action
         if (Vector3.Distance(Flat(_t.transform.position), Flat(_spot)) > 0.2f)
         {
             _phase = Phase.Reposition;
-            NPCActionUtils.MoveTo(_agent, _spot, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.1f);
+            NPCActionUtils.MoveTo(_agent, _spot, TeammateNodeUtils.TacticalSpeed(_t), 0.1f);
             _phaseEnd = Time.time + TeammateNodeUtils.MoveTimeout;
         }
         else BeginTurn();
@@ -838,7 +838,7 @@ public partial class TeammateThrowFlashAction : Action
                         // Thử một chỗ khác (một lần).
                         Debug.LogWarning($"[{_t.CallSign}] Không tới được chỗ ném flashbang, thử chỗ khác.", _t);
                         _retried = true;
-                        NPCActionUtils.MoveTo(_agent, _spot, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.1f);
+                        NPCActionUtils.MoveTo(_agent, _spot, TeammateNodeUtils.TacticalSpeed(_t), 0.1f);
                         _phaseEnd = Time.time + TeammateNodeUtils.MoveTimeout * 0.5f;
                         return Status.Running;
                     }
@@ -998,9 +998,9 @@ public partial class TeammateThrowFlashAction : Action
 }
 
 /// <summary>
-/// Giao chiến theo luật SWAT 4: dừng, quay mặt, hô, chờ ShoutWait giây, vẫn chưa đầu hàng VÀ mức đe dọa đủ cao
-/// (Teammate.MayFireAt: đang chĩa súng vào cảnh sát / vừa nổ súng / ném bom) thì bắn loạt 2-3 viên.
-/// Chưa đủ đe dọa: chĩa súng và hô lại, không bắn. Nghi phạm đang nổ súng: bắn trả không chờ. Trước mỗi viên kiểm tra đường đạn: người chơi / đồng đội chắn thì
+/// Giao chiến: dừng, quay mặt, chĩa súng (đồng đội KHÔNG hô đầu hàng, chỉ người chơi hô). Chờ ShoutWait giây phản xạ,
+/// vẫn chưa đầu hàng VÀ mức đe dọa đủ cao (Teammate.MayFireAt: đang chĩa súng vào cảnh sát / vừa nổ súng / ném bom)
+/// thì bắn loạt 2-3 viên. Chưa đủ đe dọa: chỉ chĩa súng, không bắn. Nghi phạm đang nổ súng: bắn trả không chờ. Trước mỗi viên kiểm tra đường đạn: người chơi / đồng đội chắn thì
 /// bỏ viên đó và bước ngang 1 m. Máu thấp: lùi về sau lưng người chơi. Hết địch / địch đầu hàng: Success.
 /// </summary>
 [Serializable, GeneratePropertyBag]
@@ -1067,33 +1067,34 @@ public partial class TeammateEngageAction : Action
 
         NPCActionUtils.Stop(_agent);
         _t.LookAt(aim);
-        if (_holder != null && _holder.HasWeapon) _holder.KeepAiming();
+        if (_holder != null && _holder.HasWeapon)
+        {
+            // Thấy địch: nòng bám theo ngực nó; mất dấu: chĩa về chỗ thấy lần cuối.
+            if (canSee) _holder.KeepAiming(enemy.gameObject);
+            else _holder.KeepAiming(aim);
+        }
         if (!canSee) return Status.Running; // mất dấu: chĩa súng về chỗ thấy lần cuối, không bắn mù
 
-        // Hô trước. Đang cooldown hô (vừa hô người khác) thì chờ, không bắn người chưa được hô
-        // (trừ khi nó đang nổ súng: bắn trả ngay).
+        // Đồng đội KHÔNG hô đầu hàng (chỉ người chơi hô): chĩa súng yểm trợ, ghi lúc bắt đầu chĩa để tính phản xạ.
         bool underFire = _t.IsUnderFireFrom(enemy);
-        if (!_t.TryGetShoutTime(enemy, out float shoutTime))
-        {
-            _t.TryShoutAt(enemy);
-            if (!underFire) return Status.Running;
-            shoutTime = float.NegativeInfinity;
-        }
+        _t.MarkEngaged(enemy);
+        _t.TryGetEngageTime(enemy, out float engagedAt);
         if (enemy.IsSurrendered) return Status.Success;
 
-        // Luật nổ súng: nghi phạm chưa đủ đe dọa (không súng / không chĩa súng vào ai) thì chỉ chĩa súng và hô tiếp.
+        // Luật nổ súng: nghi phạm chưa đủ đe dọa (không súng / không chĩa súng vào ai) thì chỉ chĩa súng, chờ người chơi hô.
         if (!_t.MayFireAt(enemy))
         {
-            _t.TryShoutAt(enemy);
             _shotsLeft = 0;
             return Status.Running;
         }
-        if (!underFire && Time.time < shoutTime + _t.ShoutWait) return Status.Running;
+        // Đe dọa: chờ ShoutWait giây phản xạ rồi bắn (đang bị nó bắn: bắn trả ngay).
+        if (!underFire && Time.time < engagedAt + _t.ShoutWait) return Status.Running;
         if (NPCConditionUtils.HorizontalAngleTo(_t.gameObject, aim) > AimTolerance) return Status.Running;
 
         if (_holder != null)
         {
             if (!_holder.HasWeapon || _holder.IsReloading || _holder.IsThrowing) return Status.Running;
+            if (!_holder.IsAimSettledOn(enemy.gameObject)) return Status.Running; // súng chưa giơ hẳn / nòng chưa vào người: chưa bắn
             if (_holder.NeedsReload)
             {
                 _holder.Reload();
@@ -1212,7 +1213,7 @@ public partial class TeammateGuardSuspectAction : Action
             return Status.Running;
         }
         _moving = false;
-        TeammateNodeUtils.HoldAim(_t, _agent, NPCConditionUtils.CenterOf(suspect));
+        TeammateNodeUtils.HoldAim(_t, _agent, suspect);
         return Status.Running;
     }
 

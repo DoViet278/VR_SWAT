@@ -9,12 +9,13 @@ using VRSwat.Doors;
 using T = NPCPlayModeTests;
 
 /// <summary>
-/// Test Play Mode giai đoạn 3 (Teammate, SWAT 4): Report status, Mirror under door, AutoRestrain nghi phạm,
+/// Test Play Mode giai đoạn 3 (Teammate, SWAT 4): Report status, AutoRestrain nghi phạm,
 /// Restrain con tin, Open and clear (slicing the pie + kiểu vào theo bản lề), flash của đội (quay mặt đi),
 /// Move To, Cover, đi hàng một ở chỗ hẹp.
 /// Chạy: Tools/VR SWAT/Tests/Phase 3 - Teammate, hoặc NPCPlayModeTests.Run("Phase3.Teammate").
-/// Cần scene có 2 đồng đội, 1 nghi phạm, 1 con tin trong phòng sau một cửa có đủ điểm stack / clear (mặc định
-/// Door_Room_1 của Duong's Scene, không có thì cửa gần Alpha nhất). Nghi phạm đứng yên (tắt graph + súng).
+/// Cần scene có 2 đồng đội, ít nhất 1 nghi phạm + 1 con tin, một cửa có đủ điểm stack / clear (mặc định
+/// Door_Room_1, không có thì cửa gần Alpha nhất). Test tự đặt 1 nghi phạm + 1 con tin vào phòng sau cửa (tắt tạm những
+/// người khác) và sửa tạm đồng đội trùng Slot. Nghi phạm đứng yên (tắt graph + súng). Mirror đã bỏ (nhánh đã xóa khỏi graph).
 /// </summary>
 [InitializeOnLoad]
 public static class TeammatePlayModeTests
@@ -32,12 +33,28 @@ public static class TeammatePlayModeTests
         Teammate alpha = Teammate.Active.FirstOrDefault(t => t.Slot == 0);
         Teammate bravo = Teammate.Active.FirstOrDefault(t => t != alpha);
         if (!T.Check(alpha != null && bravo != null, "scene có 2 đồng đội")) yield break;
+        // Scene hiện tại (Main Scene) có thể đặt cả 2 đồng đội cùng Slot 0 / "Alpha": tạm đổi người thứ hai thành Bravo (slot 1)
+        // cho đúng đội hình A/B của SWAT 4 (Bravo đi bên phải, ném flash).
+        if (alpha.Slot == bravo.Slot)
+        {
+            T.Log($"   (CẢNH BÁO scene: {alpha.name} và {bravo.name} cùng Slot {alpha.Slot} / CallSign {alpha.CallSign} — tạm đặt {bravo.name} = Slot 1, Bravo)");
+            typeof(Teammate).GetField("_slot", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(bravo, 1 - alpha.Slot);
+            typeof(Teammate).GetField("_callSign", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(bravo, "Bravo");
+            Teammate.Active.Sort((a, b) => a.Slot.CompareTo(b.Slot));
+        }
         NPC enemy = T.FirstSuspect();
         Hostage hostage = T.FirstHostage();
         if (!T.Check(enemy != null && hostage != null, "scene có nghi phạm + con tin")) yield break;
         DoorController door = DoorController.All.FirstOrDefault(d => d != null && d.name == DoorName) ?? squad.FindDoorNear(alpha.transform.position, 15f);
         if (!T.Check(door != null, $"có cửa {DoorName} (đủ điểm stack / clear)")) yield break;
+        if (door.State == DoorState.Locked)
+        {
+            door.Unlock(); // test lệnh của đội, không test phá khóa: cửa khóa thì không ai vào được phòng
+            T.Log($"   ({door.name} đang khóa: mở khóa để đội vào được phòng)");
+        }
         Vector3 issuer = door.stackLeft.position;
+        // Chỉ giữ 1 nghi phạm + 1 con tin, đặt trong phòng sau cửa (scene có thể có nhiều người rải nhiều phòng / tầng).
+        if (!T.Check(PrepareRoom(door, enemy, hostage), "đặt được nghi phạm + con tin vào trong phòng sau cửa")) yield break;
 
         var said = new List<string>();
         alpha.OnSay.AddListener(s => said.Add("A:" + s));
@@ -66,29 +83,10 @@ public static class TeammatePlayModeTests
         T.Check(squad.LastStatus != null && squad.LastStatus.Contains("1 suspect(s) unsecured") && squad.LastStatus.Contains("1 civilian(s) unsecured"),
             "Report: đếm đúng 1 nghi phạm, 1 con tin chưa còng");
 
-        // ---------- 2. Mirror under door (cửa đóng) ----------
-        if (SquadController.IsOpen(door))
-        {
-            door.Request(DoorAction.Close, alpha, issuer);
-            for (float t = 0f; t < 4f && SquadController.IsOpen(door); t += 0.25f) yield return 0.25f;
-            door.Release(alpha);
-        }
-        T.Check(!SquadController.IsOpen(door), $"Mirror: cửa đóng ({door.State})");
+        // ---------- 2. Mirror under door: đã bỏ (nhánh Mirror đã xóa khỏi graph đồng đội) ----------
+        T.Log("   (bỏ qua Mirror: nhánh lệnh Mirror đã xóa khỏi graph đồng đội)");
         int saidBefore = said.Count;
-        T.Check(squad.Issue(SquadCommand.Mirror, door, null, issuer, alpha), $"Mirror: ra lệnh được ({squad.LastRejectReason})");
         Vector3 doorMid = (door.stackLeft.position + door.stackRight.position) * 0.5f;
-        Vector3 doorPlane = door.transform.TransformPoint(Vector3.Scale(door.transform.InverseTransformPoint(doorMid), new Vector3(1f, 1f, 0f)));
-        float minDoor = float.PositiveInfinity;
-        for (float t = 0f; t < 45f && squad.IsBusy; t += 0.25f)
-        {
-            yield return 0.25f;
-            minDoor = Mathf.Min(minDoor, Flat(alpha.transform.position - doorPlane));
-        }
-        T.Check(!squad.IsBusy, "Mirror: làm xong");
-        MirrorReport m = squad.LastMirror;
-        T.Check(minDoor < 1.0f, $"Mirror: Alpha tới chân cửa ({minDoor:0.00} m)");
-        T.Check(m.Door == door && m.Suspects == 1 && m.Civilians == 1, $"Mirror: thấy {m.Suspects} nghi phạm, {m.Civilians} con tin (cần 1 / 1)");
-        T.Check(said.Skip(saidBefore).Any(s => s.Contains("I see suspects")), "Mirror: báo \"I see suspects.\"");
 
         // ---------- 3. AutoRestrain nghi phạm ----------
         enemy.Surrender();
@@ -157,7 +155,7 @@ public static class TeammatePlayModeTests
         else
         {
             squad.Issue(SquadCommand.ThrowFlash, door, null, issuer, bravo);
-            bool sawFlash = false, turnedAway = false;
+            bool sawFlash = false, turnedAway = false; // mặc định không còn quay lưng (TurnAwayFromFlash tắt)
             float maxStun = 0f;
             for (float t = 0f; t < 45f && squad.IsBusy; t += 0.1f)
             {
@@ -173,7 +171,7 @@ public static class TeammatePlayModeTests
                 if (aA > 90f && aB > 90f) turnedAway = true;
             }
             T.Check(sawFlash, "Flash: Bravo ném flash");
-            T.Check(turnedAway, "Flash: cả đội quay mặt khỏi cửa khi flash chưa nổ");
+            T.Check(!turnedAway, "Flash: đội nép chỗ stack giữ súng vào cửa, không quay lưng rồi quay lại (động tác thừa)");
             T.Log($"   (thông tin) choáng mạnh nhất của đội: {maxStun:0.00}");
         }
 
@@ -230,6 +228,50 @@ public static class TeammatePlayModeTests
         else c.transform.position = hit.position;
     }
 
+
+    /// <summary>
+    /// Đặt enemy + hostage trong phòng phía sau cửa (phía các điểm clear), cách nhau ~1.8 m, trên NavMesh cùng tầng;
+    /// tạm tắt mọi nghi phạm / con tin khác (Play Mode thoát là trả lại).
+    /// </summary>
+    private static bool PrepareRoom(DoorController door, NPC enemy, Hostage hostage)
+    {
+        Vector3 doorMid = doorMidOf(door);
+        Vector3 clearMid = (door.clearLeft.position + door.clearRight.position) * 0.5f;
+        Vector3 inward = Flatten(clearMid - doorMid).normalized;
+        Vector3 side = Vector3.Cross(Vector3.up, inward);
+        var spots = new List<Vector3>();
+        foreach (float d in new[] { 1.5f, 2.2f, 1f, 3f })
+        {
+            spots.Clear();
+            foreach (float s in new[] { 0.9f, -0.9f })
+            {
+                Vector3 want = clearMid + inward * d + side * s;
+                if (!NavMesh.SamplePosition(want, out NavMeshHit hit, 0.6f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - clearMid.y) > 0.4f) break;
+                // Cùng phòng với điểm clear: không có tường giữa.
+                if (Physics.Linecast(clearMid + Vector3.up, hit.position + Vector3.up, out RaycastHit wall, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && wall.collider.GetComponentInParent<NPCAgentBase>() == null && wall.collider.GetComponentInParent<Teammate>() == null) break;
+                spots.Add(hit.position);
+            }
+            if (spots.Count == 2) break;
+        }
+        if (spots.Count < 2) return false;
+        foreach (NPC n in NPC.Active.ToList())
+            if (n != null && n != enemy && n.GetComponent<Teammate>() == null) n.gameObject.SetActive(false);
+        foreach (Hostage h in Hostage.Active.ToList())
+            if (h != null && h != hostage) h.gameObject.SetActive(false);
+        WarpTo(enemy, spots[0], doorMid);
+        WarpTo(hostage, spots[1], doorMid);
+        T.Log($"   (chỉ giữ {enemy.name} + {hostage.name}, đặt trong phòng sau {door.name}; tắt tạm các nghi phạm / con tin khác)");
+        return true;
+    }
+
+    private static void WarpTo(Component c, Vector3 pos, Vector3 face)
+    {
+        if (c.TryGetComponent(out NavMeshAgent a) && a.enabled && a.isOnNavMesh) a.Warp(pos);
+        else c.transform.position = pos;
+        Vector3 f = Flatten(face - pos);
+        if (f.sqrMagnitude > 0.01f) c.transform.rotation = Quaternion.LookRotation(f);
+    }
     private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
     private static Vector3 Flatten(Vector3 v) => new(v.x, 0f, v.z);
 

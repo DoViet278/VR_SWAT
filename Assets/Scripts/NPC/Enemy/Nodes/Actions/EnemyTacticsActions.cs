@@ -152,7 +152,7 @@ public partial class BarricadeAction : Action
             : _npc.transform.position + _npc.transform.forward * 4f + Vector3.up * 1.3f;
         _look.position = aim;
         NPCActionUtils.Stop(_agent);
-        if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+        if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming(aim);
         return Status.Running;
     }
 
@@ -231,9 +231,10 @@ public partial class FleeAction : Action
 }
 
 /// <summary>
-/// Khống chế con tin: bắt con tin gần nhất (Hostage.SetHeld), đứng sau con tin (con tin chắn giữa mình và cảnh sát),
-/// chĩa súng vào con tin, hô "Back off or he dies!" mỗi ThreatenInterval giây. Buông (Success) khi morale tụt dưới
-/// Aggressive hoặc bị hô đủ ReleaseAfterShouts lần (graph chọn lại: thường là đầu hàng / đánh).
+/// Khống chế con tin: bắt con tin gần nhất (Hostage.SetHeld), đứng sát sau lưng con tin (con tin chắn giữa mình và
+/// cảnh sát, lệch sang phải một chút để đầu + súng ló ra), nòng súng kề đầu con tin (ngắm theo xương đầu thật, khoảng
+/// đứng tự co giãn theo tầm với của súng để đầu nòng dừng ngay sau đầu), hô "Back off or he dies!" mỗi ThreatenInterval
+/// giây. Buông (Success) khi morale tụt dưới Aggressive hoặc bị hô đủ ReleaseAfterShouts lần (graph chọn lại).
 /// </summary>
 [Serializable, GeneratePropertyBag]
 [NodeDescription(name: "Threaten Hostage", story: "[Self] takes a hostage", category: "Enemy", id: "6a3e8c1f5b2d4a9e8f1c7b3d6e2a9c57")]
@@ -241,8 +242,14 @@ public partial class ThreatenHostageAction : Action
 {
     [SerializeReference] public BlackboardVariable<GameObject> Self;
 
-    private const float BehindDistance = 0.8f;
-    private const float RepathInterval = 0.4f;
+    private const float DefaultReach = 0.8f; // tầm với của súng (gốc chân -> đầu nòng, phương ngang) khi chưa đo được
+    private const float MuzzleGap = 0.1f; // đầu nòng dừng cách đầu con tin
+    private const float SideOffset = 0.2f; // lệch sang phải so với hướng tới cảnh sát
+    private const float AimThrough = 3f; // ngắm điểm xa phía sau đầu (NPCWeaponHolder bỏ qua điểm ngắm sát nòng < 0.5 m)
+    private const float ShoulderHeight = 1.45f; // vai phải (chỗ tì báng súng) tính từ chân
+    private const float ShoulderSide = 0.18f;
+    private const float RepathInterval = 0.25f;
+    private const float RepositionDistance = 0.3f; // lệch khỏi chỗ đứng quá ngần này mới đi lại
 
     private NPC _npc;
     private EnemyTactics _t;
@@ -250,6 +257,8 @@ public partial class ThreatenHostageAction : Action
     private NPCWeaponHolder _holder;
     private Transform _look;
     private Hostage _hostage;
+    private Transform _hostageHead;
+    private float _reach = DefaultReach;
     private float _nextThreat;
     private float _nextRepath;
 
@@ -262,6 +271,9 @@ public partial class ThreatenHostageAction : Action
         if (_hostage == null || !_t.GrabHostage(_hostage)) return Status.Failure;
         NPCActionUtils.TryGetAgent(_npc.gameObject, out _agent);
         _holder = _npc.GetComponentInChildren<NPCWeaponHolder>();
+        Animator ha = _hostage.GetComponentInChildren<Animator>();
+        _hostageHead = ha != null && ha.isHuman ? ha.GetBoneTransform(HumanBodyBones.Head) : null;
+        _reach = DefaultReach;
         if (_look == null) _look = new GameObject($"{_npc.name}_HostageLook").transform;
         _npc.LeaveCover();
         NPCActionUtils.SetupLocomotion(_npc.gameObject, _look);
@@ -277,22 +289,50 @@ public partial class ThreatenHostageAction : Action
         if (_hostage == null || !_hostage.IsHeld || _hostage.HeldBy != _npc) return Status.Failure;
         if (_t.ShouldReleaseHostage || _npc.MoraleState != MoraleState.Aggressive) return Status.Success; // buông
 
-        // Đứng sau con tin, con tin chắn giữa mình và cảnh sát.
+        Vector3 head = _hostageHead != null ? _hostageHead.position : NPCConditionUtils.EyeOf(_hostage.gameObject);
+        Transform muzzle = _holder != null && _holder.HasWeapon && _holder.Weapon != null ? _holder.Weapon.Muzzle : null;
+
+        // Tầm với của súng (gốc chân -> đầu nòng, phương ngang) đo lúc đang ngắm: đứng cách đầu con tin đúng tầm với + MuzzleGap
+        // thì đầu nòng dừng ngay sau đầu (không xa, không chọc xuyên đầu).
+        // Chỉ đo khi đã đứng yên ngắm ổn định (đang đi thì thân quay theo hướng đi, số đo sai).
+        bool still = _agent == null || _agent.velocity.sqrMagnitude < 0.01f;
+        if (muzzle != null && still && _holder.IsAiming && _holder.AimCorrectionWeight > 0.99f && _holder.AimError < 10f)
+        {
+            float reach = EnemyNodeUtils.Flat(muzzle.position - _npc.transform.position).magnitude;
+            _reach = Mathf.Lerp(_reach, Mathf.Clamp(reach, 0.4f, 1.3f), 0.2f);
+        }
+
+        // Đứng sau con tin (con tin chắn giữa mình và cảnh sát), lệch sang phải một chút cho đầu + súng ló ra.
         Vector3 threat = _npc.ThreatPosition;
-        Vector3 away = EnemyNodeUtils.Flat(_hostage.transform.position - threat);
-        Vector3 behind = _hostage.transform.position + (away.sqrMagnitude > 0.01f ? away.normalized : -_hostage.transform.forward) * BehindDistance;
+        Vector3 away = EnemyNodeUtils.Flat(head - threat);
+        away = away.sqrMagnitude > 0.01f ? away.normalized : -EnemyNodeUtils.Flat(_hostage.transform.forward).normalized;
+        Vector3 right = Vector3.Cross(Vector3.up, -away); // bên phải của mình khi quay mặt về phía cảnh sát
+        Vector3 headFeet = new Vector3(head.x, _hostage.transform.position.y, head.z);
+        Vector3 behind = headFeet + away * (_reach + MuzzleGap) + right * SideOffset;
         if (_agent != null && Time.time >= _nextRepath)
         {
             _nextRepath = Time.time + RepathInterval;
-            if (Vector3.Distance(EnemyNodeUtils.Flat(_npc.transform.position), EnemyNodeUtils.Flat(behind)) > 0.4f
+            // Vùng trễ: lệch quá RepositionDistance mới đi, đi thì tới sát chỗ rồi đứng hẳn. Đứng yên NPCLocomotion mới quay
+            // mặt về _look (đầu con tin); cứ nhích liên tục thì thân quay theo hướng đi, súng không chĩa được vào đầu.
+            float off = Vector3.Distance(EnemyNodeUtils.Flat(_npc.transform.position), EnemyNodeUtils.Flat(behind));
+            bool moving = _agent.hasPath && !_agent.isStopped && _agent.remainingDistance > 0.06f;
+            if ((off > RepositionDistance || (moving && off > 0.06f))
                 && NavMesh.SamplePosition(behind, out NavMeshHit hit, 0.6f, _agent.areaMask))
-                NPCActionUtils.MoveTo(_agent, hit.position, NPCActionUtils.SpeedFor(_npc.gameObject, 1f), 0.15f);
+                NPCActionUtils.MoveTo(_agent, hit.position, NPCActionUtils.SpeedFor(_npc.gameObject, 0.5f), 0.05f);
             else NPCActionUtils.Stop(_agent);
         }
 
-        // Chĩa súng vào đầu con tin.
-        _look.position = NPCConditionUtils.EyeOf(_hostage.gameObject);
-        if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+        // Nòng súng kề đầu con tin: ngắm điểm xa trên đường vai phải -> đầu (đi qua đầu). Gốc tính từ chân (không từ
+        // đầu nòng: đầu nòng chạy theo hướng ngắm, lấy nó làm gốc sẽ thành vòng phản hồi, nòng xoay dần lên trời).
+        _look.position = head;
+        if (_holder != null && _holder.HasWeapon && !_holder.IsReloading)
+        {
+            Transform self = _npc.transform;
+            Vector3 shoulder = self.position + Vector3.up * ShoulderHeight + self.right * ShoulderSide;
+            Vector3 dir = head - shoulder;
+            if (dir.sqrMagnitude < 0.0025f) dir = -away;
+            _holder.KeepAiming(head + dir.normalized * AimThrough);
+        }
 
         if (Time.time >= _nextThreat)
         {

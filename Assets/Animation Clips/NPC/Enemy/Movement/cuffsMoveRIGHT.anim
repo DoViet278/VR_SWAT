@@ -12699,7 +12699,7 @@ AnimationClip:
     m_StartTime: 0
     m_StopTime: 1.625
     m_OrientationOffsetY: 0
-    m_Level: 0
+    m_Level: -0.111
     m_CycleOffset: 0
     m_HasAdditiveReferencePose: 0
     m_LoopTime: 1
