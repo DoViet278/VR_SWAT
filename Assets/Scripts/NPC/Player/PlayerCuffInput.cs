@@ -152,6 +152,10 @@ public class PlayerCuffInput : MonoBehaviour
 
     // ---------- Vị trí tay ----------
 
+    /// <summary>Có tay nào (trái / phải) đang ở trong maxDistance quanh point (không xét nút).</summary>
+    public bool IsAnyHandNear(Vector3 point, float maxDistance) =>
+        IsHandNear(XRNode.LeftHand, point, maxDistance) || IsHandNear(XRNode.RightHand, point, maxDistance);
+
     private bool IsHandNear(XRNode hand, Vector3 point, float maxDistance)
     {
         Transform manual = hand == XRNode.LeftHand ? _leftHand : _rightHand;

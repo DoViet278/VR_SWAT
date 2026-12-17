@@ -222,14 +222,14 @@ public partial class TeammateRestrainAction : Action
             case Phase.Flank:
                 HoldTargetStill();
                 // Giơ súng chĩa vào người đó trong lúc tiến lại.
-                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming(_target);
                 if (NPCActionUtils.PathFailed(_agent) || Time.time > _deadline || IsStuck()
                     || NPCActionUtils.HasArrived(_agent)) StartApproach();
                 return Status.Running;
 
             case Phase.Approach:
                 HoldTargetStill();
-                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming(_target);
                 bool failed = NPCActionUtils.PathFailed(_agent) || Time.time > _deadline || (IsStuck() && IsClose());
                 bool arrived = Time.time > _moveStartedAt + 0.3f && NPCActionUtils.HasArrived(_agent); // vừa đặt đích: remainingDistance còn cũ
                 if (!failed && !arrived && !(IsWithinReach() && FrontDot() < TurnedDot)) return Status.Running;
@@ -248,7 +248,7 @@ public partial class TeammateRestrainAction : Action
 
             case Phase.Turn:
                 NPCActionUtils.Stop(_agent);
-                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming();
+                if (_holder != null && _holder.HasWeapon && !_holder.IsReloading) _holder.KeepAiming(_target);
                 _cuff.TurnBackToAICuffer(_t.transform.position);
                 bool turned = FrontDot() < TurnedDot && !_cuff.IsTurningForAICuff;
                 if (!turned && Time.time < _deadline) return Status.Running;
@@ -450,7 +450,7 @@ public partial class TeammateMirrorAction : Action
         Vector3 wanted = _doorPoint + d.forward * (_side * StandOff);
         Vector3 spot = NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1f, _agent.areaMask) ? hit.position : _t.transform.position;
         _phase = Phase.Approach;
-        NPCActionUtils.MoveTo(_agent, spot, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.1f);
+        NPCActionUtils.MoveTo(_agent, spot, TeammateNodeUtils.TacticalSpeed(_t), 0.1f);
         _phaseEnd = Time.time + TeammateNodeUtils.MoveTimeout;
         return Status.Running;
     }

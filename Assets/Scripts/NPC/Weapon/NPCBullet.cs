@@ -358,7 +358,8 @@ public class NPCBullet : MonoBehaviour
     private void HitAgent(NPCAgentBase agent, Vector3 point, Vector3 dir, Transform bone)
     {
         LastHitPoint = point;
-        LastHitCollider = bone != null ? bone.GetComponent<Collider>() : null;
+        // TryGetComponent: xương không có collider thì null thật (GetComponent trả "null giả", đọc .name là ném lỗi).
+        LastHitCollider = bone != null && bone.TryGetComponent(out Collider boneCollider) ? boneCollider : null;
         bool alive = !agent.IsDead;
         NPCBlood.OnBulletHit(agent, point, dir, bone, Speed);
         // Xác: luôn gọi (không trừ máu, chỉ đẩy ragdoll). Còn sống: chỉ khi đạn có sát thương.

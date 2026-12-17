@@ -43,6 +43,14 @@ namespace VRSwat.Mission
 
         void Start()
         {
+            // Awake tắt NPCs để xếp chỗ trước khi chúng chạy. Chuẩn bị lỗi (vd. MissionSpawnPoint chưa đặt số phòng)
+            // thì vẫn bật lại, NPC đứng ở chỗ đặt sẵn trong scene, không để cả đội / địch biến mất.
+            try { Prepare(); }
+            finally { if (npcRoot && !npcRoot.activeSelf) npcRoot.SetActive(true); }
+        }
+
+        void Prepare()
+        {
             player = SwatPlayerHealth.EnsureOnPlayer();
             if (!npcRoot || !player || !menu)
             {

@@ -58,6 +58,7 @@ public static class HostageSetupTool
     {
         ExtractClips();
         BuildAnimator();
+        HostageHeldAnimTool.Setup(); // BuildAnimator dựng lại controller từ đầu: thêm lại state Held
         BuildGraph();
         SetupPrefab();
         Debug.Log("[Hostage] Build All xong.");

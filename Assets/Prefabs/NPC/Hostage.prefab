@@ -1632,10 +1632,10 @@ AudioSource:
   SpatializePostEffects: 0
   Priority: 128
   DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
+  MinDistance: 1.5
+  MaxDistance: 3
   Pan2D: 0
-  rolloffMode: 1
+  rolloffMode: 2
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -1649,17 +1649,161 @@ AudioSource:
       outSlope: 0
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5
+      value: 1
+      inSlope: 0
+      outSlope: -3.984436
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5019531
+      value: 0.9922179
+      inSlope: -3.984436
+      outSlope: -3.9231365
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5078125
+      value: 0.9692308
+      inSlope: -3.9231365
+      outSlope: -3.8046997
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5175781
+      value: 0.9320755
+      inSlope: -3.8046997
+      outSlope: -3.6368496
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.53125
+      value: 0.88235295
+      inSlope: -3.6368496
+      outSlope: -3.4297688
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5488281
+      value: 0.82206404
+      inSlope: -3.4297688
+      outSlope: -3.1948519
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5703125
+      value: 0.75342464
+      inSlope: -3.1948519
+      outSlope: -2.9434533
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5957031
+      value: 0.6786885
+      inSlope: -2.9434533
+      outSlope: -2.685901
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.625
+      value: 0.6
+      inSlope: -2.685901
+      outSlope: -2.4308615
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6582031
+      value: 0.5192878
+      inSlope: -2.4308615
+      outSlope: -2.1850426
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6953125
+      value: 0.43820226
+      inSlope: -2.1850426
+      outSlope: -1.9532086
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.7363281
+      value: 0.3580902
+      inSlope: -1.9532086
+      outSlope: -1.7383555
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.78125
+      value: 0.28
+      inSlope: -1.7383555
+      outSlope: -1.5420237
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.8300781
+      value: 0.20470588
+      inSlope: -1.5420237
+      outSlope: -1.3646226
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.8828125
+      value: 0.13274336
+      inSlope: -1.3646226
+      outSlope: -1.2057475
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.9394531
+      value: 0.064449064
+      inSlope: -1.2057475
+      outSlope: -1.0644491
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
     - serializedVersion: 3
       time: 1
       value: 0
-      inSlope: 0
+      inSlope: -1.0644491
       outSlope: 0
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
+      inWeight: 0
+      outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
@@ -1668,7 +1812,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -2347,6 +2491,7 @@ MonoBehaviour:
   _keyboardR: 1
   _testCuffedAnim: 0
   _testRestrainDelay: 2
+  _cuffProcessGrace: 1
   _fitCuffsToWrists: 1
   _cuffRingBackOffset: 0.012
 --- !u!114 &2759749199984231446

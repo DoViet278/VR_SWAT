@@ -124,11 +124,14 @@ public partial class AttackAction : Action
 
         // Đứng yên, thấy mục tiêu: giơ súng ngắm và giữ nguyên giữa các phát bắn,
         // để mỗi phát chỉ có độ giật gốc của anim sFire_M4A1auto (không bị kéo lên/hạ xuống mỗi phát).
-        if (_holder != null) _holder.KeepAiming();
+        if (_holder != null) _holder.KeepAiming(target);
 
         // Chờ NPCLocomotion quay mặt về mục tiêu rồi mới bắn.
         if (NPCConditionUtils.HorizontalAngleTo(GameObject, target.transform.position) > AimTolerance || Time.time < _nextFire)
             return Status.Running;
+
+        // Súng còn đang giơ lên / nòng chưa chĩa vào mục tiêu: chờ, không bắn phát lệch.
+        if (_holder != null && _holder.HasWeapon && !_holder.IsReloading && !_holder.IsAimSettledOn(target)) return Status.Running;
 
         if (!Fire(target))
             return Status.Running;
