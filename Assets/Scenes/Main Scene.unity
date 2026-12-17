@@ -28603,6 +28603,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Teammate 2
       objectReference: {fileID: 0}
+    - target: {fileID: 6562117246299623213, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
+      propertyPath: _callSign
+      value: Bravo
+      objectReference: {fileID: 0}
     - target: {fileID: 6611234140048047220, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_LocalPosition.x
       value: 3.3
