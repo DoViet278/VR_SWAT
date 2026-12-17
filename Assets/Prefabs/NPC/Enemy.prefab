@@ -1481,7 +1481,7 @@ MonoBehaviour:
           m_Value0: 3346728251249377263
           m_Value1: 16314658249314060335
         Name: AttackRange
-        m_Value: 5
+        m_Value: 9
     - rid: 5428636514806661611
       type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
       data:
@@ -1657,6 +1657,7 @@ MonoBehaviour:
   _readyAimError: 3
   _maxAimSettleTime: 0.8
   _maxAimCorrection: 80
+  _maxAimYaw: 60
   _aimCorrectionBlend: 0.2
   _keepHead: 0.7
   _tacticalReloadRatio: 0.4

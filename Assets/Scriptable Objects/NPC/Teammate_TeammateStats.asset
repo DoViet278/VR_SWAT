@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59a15dab130f3b3419f57e24db537934, type: 3}
   m_Name: Teammate_TeammateStats
   m_EditorClassIdentifier: Assembly-CSharp::TeammateStats
-  _maxHealth: 150
+  _maxHealth: 100
   _bodyArmor: 0.5
   _helmet: 0.35
   _damageScale: 1
@@ -27,14 +27,14 @@ MonoBehaviour:
   _fireInterval: 0.12
   _burstPause: {x: 0.4, y: 0.8}
   _accuracy: 0.85
-  _damage: 35
+  _damage: 50
   _safetyRadius: 0.3
   _sideStep: 1
   _fireAtThreat: 2
   _recentFireMemory: 3
   _reShoutInterval: 3
   _cornerDwell: 0.6
-  _maxCorners: 3
+  _maxCorners: 5
   _pickLockTime: 5
   _showPickProgress: 1
   _guardDistance: {x: 2, y: 3}
@@ -42,5 +42,5 @@ MonoBehaviour:
   _mirrorTime: 2
   _shoutRadius: 12
   _shoutThroughWallsRadius: 4
-  _flashResistance: 0.6
+  _flashResistance: 0.8
   _hitVoiceCooldown: 3
