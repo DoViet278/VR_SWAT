@@ -331,7 +331,7 @@ public partial class ThreatenHostageAction : Action
             Vector3 shoulder = self.position + Vector3.up * ShoulderHeight + self.right * ShoulderSide;
             Vector3 dir = head - shoulder;
             if (dir.sqrMagnitude < 0.0025f) dir = -away;
-            _holder.KeepAiming(head + dir.normalized * AimThrough);
+            _holder.KeepAimingThrough(head + dir.normalized * AimThrough); // cố ý chĩa qua đầu con tin: không xét đường bắn
         }
 
         if (Time.time >= _nextThreat)

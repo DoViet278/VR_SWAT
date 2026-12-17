@@ -41,6 +41,8 @@ public partial class AttackAction : Action
     private float _nextFire;
     private bool _fromCover;
     private bool _hidden;
+    private float _fireBlockedSince = -1f; // đường bắn (từ súng) bị chắn dù mắt thấy mục tiêu
+    private float _repositionUntil;
     private float _standAt;
 
     protected override Status OnStart()
@@ -108,8 +110,19 @@ public partial class AttackAction : Action
             return Status.Running;
         }
 
+        // Mắt thấy nhưng đường bắn từ súng bị chắn (thấp hơn mắt: mép bàn / tủ; người đứng giữa: con tin, đồng bọn...)
+        // lâu: cũng đi lại gần một lúc để có đường bắn, không đứng chờ / không bắn vào vật chắn.
+        bool fireBlocked = _holder != null && _holder.IsAiming && _holder.IsLineOfFireBlocked;
+        if (!fireBlocked) _fireBlockedSince = -1f;
+        else if (_fireBlockedSince < 0f) _fireBlockedSince = Time.time;
+        if (fireBlocked && Time.time - _fireBlockedSince > 0.6f)
+        {
+            _repositionUntil = Time.time + 1f;
+            _fireBlockedSince = -1f;
+        }
+
         // Bị chắn: đi bộ lại gần cho tới khi thấy mục tiêu (rời chỗ nấp nếu đang nấp).
-        if (!NPCConditionUtils.HasLineOfSight(GameObject, target))
+        if (!NPCConditionUtils.HasLineOfSight(GameObject, target) || Time.time < _repositionUntil)
         {
             if (_holder != null) _holder.StopAiming(); // đi bộ thì hạ súng, không giữ tư thế ngắm
             if (!NPCActionUtils.TryGetAgent(GameObject, out _agent)) return Status.Success;

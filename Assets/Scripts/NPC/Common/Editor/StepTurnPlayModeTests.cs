@@ -66,6 +66,8 @@ public static class StepTurnPlayModeTests
                 if (pose == "quỳ bị còng")
                 {
                     T.Check(go.GetComponent<CuffableBase>().CuffNow(), $"{kind}: còng");
+                    // Turn Away When Cuffing: quay lưng xong mới khoá còng, rồi mới quay mặt lại.
+                    for (float w = 0f; w < 6f && !agent.IsRestrained; w += 0.1f) yield return 0.1f;
                     yield return 6f;
                     // Còng xong: quay MẶT về phía người chơi.
                     float faced = Vector3.Angle(go.transform.forward, Vector3.ProjectOnPlane(cam.transform.position - go.transform.position, Vector3.up));

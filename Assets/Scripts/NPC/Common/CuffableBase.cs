@@ -17,7 +17,8 @@ using VRSwat.Restraints;
 ///   rồi NPCAgentBase.Restrain(): giữ anim Cuffed, hiện còng (nếu có prefab). Buông sớm thì giơ tay lại.
 /// - Hoặc cầm cặp còng (Prefabs/Handcuff.prefab, có HandcuffTool), chĩa vào rồi bóp cò: HandcuffTool gọi
 ///   <see cref="CuffNow"/>. Đường này không cần giữ nút, và bật Force Surrender thì người chưa quỳ cũng bị ép đầu hàng
-///   rồi còng luôn. Hai đường còng cùng hạ cánh ở CompleteCuff nên kết quả giống nhau.
+///   rồi còng luôn. Bật Turn Away When Cuffing và người chơi đứng gần thì quay lưng xong mới khoá còng.
+///   Hai đường còng cùng hạ cánh ở CompleteCuff nên kết quả giống nhau.
 /// - Đồng đội AI còng qua BeginAICuff / TickAICuff / CancelAICuff (tay chắp sau lưng).
 ///
 /// Gắn lên object gốc (cùng NPC / Hostage). Script tự tạo điểm còng ở giữa 2 cổ tay. Animator Controller cần có state
@@ -44,6 +45,9 @@ public abstract class CuffableBase : MonoBehaviour
     [Tooltip("Trong lúc người chơi đang còng thì quay LƯNG lại phía người chơi, cho đúng " +
              "động tác còng tay ra sau lưng; còng xong thì quay mặt lại. Tắt thì luôn quay mặt về người chơi.")]
     [SerializeField] private bool _turnAwayWhenCuffing = true;
+    [Tooltip("Còng bằng cặp còng cầm tay (bóp cò, CuffNow) khi người chơi đứng gần: chờ quay lưng xong rồi mới khoá " +
+             "còng, nhưng chờ tối đa bấy nhiêu giây (người chơi đi vòng quanh liên tục thì vẫn còng).")]
+    [SerializeField] private float _turnAwayTimeout = 4f;
 
     [Header("Còng")]
     [Tooltip("Giữ nút còng trên cổ tay bao lâu thì còng xong (giây).")]
@@ -307,7 +311,7 @@ public abstract class CuffableBase : MonoBehaviour
         {
             if (_agent == null || _agent.IsDead) return false;
             if (IsHeldForAICuff || _finishingCuff || IsCuffSettling || Time.time < _turnBackUntil) return true;
-            if (Cuffable && (_vrCuffing || _keyboardCuffing || _forcedCuffPending || PlayerAimsCuffsAtMe() || PlayerReachesForWrists()))
+            if (Cuffable && (_vrCuffing || _keyboardCuffing || _toolCuffPending || PlayerAimsCuffsAtMe() || PlayerReachesForWrists()))
                 _playerCuffSeen = Time.time;
             return Time.time < _playerCuffSeen + _cuffProcessGrace;
         }
@@ -467,7 +471,7 @@ public abstract class CuffableBase : MonoBehaviour
 
         // Chỉ đưa tay ra sau khi đang thật sự bị còng; chỉ đứng gần thì vẫn giơ tay.
         bool behind = !_agent.IsDead && (_handsBehind || _finishingCuff ||
-            (Cuffable && (_vrCuffing || _keyboardCuffing || _forcedCuffPending)));
+            (Cuffable && (_vrCuffing || _keyboardCuffing || _toolCuffPending)));
         float step = _blendTime <= 0f ? 1f : Time.deltaTime / _blendTime;
         _behindWeight = Mathf.MoveTowards(_behindWeight, behind ? 1f : 0f, step);
         UpdateBehindPose(behind);
@@ -575,7 +579,7 @@ public abstract class CuffableBase : MonoBehaviour
     /// </summary>
     private bool TurnAwayActive =>
         _turnAwayWhenCuffing && _aiCuffer == null && !_agent.IsDead &&
-        (_vrCuffing || _keyboardCuffing || _forcedCuffPending);
+        (_vrCuffing || _keyboardCuffing || _toolCuffPending);
 
     private void FacePlayer(Vector3 playerPos, bool away = false)
     {
@@ -681,16 +685,24 @@ public abstract class CuffableBase : MonoBehaviour
     /// <returns>false khi không còng được nữa (đã bị còng / đã chết / đồng đội AI đang còng).</returns>
     public bool CuffNow(GameObject cuffsPrefab = null, bool forceSurrender = false, float surrenderDelay = 0.4f)
     {
-        if (_aiCuffer != null) return false;
+        if (_aiCuffer != null || _toolCuffPending) return false;
+
+        // Turn Away When Cuffing + người chơi đứng gần: quay lưng xong rồi mới khoá còng (xem ToolCuffRoutine).
+        bool turnAway = _turnAwayWhenCuffing && PlayerInRange(PlayerHead());
 
         if (IsCuffable)
         {
             CancelCuffing();
-            CompleteCuff(null, cuffsPrefab);
-            return _agent.IsRestrained;
+            if (!turnAway)
+            {
+                CompleteCuff(null, cuffsPrefab);
+                return _agent.IsRestrained;
+            }
+            StartCoroutine(ToolCuffRoutine(cuffsPrefab, 0f, true));
+            return true;
         }
 
-        if (!forceSurrender || !CanForceSurrender || _forcedCuffPending) return false;
+        if (!forceSurrender || !CanForceSurrender) return false;
 
         CancelCuffing();
 
@@ -698,20 +710,37 @@ public abstract class CuffableBase : MonoBehaviour
         // Surrendered), nên phải Surrender() trước, nếu không trigger bắn ra rơi vào hư không.
         if (!_agent.IsSurrendered && !_agent.Surrender()) return false;
 
-        StartCoroutine(ForcedCuffRoutine(cuffsPrefab, surrenderDelay));
+        StartCoroutine(ToolCuffRoutine(cuffsPrefab, surrenderDelay, turnAway));
         return true;
     }
 
-    private bool _forcedCuffPending;
+    /// <summary>
+    /// Đang còng bằng cặp còng cầm tay (CuffNow): đang chờ ép đầu hàng và/hoặc chờ quay lưng lại người chơi. Lúc này
+    /// tay đưa ra sau lưng và (Turn Away When Cuffing) quay lưng như khi người chơi giữ nút còng.
+    /// </summary>
+    private bool _toolCuffPending;
+
+    /// <summary>Đã quay lưng về phía người chơi (lệch nhỏ, không còn bước dở), hoặc không còn người chơi để quay.</summary>
+    private bool FacingAwayFromPlayer()
+    {
+        Transform player = PlayerHead();
+        if (player == null) return true;
+        if (_stepTurn != null && _stepTurn.IsStepping) return false;
+        Vector3 away = Vector3.ProjectOnPlane(transform.position - player.position, Vector3.up);
+        return away.sqrMagnitude < 0.01f ||
+               Vector3.Angle(Vector3.ProjectOnPlane(transform.forward, Vector3.up), away) <= 15f;
+    }
 
     /// <summary>
-    /// Ép đầu hàng rồi còng. <c>NPC.Surrender()</c> có thể hoãn việc quỳ (đang ném lựu đạn thì chờ ném xong mới đầu
-    /// hàng), nên phải chờ tới lúc IsSurrendered thật chứ không chỉ chờ đủ surrenderDelay giây — còng khi chưa quỳ thì
-    /// trigger Restrain rơi vào hư không và người bị còng đứng nguyên như không có gì xảy ra.
+    /// Còng bằng cặp còng cầm tay. Ép đầu hàng: <c>NPC.Surrender()</c> có thể hoãn việc quỳ (đang ném lựu đạn thì chờ
+    /// ném xong mới đầu hàng), nên phải chờ tới lúc IsSurrendered thật chứ không chỉ chờ đủ surrenderDelay giây — còng
+    /// khi chưa quỳ thì trigger Restrain rơi vào hư không và người bị còng đứng nguyên như không có gì xảy ra.
+    /// turnAway: trong lúc _toolCuffPending, Update đưa tay ra sau và bước gối quay lưng lại người chơi; chờ quay xong
+    /// (tối đa _turnAwayTimeout giây) rồi mới khoá còng, giống còng bằng tay giữ nút.
     /// </summary>
-    private IEnumerator ForcedCuffRoutine(GameObject cuffsPrefab, float delay)
+    private IEnumerator ToolCuffRoutine(GameObject cuffsPrefab, float delay, bool turnAway)
     {
-        _forcedCuffPending = true;
+        _toolCuffPending = true;
 
         float surrenderDeadline = Time.time + Mathf.Max(delay, 0f) + 3f;
         while (Time.time < surrenderDeadline && !_agent.IsDead && !_agent.IsSurrendered)
@@ -719,7 +748,15 @@ public abstract class CuffableBase : MonoBehaviour
 
         if (delay > 0f) yield return new WaitForSeconds(delay);
 
-        _forcedCuffPending = false;
+        if (turnAway)
+        {
+            float turnDeadline = Time.time + Mathf.Max(0f, _turnAwayTimeout);
+            yield return null; // cho Update kịp bắt đầu chuyển tư thế / bước quay
+            while (Time.time < turnDeadline && IsCuffable && _aiCuffer == null && !FacingAwayFromPlayer())
+                yield return null;
+        }
+
+        _toolCuffPending = false;
 
         // Trong lúc chờ có thể chết, hoặc bị đồng đội AI còng mất.
         if (IsCuffable && _aiCuffer == null)
@@ -728,10 +765,10 @@ public abstract class CuffableBase : MonoBehaviour
             yield break;
         }
 
-        // Ép đầu hàng không thành (chết / bị còng tranh / không chịu quỳ): vẫn phải bắn tín
+        // Không còng được nữa (chết / bị còng tranh / không chịu quỳ): vẫn phải bắn tín
         // hiệu, vì cặp còng cầm tay đã khoá cò và đang chờ đúng tín hiệu này — không bắn thì nó
         // kẹt trên tay người chơi vĩnh viễn.
-        Debug.LogWarning($"{name}: ép đầu hàng để còng không thành (dead={_agent.IsDead}, " +
+        Debug.LogWarning($"{name}: còng bằng cặp còng không thành (dead={_agent.IsDead}, " +
                          $"surrendered={_agent.IsSurrendered}, restrained={_agent.IsRestrained}).", this);
         RaiseCuffAnimFinished();
     }

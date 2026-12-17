@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Cầm súng cho NPC (đặt cùng GameObject với Animator).
@@ -270,6 +271,7 @@ public class NPCWeaponHolder : MonoBehaviour
         _aimUntil = Time.time + _aimHoldTime;
         _aimTarget = target;
         _hasAimPoint = false; // bám theo target; target mất (chết, bị hủy) thì chĩa thẳng phía trước, không về điểm cũ
+        _aimThrough = false;
     }
 
     /// <summary>Như KeepAiming(), và chĩa nòng súng vào điểm point (cửa, chỗ thấy địch lần cuối...).</summary>
@@ -279,7 +281,20 @@ public class NPCWeaponHolder : MonoBehaviour
         _aimTarget = null;
         _aimPoint = point;
         _hasAimPoint = true;
+        _aimThrough = false;
     }
+
+    /// <summary>
+    /// Như KeepAiming(point) nhưng cố ý chĩa qua người / vật đứng giữa, không xét đường bắn (nghi phạm kề nòng vào đầu con
+    /// tin làm lá chắn). Chỉ để giữ tư thế, không dùng để bắn.
+    /// </summary>
+    public void KeepAimingThrough(Vector3 point)
+    {
+        KeepAiming(point);
+        _aimThrough = true;
+    }
+
+    private bool _aimThrough;
 
     /// <summary>Hạ súng ngay (ngồi nấp, di chuyển...).</summary>
     public void StopAiming()
@@ -303,13 +318,15 @@ public class NPCWeaponHolder : MonoBehaviour
     public float LastFireTime { get; private set; } = float.NegativeInfinity;
 
     /// <summary>
-    /// Súng đã giơ hẳn (state Aim / Fire trên thân trên) và nòng đã chĩa vào target (lệch &lt;= _readyAimError) — AI gọi
+    /// Súng đã giơ hẳn (state Aim / Fire trên thân trên) và nòng đã chĩa vào target (lệch <= _readyAimError) — AI gọi
     /// KeepAiming(target) mỗi frame và chỉ bóp cò khi hàm này true, để phát đầu không bay lệch lúc súng còn đang giơ lên.
     /// Quá _maxAimSettleTime kể từ lúc giơ súng thì cho bắn (mục tiêu ngoài giới hạn xoay thân...).
     /// </summary>
     public bool IsAimSettledOn(GameObject target)
     {
         if (_weapon == null || target == null || !_wasAiming || !ShouldAim(_npc != null && _npc.IsDead)) return false;
+        // Đường bắn tới target đang bị tường / đồ vật / người chắn: không bắn (nòng đang chĩa góc khuất hoặc hạ xuống).
+        if (_aimTarget == target && IsLineOfFireBlocked) return false;
         float since = Time.time - _aimStart;
         if (since >= _maxAimSettleTime) return true;
         if (!IsUpperAimPose()) return false;
@@ -490,6 +507,7 @@ public class NPCWeaponHolder : MonoBehaviour
         // Sát tường (NPCWeaponWallAvoid đang hạ súng): thôi xoay thân trên đưa nòng về mục tiêu, để súng hạ yên.
         bool wall = _wallAvoid != null && _wallAvoid.isActiveAndEnabled && _wallAvoid.Lowering;
         _wallSuppress = Mathf.MoveTowards(_wallSuppress, wall ? 1f : 0f, Time.deltaTime / 0.15f);
+        UpdateLineOfFire(aimingNow);
 
         float targetIk = !dead && _leftHandIK && WantsLeftHandIK() ? 1f : 0f;
         _ikWeight = Mathf.MoveTowards(_ikWeight, targetIk, Time.deltaTime / Mathf.Max(0.01f, _ikBlendTime));
@@ -529,8 +547,8 @@ public class NPCWeaponHolder : MonoBehaviour
         return from + f.normalized * _aimAheadDistance;
     }
 
-    /// <summary>Điểm đang ngắm (ổn định giữa các frame, không ngẫu nhiên): ngực người chơi / xương ngực NPC / tâm collider.</summary>
-    private Vector3 CurrentAimPoint()
+    /// <summary>Điểm mục tiêu (ổn định giữa các frame, không ngẫu nhiên): ngực người chơi / xương ngực NPC / tâm collider.</summary>
+    private Vector3 RawAimPoint()
     {
         if (_aimTarget == null) return _hasAimPoint ? _aimPoint : AheadPoint();
         if (SwatPlayerHealth.Of(_aimTarget) != null && Teammate.PlayerHead != null)
@@ -543,6 +561,270 @@ public class NPCWeaponHolder : MonoBehaviour
             if (chest != null) return chest.position;
         }
         return NPCConditionUtils.CenterOf(_aimTarget);
+    }
+
+    // ---------- Đường bắn bị che (tường, đồ vật, người) ----------
+
+    /// <summary>Đường thẳng từ súng tới điểm ngắm bị gì chắn.</summary>
+    public enum AimBlock { None, Geometry, Person }
+
+    [Header("Đường bắn bị che")]
+    [Tooltip("Đường thẳng từ ngực tới mục tiêu bị chắn thì không chĩa nòng xuyên qua vật chắn: tường / đồ vật -> chĩa vào góc " +
+             "khuất gần mục tiêu nhất còn nhìn thấy (theo đường NavMesh tới mục tiêu, chỗ nó sẽ ló ra); người (đồng đội, " +
+             "người chơi, con tin...) -> hạ nòng xuống sàn phía trước. Không bóp cò khi đường bắn bị chắn.")]
+    [SerializeField] private bool _respectLineOfFire = true;
+    [Tooltip("Kiểm tra lại đường bắn mỗi bấy nhiêu giây.")]
+    [SerializeField] private float _lineOfFireInterval = 0.1f;
+    [Tooltip("Tốc độ (độ/giây) nòng chuyển giữa mục tiêu / góc khuất / hạ nòng.")]
+    [SerializeField] private float _aimRetargetSpeed = 360f;
+    [Tooltip("Hạ nòng: chĩa xuống sàn cách mình bấy nhiêu mét theo hướng mục tiêu.")]
+    [SerializeField] private float _lowReadyDistance = 1.6f;
+    [Tooltip("Vật nhỏ hơn cỡ này (m, đường chéo bounds) không tính là vật chắn (cốc, chai...).")]
+    [SerializeField] private float _minBlockerSize = 0.3f;
+
+    /// <summary>Đường bắn tới điểm ngắm đang bị gì chắn (None = trống).</summary>
+    public AimBlock LineOfFireBlock { get; private set; }
+
+    /// <summary>Đường bắn tới điểm ngắm đang bị tường / đồ vật / người chắn.</summary>
+    public bool IsLineOfFireBlocked => LineOfFireBlock != AimBlock.None;
+
+    /// <summary>
+    /// Chỗ nên quay mặt về khi muốn ngắm wanted: đường bắn bị chắn và nòng đang chĩa góc khuất thì quay về góc đó (hạ nòng
+    /// thì vẫn hướng mục tiêu), để thân trên không phải vặn quá giới hạn mà nòng chọc vào tường.
+    /// </summary>
+    public Vector3 LookPointFor(Vector3 wanted) => IsAiming && IsLineOfFireBlocked && _losCorner ? ResolvedAimPoint : wanted;
+
+    /// <summary>Tên vật chắn đường bắn gần nhất (chẩn đoán / test).</summary>
+    public string LineOfFireBlocker { get; private set; }
+
+    /// <summary>Điểm nòng thực sự chĩa vào sau khi xét đường bắn (chẩn đoán / test).</summary>
+    public Vector3 ResolvedAimPoint { get; private set; }
+
+    private float _nextLineOfFire;
+    private Vector3 _losGoal;
+    private Vector3 _losDir;
+    private bool _hasLosDir;
+    private int _losFrame = -1;
+    private Vector3 _losAim;
+    private NavMeshPath _losPath;
+    private static readonly RaycastHit[] s_FireHits = new RaycastHit[32];
+
+    /// <summary>Có xét đường bắn: đang ngắm một mục tiêu / điểm cụ thể (ngắm thẳng phía trước thì không).</summary>
+    private bool ResolvesLineOfFire => _respectLineOfFire && !_aimThrough && (_aimTarget != null ? _aimTarget.activeInHierarchy : _hasAimPoint);
+
+    private Vector3 LineOfFireOrigin()
+    {
+        Transform chest = _upperChest != null ? _upperChest : _chest != null ? _chest : _spine;
+        return chest != null ? chest.position : transform.position + Vector3.up * 1.4f;
+    }
+
+    /// <summary>Mỗi _lineOfFireInterval: đường bắn tới điểm ngắm có bị chắn không, bị chắn thì chĩa vào đâu.</summary>
+    private void UpdateLineOfFire(bool aiming)
+    {
+        if (!aiming || !ResolvesLineOfFire)
+        {
+            LineOfFireBlock = AimBlock.None;
+            LineOfFireBlocker = null;
+            _hasLosDir = false;
+            return;
+        }
+        if (Time.time < _nextLineOfFire) return;
+        _nextLineOfFire = Time.time + _lineOfFireInterval;
+        Vector3 origin = LineOfFireOrigin(), raw = RawAimPoint();
+        _losGoal = LineOfFireGoal(origin, raw);
+    }
+
+    /// <summary>Điểm nòng chĩa vào frame này: mục tiêu nếu đường bắn trống, không thì góc khuất / hạ nòng; chuyển mượt.</summary>
+    private Vector3 AimPointNow()
+    {
+        Vector3 raw = RawAimPoint();
+        if (!ResolvesLineOfFire)
+        {
+            _hasLosDir = false;
+            ResolvedAimPoint = raw;
+            return raw;
+        }
+        if (_losFrame == Time.frameCount) return _losAim;
+        _losFrame = Time.frameCount;
+        Vector3 origin = LineOfFireOrigin();
+        Vector3 goal = LineOfFireBlock == AimBlock.None ? raw : _losGoal;
+        Vector3 want = goal - origin;
+        float dist = want.magnitude;
+        if (dist < 0.05f) return _losAim = ResolvedAimPoint = goal;
+        Vector3 wantDir = want / dist;
+        _losDir = _hasLosDir ? Vector3.RotateTowards(_losDir, wantDir, _aimRetargetSpeed * Mathf.Deg2Rad * Time.deltaTime, 0f) : wantDir;
+        _hasLosDir = true;
+        _losAim = origin + _losDir * dist;
+        ResolvedAimPoint = _losAim;
+        return _losAim;
+    }
+
+    private Vector3 LineOfFireGoal(Vector3 origin, Vector3 raw)
+    {
+        if (!FirstBlocker(origin, raw, _aimTarget, 0.3f, out string blocker, out bool person))
+        {
+            LineOfFireBlock = AimBlock.None;
+            LineOfFireBlocker = null;
+            return raw;
+        }
+        AimBlock kind = person ? AimBlock.Person : AimBlock.Geometry;
+        // Vẫn bị chắn như lần trước và chỗ đang chĩa (góc khuất / hạ nòng) vẫn trống: giữ nguyên tối đa 1 s, không nhảy
+        // qua lại giữa các lựa chọn (mỗi lần đổi, nòng quét ngang qua vật chắn).
+        bool keep = kind == LineOfFireBlock && Time.time - _losGoalAt < 1f && ClearFromGun(origin, _losGoal);
+        LineOfFireBlocker = blocker;
+        LineOfFireBlock = kind;
+        if (keep) return _losGoal;
+        _losCorner = false;
+        _losGoalAt = Time.time;
+        if (person) return LowReady(origin, raw);
+        if (TryCornerAim(origin, raw, out Vector3 corner))
+        {
+            _losCorner = true;
+            return corner;
+        }
+        return LowReady(origin, raw);
+    }
+
+    private float _losGoalAt = float.NegativeInfinity;
+    private bool _losCorner; // điểm đang chĩa lệch xa hướng mục tiêu (góc khuất / hạ nòng dọc tường): quay cả người theo
+
+    /// <summary>
+    /// Vật chắn gần nhất trên đoạn from -> to (bỏ đoạn stopShort cuối: điểm ngắm có thể nằm ngay trên mặt tường / cửa).
+    /// Bỏ qua: chính mình, target (kể cả rig người chơi), trigger, vật rời có vật lý (súng rơi, xác ragdoll), vật quá nhỏ.
+    /// person = vật chắn là người (NPC / người chơi).
+    /// </summary>
+    private bool FirstBlocker(Vector3 from, Vector3 to, GameObject target, float stopShort, out string blocker, out bool person)
+    {
+        blocker = null;
+        person = false;
+        Vector3 d = to - from;
+        float len = d.magnitude - stopShort;
+        if (len <= 0.05f) return false;
+        SwatPlayerHealth targetPlayer = target != null ? SwatPlayerHealth.Of(target) : null;
+        int n = Physics.RaycastNonAlloc(from, d.normalized, s_FireHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            RaycastHit h = s_FireHits[i];
+            Collider c = h.collider;
+            if (c == null || h.distance >= nearest) continue;
+            Transform t = c.transform;
+            if (t.IsChildOf(transform)) continue;
+            if (target != null && t.IsChildOf(target.transform)) continue;
+            Rigidbody rb = c.attachedRigidbody;
+            if (rb != null && !rb.isKinematic) continue;
+            bool isPerson = c.GetComponentInParent<NPCAgentBase>() != null;
+            SwatPlayerHealth player = isPerson ? null : SwatPlayerHealth.Of(c.gameObject);
+            if (player != null)
+            {
+                if (player == targetPlayer) continue;
+                isPerson = true;
+            }
+            if (!isPerson && c.bounds.size.magnitude < _minBlockerSize) continue;
+            nearest = h.distance;
+            blocker = c.name;
+            person = isPerson;
+        }
+        // Thân người chơi VR không có collider (đạn dùng capsule ảo quanh đầu): người chơi đứng giữa cũng là người chắn.
+        SwatPlayerHealth me = SwatPlayerHealth.Instance;
+        Transform head = Teammate.PlayerHead;
+        if (me != null && !me.IsDead && head != null && me != targetPlayer && SwatPlayerHealth.Of(gameObject) == null)
+        {
+            Vector3 top = head.position - Vector3.up * 0.02f;
+            if (NPCBullet.RayCapsule(from, d.normalized, len, top, top - Vector3.up * NPCBullet.PlayerBodyHeight, NPCBullet.PlayerBodyRadius + 0.05f, out float pd)
+                && pd < nearest + 0.5f) // vật người chơi đang cầm (súng, khiên...) chắn ngay trước thân: vẫn là người chơi chắn
+            {
+                nearest = pd;
+                blocker = "Player";
+                person = true;
+            }
+        }
+        return blocker != null;
+    }
+
+    /// <summary>
+    /// Hạ nòng: chĩa xuống sàn trước mặt theo hướng mục tiêu (không chĩa súng vào người / vật đứng giữa). Điểm trên sàn phải
+    /// ở phía bên này vật chắn (tường / cửa gần hơn _lowReadyDistance thì lấy điểm gần hơn, chĩa dốc hơn).
+    /// </summary>
+    private Vector3 LowReady(Vector3 origin, Vector3 raw)
+    {
+        Vector3 flat = raw - origin;
+        flat.y = 0f;
+        flat = flat.sqrMagnitude > 1e-4f ? flat.normalized : FlatForward();
+        float floorY = transform.position.y + 0.1f;
+        // Hướng mục tiêu trước; sát tường / cửa thì lệch dần sang hai bên (chĩa xuống sàn dọc theo tường). Lệch quá 45° thì
+        // thân trên không vặn tới: quay cả người theo (LookPointFor), như người thật đứng sát tường xoay súng dọc tường.
+        foreach (float yaw in new[] { 0f, 25f, -25f, 45f, -45f, 70f, -70f, 95f, -95f })
+        {
+            Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * flat;
+            // Nòng sẽ nằm dọc đoạn ngực -> điểm, lệch sang vai phải vài tấc: xét cả hai đường (không dùng vị trí nòng hiện tại,
+            // nó đang chĩa hướng khác).
+            Vector3 shoulder = origin + Vector3.Cross(Vector3.up, dir) * 0.15f;
+            foreach (float k in new[] { 1f, 0.65f, 0.4f })
+            {
+                Vector3 p = origin + dir * (_lowReadyDistance * k);
+                p.y = floorY;
+                if (FirstBlocker(origin, p, null, 0.05f, out _, out _) || FirstBlocker(shoulder, p, null, 0.05f, out _, out _)) continue;
+                _losCorner = Mathf.Abs(yaw) > 45f;
+                return p;
+            }
+        }
+        // Kẹt giữa các vật: chĩa thẳng xuống sàn ngay dưới đầu nòng.
+        Vector3 under = _weapon != null && _weapon.Muzzle != null ? _weapon.Muzzle.position : origin + flat * 0.4f;
+        under.y = floorY;
+        return under;
+    }
+
+    /// <summary>Đoạn tới p trống cả từ ngực lẫn từ đầu nòng (nòng lệch khỏi trục thân, dễ sượt mép tường / khung cửa).</summary>
+    private bool ClearFromGun(Vector3 origin, Vector3 p)
+    {
+        if (FirstBlocker(origin, p, null, 0.05f, out _, out _)) return false;
+        if (_weapon == null || _weapon.Muzzle == null) return true;
+        return !FirstBlocker(_weapon.Muzzle.position, p, null, 0.05f, out _, out _);
+    }
+
+    private Vector3 FlatForward()
+    {
+        Vector3 f = transform.forward;
+        f.y = 0f;
+        return f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.forward;
+    }
+
+    /// <summary>
+    /// Mục tiêu khuất sau tường / đồ vật: theo đường NavMesh từ mình tới mục tiêu, lấy góc rẽ gần mục tiêu nhất mà đường
+    /// bắn tới đó còn trống (chỗ mục tiêu sẽ ló ra), ở độ cao ngang điểm ngắm; nhích qua góc một chút nếu vẫn thấy.
+    /// </summary>
+    private const float MaxCornerAngle = 60f;
+
+    private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+    private bool TryCornerAim(Vector3 origin, Vector3 raw, out Vector3 corner)
+    {
+        corner = default;
+        Vector3 goalFloor = _aimTarget != null ? _aimTarget.transform.position : raw;
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit me, 1f, NavMesh.AllAreas)) return false;
+        if (!NavMesh.SamplePosition(goalFloor, out NavMeshHit there, 2f, NavMesh.AllAreas)) return false;
+        _losPath ??= new NavMeshPath();
+        if (!NavMesh.CalculatePath(me.position, there.position, NavMesh.AllAreas, _losPath) || _losPath.status == NavMeshPathStatus.PathInvalid)
+            return false;
+        Vector3[] corners = _losPath.corners;
+        float height = Mathf.Clamp(raw.y - there.position.y, 0.8f, 1.6f);
+        for (int i = corners.Length - 2; i >= 1; i--)
+        {
+            Vector3 p = corners[i] + Vector3.up * height;
+            Vector3 flat = p - origin;
+            flat.y = 0f;
+            if (flat.magnitude < 1f) continue; // ngay sát mình: không có ý nghĩa
+            // Góc khuất phải ở phía mục tiêu (lệch             if (flat.magnitude < 1f) continue; // ngay sát mình: không có ý nghĩalt;= 60° ngang): đường đi vòng ra sau lưng / sang cửa khác thì không quay theo.
+            if (Vector3.Angle(flat, Flat(raw - origin)) > MaxCornerAngle) continue;
+            if (!ClearFromGun(origin, p)) continue;
+            Vector3 next = corners[i + 1] - corners[i];
+            next.y = 0f;
+            Vector3 past = next.sqrMagnitude > 1e-4f ? p + next.normalized * Mathf.Min(0.4f, next.magnitude) : p;
+            corner = ClearFromGun(origin, past) ? past : p;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -566,7 +848,7 @@ public class NPCWeaponHolder : MonoBehaviour
     {
         if (_weapon == null || _weapon.Muzzle == null || IsStowed || !AnimatorWritesBones()) return;
         Transform muzzle = _weapon.Muzzle;
-        Vector3 aim = CurrentAimPoint();
+        Vector3 aim = AimPointNow();
         if ((aim - muzzle.position).sqrMagnitude < 0.25f) return; // quá sát: hướng không xác định
 
         Quaternion headRot = _head != null ? _head.rotation : Quaternion.identity;

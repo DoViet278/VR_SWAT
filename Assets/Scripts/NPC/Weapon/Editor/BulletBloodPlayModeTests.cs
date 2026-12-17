@@ -84,6 +84,7 @@ public static class BulletBloodPlayModeTests
             holder.KeepAiming(target.gameObject);
             yield return 0.05f;
         }
+        T.Log($"   (thông tin) đường bắn: {holder.LineOfFireBlock} {holder.LineOfFireBlocker}");
         float hp0 = target.Health;
         bool fired = holder.Fire(target.gameObject, true, new BulletPayload { Damage = 10f, Accuracy = 1f, Shooter = shooter.gameObject });
         yield return 0.2f;
@@ -211,6 +212,11 @@ public static class BulletBloodPlayModeTests
                 if (Mathf.Abs(hb.position.y - ha.position.y) > 0.3f || Vector3.Distance(ha.position, hb.position) < 4f) continue;
                 Vector3 ca = ha.position + Vector3.up * 1.3f, cb = hb.position + Vector3.up * 1.3f;
                 if (Physics.Linecast(ca, cb, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                // Đường bắn từ ngực / nòng (lệch khỏi trục giữa vài chục cm) cũng phải trống: NPC không chĩa súng xuyên vật chắn.
+                Vector3 side = Vector3.Cross(Vector3.up, (cb - ca).normalized) * 0.25f;
+                if (Physics.SphereCast(ca - (cb - ca).normalized * 0.1f, 0.25f, (cb - ca).normalized, out _, Vector3.Distance(ca, cb) - 0.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || Physics.Linecast(ca + side, cb + side, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    || Physics.Linecast(ca - side, cb - side, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
                 // Phía sau mục tiêu có tường trong 2.5 m thì càng tốt (thấy máu bắn lên tường), không bắt buộc.
                 a = ha.position;
                 b = hb.position;
