@@ -5,6 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using VRSwat.Grenades;
+using UnityEngine.XR.Interaction.Toolkit.Interactors; // nếu dùng XRI 3.x; XRI 2.x thì dùng UnityEngine.XR.Interaction.Toolkit
 
 [RequireComponent(typeof(Rigidbody))]
 public class VRGrenade : MonoBehaviour
@@ -49,7 +50,23 @@ public class VRGrenade : MonoBehaviour
 
     public bool PinPulled => pinPulled;
     public bool IsFlashbang => flashbang != null;
-    public bool IsHeld => grabInteractable != null && grabInteractable.isSelected;
+       
+
+    public bool IsHeld
+    {
+        get
+        {
+            if (grabInteractable == null || !grabInteractable.isSelected)
+                return false;
+
+            foreach (var interactor in grabInteractable.interactorsSelecting)
+            {
+                if (interactor is not XRSocketInteractor)
+                    return true;
+            }
+            return false;
+        }
+    }
 
     private void Awake()
     {
