@@ -514,6 +514,7 @@ MonoBehaviour:
   _droppedMagazinePrefab: {fileID: 9056676265713661774, guid: e69e8657372828b4895003f55c62f6de, type: 3}
   _droppedMagazineLifeTime: 15
   _muzzleVelocity: 880
+  _maxBarrelDeviation: 4
   _bulletMass: 0.004
   _bulletDrag: 0.0014
   _range: 200
@@ -1191,6 +1192,14 @@ MonoBehaviour:
   _ikBlendTime: 0.2
   _reachBlendTime: 0.3
   _aimHoldTime: 0.6
+  _aimAtTarget: 1
+  _aimAheadWhenNoTarget: 1
+  _aimAheadDistance: 10
+  _readyAimError: 3
+  _maxAimSettleTime: 0.8
+  _maxAimCorrection: 80
+  _aimCorrectionBlend: 0.2
+  _keepHead: 0.7
   _tacticalReloadRatio: 0.4
   _emptyReload:
     Duration: 4.083
@@ -1414,8 +1423,8 @@ MonoBehaviour:
   _fileSpacing: 1.3
   _pointDistance: 1.8
   _runDistance: 5
+  _tacticalMoveBlend: 1.6
   _shoutWait: 0.5
-  _shoutCooldown: 2
   _burst: {x: 2, y: 3}
   _fireInterval: 0.12
   _burstPause: {x: 0.4, y: 0.8}
@@ -1425,7 +1434,6 @@ MonoBehaviour:
   _sideStep: 1
   _fireAtThreat: 2
   _recentFireMemory: 3
-  _reShoutInterval: 3
   _cornerDwell: 0.6
   _maxCorners: 3
   _pickLockTime: 5
@@ -1433,8 +1441,6 @@ MonoBehaviour:
   _guardDistance: {x: 2, y: 3}
   _restrainTime: {x: 2, y: 3}
   _mirrorTime: 2
-  _shoutRadius: 12
-  _shoutThroughWallsRadius: 4
   _flashResistance: 0.6
   _npcVoice: {fileID: 4582867825659714436}
   _hitVoiceCooldown: 3
@@ -2546,14 +2552,14 @@ AudioSource:
   m_Pitch: 1
   Loop: 0
   Mute: 0
-  Spatialize: 0
+  Spatialize: 1
   SpatializePostEffects: 0
-  Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
+  Priority: 64
+  DopplerLevel: 0
+  MinDistance: 1.5
+  MaxDistance: 25
   Pan2D: 0
-  rolloffMode: 1
+  rolloffMode: 2
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -2567,17 +2573,161 @@ AudioSource:
       outSlope: 0
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.06
+      value: 1
+      inSlope: 0
+      outSlope: -16.708008
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.06367187
+      value: 0.9386503
+      inSlope: -16.708008
+      outSlope: -13.422325
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.074687496
+      value: 0.790795
+      inSlope: -13.422325
+      outSlope: -9.184887
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.093046874
+      value: 0.6221662
+      inSlope: -9.184887
+      outSlope: -5.7768083
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.11875
+      value: 0.4736842
+      inSlope: -5.7768083
+      outSlope: -3.541008
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.15179688
+      value: 0.35666493
+      inSlope: -3.541008
+      outSlope: -2.18794
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.1921875
+      value: 0.26829267
+      inSlope: -2.18794
+      outSlope: -1.384294
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.23992187
+      value: 0.20221427
+      inSlope: -1.384294
+      outSlope: -0.9018443
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.295
+      value: 0.15254238
+      inSlope: -0.9018443
+      outSlope: -0.60536915
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.35742188
+      value: 0.114754096
+      inSlope: -0.60536915
+      outSlope: -0.41804564
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.4271875
+      value: 0.08558888
+      inSlope: -0.41804564
+      outSlope: -0.29629105
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.5042969
+      value: 0.062742054
+      inSlope: -0.29629105
+      outSlope: -0.21498404
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.58875
+      value: 0.044585984
+      inSlope: -0.21498404
+      outSlope: -0.15930682
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6805469
+      value: 0.029962115
+      inSlope: -0.15930682
+      outSlope: -0.12029421
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.7796875
+      value: 0.01803607
+      inSlope: -0.12029421
+      outSlope: -0.09238146
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.8861719
+      value: 0.008198889
+      inSlope: -0.09238146
+      outSlope: -0.072028674
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
     - serializedVersion: 3
       time: 1
       value: 0
-      inSlope: 0
+      inSlope: -0.072028674
       outSlope: 0
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
+      inWeight: 0
+      outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
@@ -2586,7 +2736,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 0
+      value: 1
       inSlope: 0
       outSlope: 0
       tangentMode: 0

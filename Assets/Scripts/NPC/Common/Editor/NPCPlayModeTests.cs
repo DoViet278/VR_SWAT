@@ -340,10 +340,26 @@ public static class NPCPlayModeTests
             "nổ thường: Enemy nghe thấy tiếng nổ");
         yield return 0.5f;
 
-        // 2. Flashbang thật (prefab FlashGrenade, VRGrenade.Explode) giữa Enemy và con tin.
+        // 2. Flashbang thật (prefab FlashGrenade, VRGrenade.Explode) giữa Enemy và con tin — nếu ánh chớp ở đó tới được mắt cả hai.
+        //    Sau tiếng nổ ở bước 1 Enemy có thể đã chạy sang phòng khác: khi đó nổ trước mặt Enemy (chỗ không bị tường chắn),
+        //    con tin chỉ được kiểm tra choáng nếu ánh chớp thật sự tới được nó.
+        Vector3 enemyEye = NPCConditionUtils.EyeOf(enemy.gameObject);
         Vector3 flashPos = hasHostage
             ? (enemy.transform.position + hostage.transform.position) * 0.5f + Vector3.up * 1.2f
             : fragPos;
+        bool hostageInFlash = hasHostage && NPCStun.FlashReaches(flashPos, NPCConditionUtils.EyeOf(hostage.gameObject), hostage.transform);
+        if (!hasHostage || !hostageInFlash || !NPCStun.FlashReaches(flashPos, enemyEye, enemy.transform))
+        {
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, k * 45f, 0f) * enemy.transform.forward;
+                Vector3 c = enemyEye + dir * 1.8f - Vector3.up * 0.6f;
+                if (NPCStun.FlashPathClear(enemyEye, c, enemy.transform) && NPCStun.FlashReaches(c, enemyEye, enemy.transform)) { flashPos = c; break; }
+            }
+            hostageInFlash = hasHostage && Vector3.Distance(flashPos, hostage.transform.position) < 10f &&
+                             NPCStun.FlashReaches(flashPos, NPCConditionUtils.EyeOf(hostage.gameObject), hostage.transform);
+            Log($"   (thông tin) Enemy đã rời chỗ con tin: nổ trước mặt Enemy {flashPos}, con tin trong vùng chớp = {hostageInFlash}");
+        }
         float moraleBefore = enemy.TryGetComponent(out NPCMorale morale) ? morale.Morale : -1f;
         Vector3 enemyPos = enemy.transform.position;
         DetonateFlashbang(flashPos);
@@ -354,7 +370,18 @@ public static class NPCPlayModeTests
         if (morale != null)
             Check(morale.Morale < moraleBefore || moraleBefore <= 0.01f,
                 $"flash: morale Enemy tụt ({moraleBefore:0.00} -> {morale.Morale:0.00}{(moraleBefore <= 0.01f ? ", đã ở mức sàn" : "")})");
-        if (hasHostage) Check(NPCStun.IsStunnedObject(hostage.gameObject), "flash: con tin bị choáng");
+        if (hostageInFlash) Check(NPCStun.IsStunnedObject(hostage.gameObject), "flash: con tin bị choáng");
+        if (enemyStun == null || !enemyStun.IsStunned)
+        {
+            // Chẩn đoán: flash ở đâu, tia tới mắt Enemy bị gì chắn.
+            Vector3 eye = NPCConditionUtils.EyeOf(enemy.gameObject);
+            Log($"   (chẩn đoán) flash {flashPos}, Enemy cách {Vector3.Distance(eye, flashPos):0.0} m, tới được = {NPCStun.FlashReaches(flashPos, eye, enemy.transform)}, " +
+                $"state {enemy.GetComponent<Animator>()?.GetCurrentAnimatorStateInfo(0).shortNameHash}, đầu hàng {enemy.IsSurrendered}, chết {enemy.IsDead}");
+            foreach (RaycastHit h in Physics.RaycastAll(flashPos, (eye - flashPos).normalized, Vector3.Distance(eye, flashPos), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                Log($"      chắn? {h.collider.name} ({h.collider.GetType().Name}, root {h.collider.transform.root.name}) cách {h.distance:0.00} m");
+            foreach (Collider c in Physics.OverlapSphere(flashPos, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                Log($"      flash nằm trong {c.name} (root {c.transform.root.name})");
+        }
         foreach (Teammate t in Teammate.Active)
             Log($"   (thông tin) {t.CallSign} cách {Vector3.Distance(t.transform.position, flashPos):0.0} m, choáng = {NPCStun.IsStunnedObject(t.gameObject)}");
 
@@ -366,11 +393,11 @@ public static class NPCPlayModeTests
         // 3. Hô hàng lúc đang choáng: con tin giơ tay ngay; nghi phạm rất dễ đầu hàng.
         Vector3 issuer = NPCConditionUtils.EyeOf(enemy.gameObject) - enemy.transform.forward * 3f;
         Compliance.Order(issuer, 15f, 15f);
-        if (hasHostage) Check(hostage.IsSurrendered, "hô lúc choáng: con tin giơ tay ngay");
+        if (hostageInFlash) Check(hostage.IsSurrendered, "hô lúc choáng: con tin giơ tay ngay");
         Log($"   (thông tin) hô lúc choáng: Enemy đầu hàng = {enemy.IsSurrendered} (morale {(morale != null ? morale.Morale : -1f):0.00}, cộng {enemyStun.ComplyBonus:0.00})");
 
         // 4. Hết choáng: ai chưa đầu hàng thì graph chạy lại.
-        float wait = Mathf.Max(enemyStun.StunRemaining, hasHostage ? NPCStun.For(hostage.gameObject).StunRemaining : 0f) + 0.5f;
+        float wait = Mathf.Max(enemyStun.StunRemaining, hostageInFlash ? NPCStun.For(hostage.gameObject).StunRemaining : 0f) + 0.5f;
         yield return wait;
         Check(!enemyStun.IsStunned, "hết choáng: Enemy không còn choáng");
         if (enemy.IsSurrendered) Check(!GraphOn(enemy), "Enemy đã đầu hàng: graph vẫn tắt");

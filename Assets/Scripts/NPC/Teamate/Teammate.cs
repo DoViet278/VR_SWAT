@@ -108,12 +108,14 @@ public class Teammate : MonoBehaviour
     [SerializeField] private float _pointDistance = 1.8f;
     [Tooltip("Xa chỗ đứng hơn mức này thì chạy.")]
     [SerializeField] private float _runDistance = 5f;
+    [Tooltip("Tốc độ đi khi làm lệnh (stack, mở cửa, ném flash, vào phòng...): 1 = đi bộ, 2 = chạy. " +
+             "Lớn hơn 1 = đi nhanh chiến thuật (súng giơ sẵn).")]
+    [SerializeField, Range(1f, 2f)] private float _tacticalMoveBlend = 1.6f;
 
     [Header("Giao chiến")]
-    [Tooltip("Hô xong chờ bao lâu (giây) rồi mới bắn nếu nghi phạm chưa đầu hàng.")]
+    [Tooltip("Đồng đội không hô hàng (chỉ người chơi hô). Bắt đầu chĩa súng vào nghi phạm đe dọa, chờ ngần này giây " +
+             "(phản xạ) rồi mới bắn nếu nó chưa đầu hàng.")]
     [SerializeField] private float _shoutWait = 0.5f;
-    [Tooltip("Khoảng nghỉ tối thiểu giữa 2 lần hô (giây). Mỗi nghi phạm chỉ được hô 1 lần.")]
-    [SerializeField] private float _shoutCooldown = 2f;
     [Tooltip("Số viên mỗi loạt (gồm cả 2 đầu).")]
     [SerializeField] private Vector2Int _burst = new(2, 3);
     [SerializeField] private float _fireInterval = 0.12f;
@@ -132,8 +134,6 @@ public class Teammate : MonoBehaviour
     [SerializeField] private ThreatLevel _fireAtThreat = ThreatLevel.Medium;
     [Tooltip("Nghi phạm nổ súng trong ngần này giây trước thì vẫn coi là đe dọa cao.")]
     [SerializeField] private float _recentFireMemory = 3f;
-    [Tooltip("Nghi phạm chưa đủ đe dọa mà chưa đầu hàng: hô lại sau ngần này giây.")]
-    [SerializeField] private float _reShoutInterval = 3f;
 
     [Header("Clear phòng")]
     [Tooltip("Chĩa súng vào mỗi góc ngần này giây (sau khi đã quay tới).")]
@@ -157,11 +157,7 @@ public class Teammate : MonoBehaviour
     [Tooltip("Soi gương dưới khe cửa ngần này giây rồi báo.")]
     [SerializeField] private float _mirrorTime = 2f;
 
-    [Header("Hô hàng / choáng")]
-    [Tooltip("Người khác (nghi phạm, con tin) trong bán kính này nghe đồng đội hô hàng (m).")]
-    [SerializeField] private float _shoutRadius = 12f;
-    [Tooltip("Trong khoảng này nghe được cả qua tường (m).")]
-    [SerializeField] private float _shoutThroughWallsRadius = 4f;
+    [Header("Choáng")]
     [Tooltip("Giảm cường độ choáng của flashbang (0 = như dân thường, 1 = miễn nhiễm).")]
     [SerializeField, Range(0f, 1f)] private float _flashResistance = 0.6f;
 
@@ -215,9 +211,7 @@ public class Teammate : MonoBehaviour
     private Transform _lookPoint;
     private int _finishedId = -1;
     private bool _lastSucceeded;
-    private readonly Dictionary<NPC, float> _shouted = new(); // nghi phạm -> lúc hô lần đầu
-    private readonly Dictionary<NPC, float> _lastShoutAt = new(); // nghi phạm -> lúc hô gần nhất
-    private float _lastShout = float.NegativeInfinity;
+    private readonly Dictionary<NPC, float> _shouted = new(); // nghi phạm -> lúc bắt đầu chĩa súng (MarkEngaged)
     private float _nextHitVoice;
     private TestCmd _activeTest = TestCmd.None; // ô test đang chạy
     private int _activeSerial = -1;             // SquadController.CommandSerial của lệnh test đó
@@ -237,6 +231,8 @@ public class Teammate : MonoBehaviour
     public float SideStep => _sideStep;
     public Vector2 GuardDistance => _guardDistance;
     public float RunDistance => _runDistance;
+    /// <summary>Blend tốc độ khi làm lệnh (1 = đi bộ, 2 = chạy), xem NPCLocomotion.SpeedForBlend.</summary>
+    public float TacticalMoveBlend => _tacticalMoveBlend;
     public ThreatLevel FireAtThreat => _fireAtThreat;
     public float CornerDwell => _cornerDwell;
     public int MaxCorners => _maxCorners;
@@ -413,7 +409,6 @@ public class Teammate : MonoBehaviour
         _pointDistance = _stats.PointDistance;
         _runDistance = _stats.RunDistance;
         _shoutWait = _stats.ShoutWait;
-        _shoutCooldown = _stats.ShoutCooldown;
         _burst = _stats.Burst;
         _fireInterval = _stats.FireInterval;
         _burstPause = _stats.BurstPause;
@@ -423,7 +418,6 @@ public class Teammate : MonoBehaviour
         _sideStep = _stats.SideStep;
         _fireAtThreat = _stats.FireAtThreat;
         _recentFireMemory = _stats.RecentFireMemory;
-        _reShoutInterval = _stats.ReShoutInterval;
         _cornerDwell = _stats.CornerDwell;
         _maxCorners = _stats.MaxCorners;
         _pickLockTime = _stats.PickLockTime;
@@ -431,8 +425,6 @@ public class Teammate : MonoBehaviour
         _guardDistance = _stats.GuardDistance;
         _restrainTime = _stats.RestrainTime;
         _mirrorTime = _stats.MirrorTime;
-        _shoutRadius = _stats.ShoutRadius;
-        _shoutThroughWallsRadius = _stats.ShoutThroughWallsRadius;
         _flashResistance = _stats.FlashResistance;
         _hitVoiceCooldown = _stats.HitVoiceCooldown;
     }
@@ -819,44 +811,18 @@ public class Teammate : MonoBehaviour
         return back.magnitude > 0.35f ? block.position + back.normalized * 0.3f : from;
     }
 
-    // ---------- Hô hàng ----------
+    // ---------- Giao chiến: không hô hàng ----------
+    // Chỉ NGƯỜI CHƠI hô đầu hàng. Đồng đội không hô, không ra lệnh tuân thủ (Compliance) cho nghi phạm / con tin:
+    // thấy nghi phạm thì chĩa súng yểm trợ, chỉ bắn khi nó đe dọa (MayFireAt) sau ShoutWait giây phản xạ.
 
-    /// <summary>
-    /// Hô vào một nghi phạm. Mỗi nghi phạm hô lại được sau ReShoutInterval giây (nghi phạm chưa đủ đe dọa để bắn
-    /// thì cứ hô tiếp tới khi đầu hàng), giữa 2 lần hô bất kỳ cách nhau ShoutCooldown. Trả true nếu vừa hô.
-    /// </summary>
-    public bool TryShoutAt(NPC suspect)
+    /// <summary>Ghi lúc bắt đầu chĩa súng vào nghi phạm này (lần đầu). Không hô, không phát tiếng.</summary>
+    public void MarkEngaged(NPC suspect)
     {
-        if (suspect == null || Time.time < _lastShout + _shoutCooldown) return false;
-        if (_lastShoutAt.TryGetValue(suspect, out float last) && Time.time < last + _reShoutInterval) return false;
-        if (!_shouted.ContainsKey(suspect)) _shouted[suspect] = Time.time;
-        _lastShoutAt[suspect] = Time.time;
-        _lastShout = Time.time;
-        Say("Police! Drop your weapon!", VoiceLine.ShoutCompliance);
-        if (suspect.TryGetComponent(out NPCMorale morale)) morale.ReceiveComplianceOrder(transform.position, gameObject);
-        else suspect.NotifyThreat(gameObject);
-        // Như SWAT 4: mọi người khác nghe được (nghi phạm khác, con tin) cũng xét tuân lệnh.
-        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, suspect.gameObject, gameObject);
-        NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
-        return true;
+        if (suspect != null && !_shouted.ContainsKey(suspect)) _shouted[suspect] = Time.time;
     }
 
-    /// <summary>
-    /// Hô hàng chung ("Police! Get down on the ground!") vào người target (con tin chưa chịu giơ tay trước khi còng):
-    /// mọi người nghe được trong ShoutRadius xét tuân lệnh (Compliance). Theo ShoutCooldown. Trả true nếu vừa hô.
-    /// </summary>
-    public bool TryShoutComply(GameObject target)
-    {
-        if (target == null || Time.time < _lastShout + _shoutCooldown) return false;
-        _lastShout = Time.time;
-        Say("Police! Get down on the ground!", VoiceLine.ShoutCompliance);
-        Compliance.Order(NPCConditionUtils.EyeOf(gameObject), _shoutRadius, _shoutThroughWallsRadius, issuer: gameObject);
-        NPCHearing.Report(transform.position, _shoutRadius, NoiseType.Shout, gameObject);
-        return true;
-    }
-
-    /// <summary>Lúc hô LẦN ĐẦU vào nghi phạm này; chưa hô thì false.</summary>
-    public bool TryGetShoutTime(NPC suspect, out float time)
+    /// <summary>Lúc bắt đầu chĩa súng vào nghi phạm này (MarkEngaged lần đầu); chưa thì false.</summary>
+    public bool TryGetEngageTime(NPC suspect, out float time)
     {
         time = 0f;
         return suspect != null && _shouted.TryGetValue(suspect, out time);

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c66825e693dc5645bf4000826a3b42c, type: 3}
   m_Name: Enemy_MoraleStats
   m_EditorClassIdentifier: Assembly-CSharp::NPCMoraleStats
-  _morale: 0.7
+  _morale: 0.628
   _randomStartMorale: 0
   _startMorale: {x: 0.5, y: 0.9}
   _defensiveBelow: 0.6

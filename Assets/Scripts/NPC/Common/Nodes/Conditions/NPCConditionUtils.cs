@@ -81,8 +81,27 @@ public static class NPCConditionUtils
     /// <summary>Không có gì chắn giữa mắt self và thân target (bỏ qua collider của chính hai bên).</summary>
     public static bool HasLineOfSight(GameObject self, GameObject target)
     {
-        if (!Physics.Linecast(EyeOf(self), CenterOf(target), out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            return true;
-        return hit.transform.IsChildOf(target.transform) || hit.transform.IsChildOf(self.transform);
+        // Không dùng Linecast (chỉ trả vật chạm đầu tiên): nếu vật đầu tiên là collider của chính self (súng, ragdoll...)
+        // thì bức tường phía sau nó sẽ bị bỏ qua -> "thấy" và bắn xuyên tường. Bỏ qua self, vật gần nhất còn lại quyết định.
+        Vector3 from = EyeOf(self), to = CenterOf(target);
+        Vector3 d = to - from;
+        float len = d.magnitude;
+        if (len < 1e-3f) return true;
+        int n = Physics.RaycastNonAlloc(from, d / len, s_LosHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearest = float.MaxValue;
+        Transform blocker = null;
+        for (int i = 0; i < n; i++)
+        {
+            Transform t = s_LosHits[i].transform;
+            if (t == null || t.IsChildOf(self.transform)) continue;
+            if (s_LosHits[i].distance < nearest)
+            {
+                nearest = s_LosHits[i].distance;
+                blocker = t;
+            }
+        }
+        return blocker == null || blocker.IsChildOf(target.transform);
     }
+
+    private static readonly RaycastHit[] s_LosHits = new RaycastHit[16];
 }

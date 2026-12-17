@@ -10,7 +10,8 @@ using UnityEngine.Events;
 /// Hành vi (graph chọn theo thứ tự ưu tiên, giống graph của NPC):
 ///   1. Bị còng (Restrained)      : quỳ, tay sau lưng, đứng yên tới hết màn; nói "Thank god you're here!" một lần.
 ///   2. Đầu hàng (Surrender)      : bị hô đủ số lần (random 1-3, Compliance.Order) -> quỳ giơ tay, chờ còng.
-///   3. Bị khống chế (Held)       : nghi phạm giữ làm con tin -> đứng yên ôm đầu, van xin. Được buông mà kẻ giữ còn
+///   3. Bị khống chế (Held)       : nghi phạm giữ làm con tin -> đứng thẳng giơ tay run rẩy (state Held, làm lá chắn
+///                                  trước nghi phạm), quay mặt về cảnh sát, van xin. Được buông mà kẻ giữ còn
 ///                                  nguy hiểm thì chạy khỏi hắn (nếu không thấy cảnh sát).
 ///   4. Chạy khỏi tiếng súng (Flee): nghe súng / nổ trong FleeHearRadius mà chưa thấy cảnh sát -> chạy tới chỗ khuất.
 ///   5. Ngồi ôm đầu (Cower)       : súng nổ trong CowerRadius / nổ gần -> ngồi ôm đầu tại chỗ tới khi yên CowerQuietTime.
@@ -27,6 +28,7 @@ public class Hostage : NPCAgentBase
 {
     private static readonly int ScaredHash = Animator.StringToHash("Scared");
     private static readonly int CallHelpHash = Animator.StringToHash("CallHelp");
+    private static readonly int HeldHash = Animator.StringToHash("Held");
     private static readonly int DieFrontHash = Animator.StringToHash("DieFront");
     private static readonly int DieBackHash = Animator.StringToHash("DieBack");
 
@@ -112,6 +114,7 @@ public class Hostage : NPCAgentBase
     private int _shoutsNeeded = 1;
     private NPC _heldBy;
     private float _nextHeldVoice;
+    private bool _heldAnim;
     private bool _wasScared;
     private bool _scaredAnim;
     private bool _faceThreat = true;
@@ -306,6 +309,14 @@ public class Hostage : NPCAgentBase
                 _nextHeldVoice = Time.time + Random.Range(4f, 7f);
                 if (!Say(VoiceLine.Pleading)) Say(VoiceLine.Scared);
             }
+        }
+
+        // Anim bị khống chế (state Held: đứng giơ tay run rẩy). Chỉ đổi khi IsHeld đổi (đọc parameters có cấp phát).
+        bool heldAnim = IsHeld;
+        if (heldAnim != _heldAnim)
+        {
+            _heldAnim = heldAnim;
+            if (HasAnimatorParameter(HeldHash)) _animator.SetBool(HeldHash, heldAnim);
         }
 
         if (_scaredAnim && _faceThreat && !IsSurrendered) FaceThreat();

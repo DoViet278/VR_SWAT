@@ -101,13 +101,15 @@ public struct MirrorReport
 /// - Open and clear : stack up -> mở cửa (khóa: phá khóa nếu AutoPickLock, không thì chờ người chơi mở / phá) ->
 ///                    (B ném flash) -> Entry.
 /// - Breach and clear: như Open and clear nhưng luôn phá khóa.
-/// - Slicing the pie: trước khi vào, đứng ở chỗ stack quét súng dần qua khe cửa (SliceTime giây).
-/// - Entry          : người phía tay nắm vào trước, 0.4 s sau người phía bản lề. Cánh cửa mở vào phòng: Cross (cắt
+/// - Slicing the pie: chỉ khi không ném flash: trước khi vào, đứng ở chỗ stack quét nhanh súng qua khe cửa (SlicePieTime giây).
+/// - Entry          : người phía tay nắm vào trước, EntryGap (0.2 s) sau người phía bản lề. Cánh cửa mở vào phòng: Cross (cắt
 ///                    chéo); mở ra phía đội: Button-hook (móc vào phía mình). Mỗi người lần lượt chĩa súng vào các góc
 ///                    phòng phía mình (TeammateRoomCorners hoặc tự dò). Cả hai quét xong và 2 s liền không ai thấy địch
 ///                    -> SquadRoomClear, đếm người trong phòng, về gần người chơi báo "Room clear!" / "Person detected!".
-/// - Flash của đội  : ném xong cả đội quay mặt khỏi cửa tới khi flash nổ (tối đa FlashTurnAwayMax giây).
-/// - Restrain       : người chỉ định / gần nhất (con tin chưa giơ tay: hô hàng trước) tới sau lưng, còng 2-3 s; người kia
+/// - Flash của đội  : bom rời tay thì cả đội đứng nép chỗ stack chờ nổ (tối đa FlashBangMaxWait giây), nổ là vào ngay;
+///                    TurnAwayFromFlash: quay mặt khỏi cửa trong lúc chờ.
+/// - Đồng đội KHÔNG hô đầu hàng (chỉ người chơi hô): gặp nghi phạm thì chĩa súng yểm trợ, chỉ bắn khi nó đe dọa.
+/// - Restrain       : chỉ người đã đầu hàng. Người chỉ định / gần nhất tới sau lưng, còng 2-3 s; người kia
 ///                    canh. Xong về gần người chơi báo "Cuffs on!".
 ///                    AutoRestrain: canh nghi phạm an toàn AutoRestrainDelay giây thì tự còng.
 /// - Move to        : đi lần lượt tới điểm chỉ. Cover: đứng tại chỗ chĩa súng vào điểm chỉ.
@@ -134,10 +136,9 @@ public class SquadController : MonoBehaviour
     [SerializeField] private float _stepTimeout = 10f;
     [Tooltip("Stack up: đồng đội di chuyển lần lượt (người sau chờ người trước tới chỗ rồi mới đi). Tắt: đi cùng lúc.")]
     [SerializeField] private bool _moveOneByOne = true;
-    [Tooltip("B vào phòng sau A ngần này giây.")]
-    [SerializeField] private float _entryDelay = 0.4f;
-    [Tooltip("Ném flash xong chờ ngần này giây mới vào.")]
-    [SerializeField] private float _flashWait = 1.5f;
+    // Tên field mới (không FormerlySerializedAs): giá trị cũ lưu trong scene (0.4 / 1.5 / 1.5 / 4 s) không còn đè lên.
+    [Tooltip("B vào phòng sau A ngần này giây (sát nút, như đội thật).")]
+    [SerializeField] private float _entryGap = 0.2f;
     [Tooltip("Quét góc xong, ngần này giây liền không ai thấy địch thì báo phòng an toàn.")]
     [SerializeField] private float _roomClearQuiet = 2f;
 
@@ -155,10 +156,12 @@ public class SquadController : MonoBehaviour
     [SerializeField] private float _autoRestrainDelay = 5f;
 
     [Header("Xông vào")]
-    [Tooltip("Slicing the pie: trước khi vào, ngần này giây quét súng dần qua khe cửa. 0 = tắt.")]
-    [SerializeField] private float _sliceTime = 1.5f;
-    [Tooltip("Ném flash của đội: quay mặt khỏi cửa tới khi flash nổ (tối đa ngần này giây).")]
-    [SerializeField] private float _flashTurnAwayMax = 4f;
+    [Tooltip("Slicing the pie (chỉ khi KHÔNG ném flash): trước khi vào, ngần này giây quét súng nhanh qua khe cửa. 0 = tắt.")]
+    [SerializeField] private float _slicePieTime = 0.5f;
+    [Tooltip("Ném flash xong: chờ flash nổ tối đa ngần này giây, nổ là vào phòng NGAY (không chờ thêm).")]
+    [SerializeField] private float _flashBangMaxWait = 2.5f;
+    [Tooltip("Chờ flash nổ thì quay mặt khỏi cửa (rồi quay lại). Tắt: đứng nép chỗ stack giữ súng vào cửa, nổ là vào.")]
+    [SerializeField] private bool _turnAwayFromFlash;
 
     [Header("Soi gương dưới cửa")]
     [Tooltip("Không có TeammateRoomCorners.roomVolume: đếm người trong khoảng này phía bên kia cửa (m).")]
@@ -173,8 +176,6 @@ public class SquadController : MonoBehaviour
     [SerializeField] private float _cuffMenuRange = 3f;
     [Tooltip("Clear phòng / còng xong: đồng đội về cách người chơi dưới ngần này (m) rồi mới báo cáo.")]
     [SerializeField] private float _reportDistance = 2.5f;
-    [Tooltip("Cuff Them con tin chưa giơ tay: hô hàng tối đa ngần này giây chờ con tin đầu hàng.")]
-    [SerializeField] private float _complyTimeout = 12f;
 
     [Header("Hướng đi của người chơi (đội hình)")]
     [Tooltip("Người chơi đứng yên quay đầu lệch hướng đội hình quá ngần này (độ) thì đội hình mới xoay theo.")]
@@ -795,8 +796,10 @@ public class SquadController : MonoBehaviour
         if (!IsStackedAt(door)) yield return StackUp(door, true);
         yield return OpenSequence(door, pickIfLocked, true);
         if (door == null || !IsOpen(door)) yield break;
-        if (flash) yield return ThrowFlash(door);
-        yield return SliceThePie(door);
+        // Có flash: nổ là vào ngay (địch còn choáng), không slice the pie. Không flash: quét nhanh qua khe cửa rồi vào.
+        _flashThrown = false;
+        if (flash) yield return ThrowFlash(door, entering: true);
+        if (!_flashThrown) yield return SliceThePie(door);
         yield return Entry(door);
     }
 
@@ -806,16 +809,17 @@ public class SquadController : MonoBehaviour
     /// </summary>
     private IEnumerator SliceThePie(DoorController door)
     {
-        if (_sliceTime <= 0f || door == null) yield break;
+        float sliceTime = _slicePieTime;
+        if (sliceTime <= 0f || door == null) yield break;
         HoldAll(DoorAimPoint(door), door);
         Vector3 mid = DoorMid(door), center = RoomCenter(door);
         Vector3 into = Flat(center - mid);
         if (into.sqrMagnitude < 0.01f) yield break;
         into.Normalize();
         Vector3 lateral = Vector3.Cross(Vector3.up, into);
-        for (float t = 0f; t < _sliceTime; t += Time.deltaTime)
+        for (float t = 0f; t < sliceTime; t += Time.deltaTime)
         {
-            float k = t / _sliceTime;
+            float k = t / sliceTime;
             foreach (Teammate m in Members())
             {
                 if (m.Order != TeammateOrder.HoldAim) continue;
@@ -887,7 +891,8 @@ public class SquadController : MonoBehaviour
         if (door != null && door.State != DoorState.Locked) OnDoorUnlocked?.Invoke(door);
     }
 
-    private IEnumerator ThrowFlash(DoorController door)
+    /// <param name="entering">Ném để xông vào: bom rời tay là chuyển sang chờ nổ, không chờ người ném lùi hẳn về chỗ stack.</param>
+    private IEnumerator ThrowFlash(DoorController door, bool entering = false)
     {
         // Người ném: ưu tiên Flasher, nhưng người đang canh nghi phạm đầu hàng / đang giao chiến không ném được
         // (lệnh bị gác lại và WaitDone không tính giờ khi canh) -> đổi sang đồng đội rảnh tay.
@@ -897,10 +902,17 @@ public class SquadController : MonoBehaviour
         if (f != null && Distracted(f)) f = FreeFlasher(f) ?? f;
         if (f == null || !CanThrowFlash(f)) yield break;
         Vector3 center = FlashTarget(door);
+        // Chỉ theo dõi quả flash đội vừa ném: scene có thể có sẵn flash khác gần cửa (vật phẩm của người chơi) chưa nổ,
+        // tính cả nó thì cả đội đứng chờ hết giờ tối đa.
+        var existing = new HashSet<VRSwat.Grenades.Flashbang>(FindObjectsByType<VRSwat.Grenades.Flashbang>(FindObjectsSortMode.None));
+        VRSwat.Grenades.Flashbang ours = null;
         int id = f.GiveOrder(TeammateOrder.ThrowFlash, center, center, door);
         float elapsed = 0f;
         while (Pending(f, id, ref elapsed, _stepTimeout))
         {
+            ours ??= NewFlashbang(existing, center, 20f);
+            // Bom đã rời tay: không chờ người ném lùi hẳn về chỗ stack, chuyển sang chờ nổ (người ném vẫn lùi tiếp).
+            if (entering && ours != null && !ThrowerBusy(f)) break;
             if (Distracted(f) && !ThrowerBusy(f) && FreeFlasher(f) is Teammate alt)
             {
                 Debug.Log($"[Squad] {f.CallSign} đang canh nghi phạm, {alt.CallSign} ném flash thay.", this);
@@ -913,23 +925,38 @@ public class SquadController : MonoBehaviour
             yield return null;
         }
 
-        // Flash của chính đội: quay mặt khỏi cửa tới khi flash nổ (giảm choáng, NPCStun tính theo hướng mặt).
-        if (_flashTurnAwayMax > 0f)
+        ours ??= NewFlashbang(existing, center, 20f);
+        _flashThrown = !ReferenceEquals(ours, null); // ném rồi (kể cả đã nổ: Unity coi quả đã Destroy là null)
+        if (!_flashThrown) yield break; // không ném được (hết bom / không có đường bay) hoặc đã nổ: khỏi chờ
+
+        // Chờ flash nổ. Mặc định cả đội đứng nép chỗ stack, súng vẫn chĩa vào cửa (tường che, NPCStun có Resistance):
+        // nổ là vào ngay, không quay lưng rồi quay lại. TurnAwayFromFlash: quay mặt khỏi cửa trong lúc chờ.
+        if (_turnAwayFromFlash)
         {
             Vector3 mid = DoorMid(door);
             foreach (Teammate m in Members())
             {
+                if (m.Order == TeammateOrder.ThrowFlash) continue; // người ném đang lùi về
                 Vector3 away = Flat(m.transform.position - mid);
                 if (away.sqrMagnitude < 0.01f) away = -Flat(RoomCenter(door) - mid);
                 m.GiveOrder(TeammateOrder.HoldAim, m.transform.position, m.transform.position + away.normalized * 3f + Vector3.up * 1.3f, door);
             }
-            float until = Time.time + _flashTurnAwayMax;
-            yield return new WaitUntil(() => Time.time > until || !FlashbangNear(center, 20f));
-            HoldAll(DoorAimPoint(door), door);
-            yield return new WaitForSeconds(Mathf.Min(_flashWait, 0.5f)); // quay lại cửa
         }
-        else yield return new WaitForSeconds(_flashWait);
+        float until = Time.time + _flashBangMaxWait;
+        // Nổ: VRGrenade.Explode tắt Flashbang rồi Destroy cả quả.
+        yield return new WaitUntil(() => Time.time > until || ours == null || !ours.isActiveAndEnabled);
     }
+
+    /// <summary>Quả flashbang mới (không có trong existing), chưa nổ, trong range quanh point.</summary>
+    private static VRSwat.Grenades.Flashbang NewFlashbang(HashSet<VRSwat.Grenades.Flashbang> existing, Vector3 point, float range)
+    {
+        foreach (VRSwat.Grenades.Flashbang f in FindObjectsByType<VRSwat.Grenades.Flashbang>(FindObjectsSortMode.None))
+            if (f != null && !existing.Contains(f) && f.isActiveAndEnabled && Vector3.Distance(f.transform.position, point) <= range) return f;
+        return null;
+    }
+
+    /// <summary>Lần ThrowFlash gần nhất có quả flash bay vào phòng (Clear: có thì bỏ slice the pie, nổ là vào).</summary>
+    private bool _flashThrown;
 
     private static bool Distracted(Teammate t) => t.HasGuardTarget || t.HasEnemyTarget;
 
@@ -947,13 +974,6 @@ public class SquadController : MonoBehaviour
         return null;
     }
 
-    /// <summary>Còn quả flashbang (chưa nổ) trong range quanh point.</summary>
-    private static bool FlashbangNear(Vector3 point, float range)
-    {
-        foreach (VRSwat.Grenades.Flashbang f in FindObjectsByType<VRSwat.Grenades.Flashbang>(FindObjectsSortMode.None))
-            if (f != null && f.isActiveAndEnabled && Vector3.Distance(f.transform.position, point) <= range) return true;
-        return false;
-    }
 
     /// <summary>Kiểu vào phòng: Cross = mỗi người cắt chéo sang phía đối diện; ButtonHook = mỗi người móc vào phía mình.</summary>
     public enum EntryStyle { Cross, ButtonHook }
@@ -998,7 +1018,7 @@ public class SquadController : MonoBehaviour
         Debug.Log($"[Squad] Vào phòng {door.name} kiểu {style}: {(first != null ? first.CallSign : "-")} (phía tay nắm) vào trước.", this);
 
         int ia = first != null ? first.GiveOrder(TeammateOrder.ClearRoom, ClearFor(first).position, inside, door) : -1;
-        yield return new WaitForSeconds(_entryDelay);
+        if (_entryGap > 0f) yield return new WaitForSeconds(_entryGap);
         int ib = second != null ? second.GiveOrder(TeammateOrder.ClearRoom, ClearFor(second).position, inside, door) : -1;
         // Chạy vào + quét từng góc: cho thêm thời gian.
         // Người đang canh nghi phạm đã đầu hàng (trong phòng) coi như xong phần mình: đứng canh, không chờ mãi.
@@ -1090,10 +1110,9 @@ public class SquadController : MonoBehaviour
     /// <summary>
     /// Cuff Them: người được chỉ định (không có thì người gần nhất) còng người đó; người kia canh (nghi phạm) / chĩa
     /// súng yểm trợ.
-    /// 1. Con tin chưa giơ tay: người còng tiến lại gần (~2 m), hô hàng mỗi ShoutCooldown giây tới khi con tin đầu hàng
-    ///    (tối đa ComplyTimeout giây; không chịu thì báo và thôi).
-    /// 2. Tới sau lưng, hô "Restraining.", còng 2-3 s.
-    /// 3. Còng xong: cả đội đi theo người chơi, người còng về gần người chơi báo "Cuffs on!".
+    /// Chỉ còng người ĐÃ đầu hàng (đồng đội không hô hàng, chỉ người chơi hô).
+    /// 1. Tới sau lưng, hô "Restraining.", còng 2-3 s.
+    /// 2. Còng xong: cả đội đi theo người chơi, người còng về gần người chơi báo "Cuffs on!".
     /// </summary>
     private IEnumerator RestrainCmd(GameObject target)
     {
@@ -1105,15 +1124,9 @@ public class SquadController : MonoBehaviour
 
         if (target.TryGetComponent(out Hostage hostage) && !hostage.IsSurrendered)
         {
-            yield return GetCompliance(cuffer, hostage);
-            if (Alive(cuffer) == null || hostage == null || hostage.IsDead) yield break;
-            if (!hostage.IsSurrendered)
-            {
-                cuffer.Say("Civilian won't comply.", VoiceLine.WontComply);
-                cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
-                yield break;
-            }
-            chest = NPCConditionUtils.CenterOf(target);
+            // Con tin chưa đầu hàng: đồng đội không hô, chờ người chơi hô.
+            cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, chest);
+            yield break;
         }
 
         // Người còng thôi canh (việc canh giao cho người kia nếu rảnh), người kia canh / yểm trợ.
@@ -1139,32 +1152,6 @@ public class SquadController : MonoBehaviour
             t.Say("Cuffs on!", suspect ? VoiceLine.SuspectSecured : VoiceLine.CivilianSecured, VoiceLine.CuffsOn));
     }
 
-    /// <summary>Con tin chưa giơ tay: người còng tiến lại gần và hô hàng tới khi con tin đầu hàng (tối đa ComplyTimeout).</summary>
-    private IEnumerator GetCompliance(Teammate cuffer, Hostage hostage)
-    {
-        Vector3 Spot()
-        {
-            Vector3 from = Flat(cuffer.transform.position - hostage.transform.position);
-            from = from.sqrMagnitude > 0.01f ? from.normalized : -hostage.transform.forward;
-            Vector3 p = hostage.transform.position + from * 2f;
-            return NavMesh.SamplePosition(p, out NavMeshHit hit, 1f, NavMesh.AllAreas) ? hit.position : cuffer.transform.position;
-        }
-        Vector3 look() => NPCConditionUtils.CenterOf(hostage.gameObject);
-        int id = cuffer.GiveOrder(TeammateOrder.MoveTo, Spot(), look());
-        for (float t = 0f; t < _complyTimeout; t += Time.deltaTime)
-        {
-            if (cuffer.IsDead || hostage == null || hostage.IsDead || hostage.IsSurrendered) yield break;
-            bool near = Vector3.Distance(Flat(cuffer.transform.position), Flat(hostage.transform.position)) < 4f;
-            // Tới chỗ (hoặc đã đủ gần): đứng chĩa súng vào con tin, hô hàng (mỗi ShoutCooldown giây).
-            if (near || cuffer.IsOrderFinished)
-            {
-                if (cuffer.Order != TeammateOrder.HoldAim || cuffer.OrderId != id)
-                    id = cuffer.GiveOrder(TeammateOrder.HoldAim, cuffer.transform.position, look());
-                cuffer.TryShoutComply(hostage.gameObject);
-            }
-            yield return null;
-        }
-    }
 
     private static bool IsRestrained(GameObject target)
     {
@@ -1260,9 +1247,8 @@ public class SquadController : MonoBehaviour
     }
 
     /// <summary>
-    /// Người cần còng gần point nhất trong range (mặc định RestrainRange): nghi phạm ĐÃ ĐẦU HÀNG, hoặc con tin (đã
-    /// đầu hàng, hoặc chưa nhưng không bị nghi phạm khống chế: đồng đội sẽ hô hàng trước khi còng). Còn sống, chưa còng,
-    /// không bị ai khác đang còng.
+    /// Người cần còng gần point nhất trong range (mặc định RestrainRange): nghi phạm hoặc con tin ĐÃ ĐẦU HÀNG (đồng đội
+    /// không hô hàng, người chơi phải hô trước). Còn sống, chưa còng, không bị ai khác đang còng.
     /// </summary>
     public GameObject FindRestrainTarget(Vector3 point, float range = -1f)
     {
@@ -1276,7 +1262,7 @@ public class SquadController : MonoBehaviour
         }
         foreach (Hostage h in Hostage.Active)
         {
-            if (h == null || h.IsDead || h.IsRestrained || (!h.IsSurrendered && h.IsHeld)) continue;
+            if (h == null || h.IsDead || h.IsRestrained || !h.IsSurrendered) continue;
             if (h.TryGetComponent(out HostageCuffable hc) && hc.IsAICuffing && !BeingCuffedByUs(h.gameObject)) continue;
             Consider(h.gameObject);
         }

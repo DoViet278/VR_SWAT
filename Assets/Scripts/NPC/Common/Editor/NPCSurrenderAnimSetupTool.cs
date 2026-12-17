@@ -68,6 +68,7 @@ public static class NPCSurrenderAnimSetupTool
         }
 
         AnimatorState move = SetupKneelMove(ac, sm, moves, new Vector2(760, 170));
+        SetupComplyMove(ac, sm);
         foreach (string side in HitSides) Trigger(move, Find(sm, "CuffedHit" + side), "Hit" + side, 0.1f);
 
         EditorUtility.SetDirty(ac);
@@ -92,6 +93,7 @@ public static class NPCSurrenderAnimSetupTool
         Trigger(raise, Find(sm, "ComplyFlinch"), "Flinch", 0.15f);
 
         SetupKneelMove(ac, sm, moves, new Vector2(300, 520));
+        SetupComplyMove(ac, sm);
 
         EditorUtility.SetDirty(ac);
         AssetDatabase.SaveAssets();
@@ -140,6 +142,53 @@ public static class NPCSurrenderAnimSetupTool
         return move;
     }
 
+
+    // ---------- Lết gối khi đầu hàng (chưa còng) ----------
+
+    /// <summary>
+    /// Đầu hàng (quỳ giơ tay, chưa còng) cũng lết gối tránh đường: Comply &lt;-&gt; ComplyMove theo KneelMoving, dùng chung
+    /// blend tree lết gối của CuffedMove (chân); hai tay giơ giữ theo dáng Comply (NPCCuffedMakeWay chép lại sau Animator).
+    /// Chỉ thêm state / transition, không tách lại clip (không đụng thiết lập độ cao của các clip đã chỉnh).
+    /// </summary>
+    [MenuItem("Tools/VR SWAT/NPC/Setup Surrender Kneel Move (ComplyMove)")]
+    public static void SetupComplyMoveAll()
+    {
+        foreach (string path in new[] { EnemyController, HostageController })
+        {
+            var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (ac == null) { Debug.LogError($"[SurrenderAnim] Không tìm thấy {path}"); continue; }
+            if (SetupComplyMove(ac, ac.layers[0].stateMachine) == null) continue;
+            EditorUtility.SetDirty(ac);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SurrenderAnim] Comply <-> ComplyMove ({path}).");
+        }
+    }
+
+    private static AnimatorState SetupComplyMove(AnimatorController ac, AnimatorStateMachine sm)
+    {
+        AnimatorState comply = Find(sm, "Comply"), cuffedMove = Find(sm, "CuffedMove");
+        if (comply == null || cuffedMove == null || cuffedMove.motion == null)
+        {
+            Debug.LogError($"[SurrenderAnim] {ac.name} thiếu state Comply / CuffedMove (chạy Setup Surrender + Kneel Move Anims trước).");
+            return null;
+        }
+        AnimatorState move = Find(sm, "ComplyMove");
+        if (move == null)
+        {
+            Vector3 at = sm.states.First(s => s.state == comply).position;
+            move = sm.AddState("ComplyMove", at + new Vector3(0f, 70f, 0f));
+            move.writeDefaultValues = true;
+        }
+        move.motion = cuffedMove.motion;
+        move.speed = 1f;
+        move.speedParameterActive = true;
+        move.speedParameter = KneelSpeedParam;
+        Condition(comply, move, KneelMovingParam, true, 0.2f);
+        Condition(move, comply, KneelMovingParam, false, 0.25f);
+        Trigger(move, Find(sm, "ComplyFlinch"), "Flinch", 0.1f);
+        foreach (string side in HitSides) Trigger(move, Find(sm, "ComplyHit" + side), "Hit" + side, 0.1f);
+        return move;
+    }
     // ---------- Tiện ích ----------
 
     /// <summary>
@@ -158,6 +207,8 @@ public static class NPCSurrenderAnimSetupTool
         }
         EnsureFolder(folder);
         bool create = dst == null;
+        // Clip đã có: giữ cách tính / Offset độ cao gốc Y đã chỉnh cho chạm sàn đúng (test Anim.RootHeight), không ghi đè lại.
+        AnimationClipSettings keep = create ? null : AnimationUtility.GetAnimationClipSettings(dst);
         if (create) dst = new AnimationClip();
         EditorUtility.CopySerialized(src, dst);
         dst.name = name;
@@ -166,6 +217,12 @@ public static class NPCSurrenderAnimSetupTool
         s.loopTime = loop;
         s.loopBlendPositionY = true;
         s.keepOriginalPositionY = true;
+        if (keep != null && keep.loopBlendPositionY)
+        {
+            s.keepOriginalPositionY = keep.keepOriginalPositionY;
+            s.heightFromFeet = keep.heightFromFeet;
+            s.level = keep.level;
+        }
         if (loop)
         {
             s.loopBlend = true;

@@ -286,6 +286,61 @@ public abstract class CuffableBase : MonoBehaviour
     /// <summary>Còn sống, chưa bị còng: ép đầu hàng rồi còng được, dù hiện chưa giơ tay.</summary>
     public bool CanForceSurrender => _agent != null && !_agent.IsDead && !_agent.IsRestrained;
 
+
+    // ---------- Đang trong quá trình còng ----------
+
+    [Tooltip("Người chơi thôi giữ nút còng / thôi chĩa còng vào mình chừng này giây vẫn coi là đang còng (tránh vừa buông " +
+             "tay một chút là lết đi mất).")]
+    [SerializeField] private float _cuffProcessGrace = 1f;
+    private float _playerCuffSeen = float.NegativeInfinity;
+    private static readonly List<HandcuffTool> s_Tools = new();
+    private static float s_ToolsRefresh = float.NegativeInfinity;
+
+    /// <summary>
+    /// Đang trong quá trình bị còng: người chơi đang còng (giữ nút ở cổ tay / cầm còng chĩa vào mình / ép đầu hàng chờ
+    /// còng), đồng đội AI đã nhận lệnh còng mình (đang tới, vòng ra sau, nhờ quay lưng, đang còng), hoặc vừa khoá còng
+    /// xong đang chờ gắn còng. Lúc này đứng yên, không lết tránh đường cho ai.
+    /// </summary>
+    public bool IsInCuffProcess
+    {
+        get
+        {
+            if (_agent == null || _agent.IsDead) return false;
+            if (IsHeldForAICuff || _finishingCuff || IsCuffSettling || Time.time < _turnBackUntil) return true;
+            if (Cuffable && (_vrCuffing || _keyboardCuffing || _forcedCuffPending || PlayerAimsCuffsAtMe() || PlayerReachesForWrists()))
+                _playerCuffSeen = Time.time;
+            return Time.time < _playerCuffSeen + _cuffProcessGrace;
+        }
+    }
+
+
+    /// <summary>Người chơi đứng đủ gần để còng và đang đưa tay tới cổ tay mình (sắp bấm nút còng).</summary>
+    private bool PlayerReachesForWrists()
+    {
+        if (!PlayerInRange(PlayerHead())) return false;
+        PlayerCuffInput input = PlayerCuffInput.Instance;
+        float d = _maxHandDistance + 0.15f;
+        return Near(input, _cuffPoint, d) || Near(input, _leftHand, d) || Near(input, _rightHand, d);
+    }
+
+    private static bool Near(PlayerCuffInput input, Transform p, float d) => p != null && input.IsAnyHandNear(p.position, d);
+
+    /// <summary>Người chơi đang cầm cặp còng (HandcuffTool) chĩa vào đúng mình.</summary>
+    private bool PlayerAimsCuffsAtMe()
+    {
+        if (Time.time >= s_ToolsRefresh)
+        {
+            s_ToolsRefresh = Time.time + 1f;
+            s_Tools.Clear();
+            s_Tools.AddRange(FindObjectsByType<HandcuffTool>(FindObjectsSortMode.None));
+        }
+        foreach (HandcuffTool tool in s_Tools)
+        {
+            if (tool == null || !tool.Held) continue;
+            if ((CuffableBase)tool.CurrentTarget == this || (CuffableBase)tool.CurrentEnemyTarget == this) return true;
+        }
+        return false;
+    }
     // ---------- Đồng đội AI còng (lệnh Restrain) ----------
 
     private Object _aiCuffer;
@@ -386,6 +441,8 @@ public abstract class CuffableBase : MonoBehaviour
         CreateCuffPoint();
         // Đã bị còng: lết gối tránh đường cho người chơi / đồng đội.
         if (!TryGetComponent(out NPCCuffedMakeWay _)) gameObject.AddComponent<NPCCuffedMakeWay>();
+        // Dấu "đang được người chơi chọn để còng" (vòng dưới chân + icon trên đầu).
+        if (!TryGetComponent(out CuffTargetMarker _)) gameObject.AddComponent<CuffTargetMarker>();
     }
 
     private void OnEnable() => s_Active.Add(this);

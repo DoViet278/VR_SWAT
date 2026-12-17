@@ -19,14 +19,21 @@ public static class TeammateNodeUtils
     public static Teammate Of(BlackboardVariable<GameObject> self, GameObject graphOwner) =>
         NPCConditionUtils.ComponentOf<Teammate>(self, graphOwner);
 
-    /// <summary>Đi tới destination: chạy nếu xa hơn RunDistance, không thì đi bộ. Trả false nếu không có đường.</summary>
-    public static bool MoveTo(Teammate t, NavMeshAgent agent, Vector3 destination, float stoppingDistance = 0.15f)
+    /// <summary>
+    /// Đi tới destination: chạy nếu xa hơn RunDistance, không thì đi nhanh chiến thuật (TacticalMoveBlend; tactical
+    /// = false: đi bộ thường, dùng khi đi theo người chơi). Trả false nếu không có đường.
+    /// </summary>
+    public static bool MoveTo(Teammate t, NavMeshAgent agent, Vector3 destination, float stoppingDistance = 0.15f, bool tactical = true)
     {
-        float blend = Vector3.Distance(t.transform.position, destination) > t.RunDistance ? 2f : 1f;
+        float near = tactical ? t.TacticalMoveBlend : 1f;
+        float blend = Vector3.Distance(t.transform.position, destination) > t.RunDistance ? 2f : near;
         return NPCActionUtils.MoveTo(agent, destination, NPCActionUtils.SpeedFor(t.gameObject, blend), stoppingDistance);
     }
 
-    /// <summary>Đứng yên, quay mặt về look và giữ súng ở tư thế ngắm.</summary>
+    /// <summary>Tốc độ đi chiến thuật của đồng đội khi làm lệnh (đoạn ngắn: tới tay nắm, chỗ ném flash...).</summary>
+    public static float TacticalSpeed(Teammate t) => NPCActionUtils.SpeedFor(t.gameObject, t.TacticalMoveBlend);
+
+    /// <summary>Đứng yên, quay mặt về look và giữ súng chĩa thẳng vào look.</summary>
     public static void HoldAim(Teammate t, NavMeshAgent agent, Vector3 look)
     {
         NPCActionUtils.Stop(agent);
@@ -34,7 +41,17 @@ public static class TeammateNodeUtils
         // Đang phát idle ngẫu nhiên (đứng canh lâu, không có địch): để súng hạ, hết idle mới giơ lại.
         if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
         NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
-        if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming();
+        if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming(look);
+    }
+
+    /// <summary>Đứng yên canh người target (nghi phạm đã khống chế...): quay mặt và chĩa súng vào ngực người đó, bám theo khi họ cử động.</summary>
+    public static void HoldAim(Teammate t, NavMeshAgent agent, GameObject target)
+    {
+        NPCActionUtils.Stop(agent);
+        t.LookAt(NPCConditionUtils.CenterOf(target));
+        if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
+        NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
+        if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming(target);
     }
 
     /// <summary>Điểm ngắm ngang tầm ngực (đặt lệnh HoldAim bằng điểm trên sàn cũng được).</summary>

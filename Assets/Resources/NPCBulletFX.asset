@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f64a8e8d35402a4587d5d053459a3a8, type: 3}
+  m_Name: NPCBulletFX
+  m_EditorClassIdentifier: Assembly-CSharp::NPCBulletFX
+  TracerMaterial: {fileID: 2100000, guid: fc75367c34c18ee49a3cf44c9c609599, type: 2}
+  TracerChance: 0.5
+  BloodDropletMaterial: {fileID: 2100000, guid: 09e7a83b2accaec4c87b9de8cf0dd31f, type: 2}
+  BloodMistMaterial: {fileID: 2100000, guid: 262ffb20a5d9bdd4fadce082161ca0f4, type: 2}
+  BloodSplatMaterial: {fileID: 2100000, guid: b22296a8a453946469ffc52939074e8c, type: 2}
+  BloodPoolMaterial: {fileID: 2100000, guid: 8c7ea67936d91a44a800e1dfb6439c5d, type: 2}
+  FallbackImpactPrefab: {fileID: 1784677259502212, guid: 5bc9472d48c5ad045b4d1aaf67762a2a, type: 3}
