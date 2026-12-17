@@ -548,11 +548,22 @@ namespace VRSwat.UI
             }
 
             string physical = "-";
+            string camName = "-";
             RefreshCanvasMask();
             if (canvasLayerMask != 0 && Physics.Raycast(ray, out RaycastHit info, 100f, canvasLayerMask))
+            {
                 physical = info.collider.name + " @ " + info.point;
+                Canvas hitCanvas = info.collider.GetComponentInParent<Canvas>();
+                if (hitCanvas != null && hitCanvas.worldCamera != null)
+                    camName = hitCanvas.worldCamera.name;
+            }
 
-   
+            string mapping = lastMappingError < 0f ? "-" : (lastMappingError * 100f).ToString("0.0") + " cm";
+            string hand = active == left ? "Left" : "Right";
+
+            Debug.Log("[CurvedUIXRPointer] module = " + module + ", tay = " + hand + ", bấm = " + pressed +
+                      ", UI dưới tia = " + hover + ", collider chạm = " + physical +
+                      ", event camera = " + camName + ", lệch ánh xạ = " + mapping + ".", this);
         }
     }
 }

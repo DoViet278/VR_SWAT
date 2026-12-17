@@ -29,8 +29,11 @@ namespace VRSwat.Mission
 
             foreach (Transform child in anchor.GetComponentsInChildren<Transform>(true))
                 child.gameObject.layer = layer;
+            // World Space canvas: worldCamera chỉ là camera xử lý sự kiện, việc vẽ đi theo layer (overlay vẫn vẽ).
+            // CurvedUI đổi điểm tia chạm sang toạ độ màn hình bằng camera này, nên phải là camera mắt
+            // (giống CurvedUIXRPointer gán), dùng overlay thì tia trỏ trúng mà bấm không ăn.
             foreach (var canvas in anchor.GetComponentsInChildren<Canvas>(true))
-                canvas.worldCamera = overlay;
+                canvas.worldCamera = eye;
             foreach (var raycaster in anchor.GetComponentsInChildren<TrackedDeviceGraphicRaycaster>(true))
             {
                 raycaster.checkFor2DOcclusion = false;
