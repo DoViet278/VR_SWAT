@@ -22342,9 +22342,9 @@ GameObject:
   - component: {fileID: 1488747971}
   - component: {fileID: 1488747970}
   - component: {fileID: 1488747969}
+  - component: {fileID: 1488747972}
   - component: {fileID: 1488747968}
   - component: {fileID: 1488747967}
-  - component: {fileID: 1488747972}
   m_Layer: 0
   m_Name: TryAgainButton
   m_TagString: Untagged
@@ -33952,6 +33952,7 @@ GameObject:
   - component: {fileID: 6206100014}
   - component: {fileID: 6206100013}
   - component: {fileID: 6206100015}
+  - component: {fileID: 6206100016}
   m_Layer: 0
   m_Name: Panel
   m_TagString: Untagged
@@ -34052,6 +34053,25 @@ MonoBehaviour:
   ringFill: 0.5
   ringExternalDiamater: 1000
   ringFlipVertical: 0
+--- !u!114 &6206100016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6206100010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7951c64acb0fa62458bf30a60089fe2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.XR.Interaction.Toolkit::UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster
+  m_IgnoreReversedGraphics: 0
+  m_CheckFor2DOcclusion: 0
+  m_CheckFor3DOcclusion: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RaycastTriggerInteraction: 1
 --- !u!1 &6206100020
 GameObject:
   m_ObjectHideFlags: 0
@@ -34556,7 +34576,7 @@ MonoBehaviour:
     m_SelectOnDown: {fileID: 0}
     m_SelectOnLeft: {fileID: 0}
     m_SelectOnRight: {fileID: 0}
-  m_Transition: 1
+  m_Transition: 0
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
     m_HighlightedColor: {r: 0.68, g: 0.88, b: 0.84, a: 1}
