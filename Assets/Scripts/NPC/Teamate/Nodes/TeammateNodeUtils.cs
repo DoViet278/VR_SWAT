@@ -37,10 +37,10 @@ public static class TeammateNodeUtils
     public static void HoldAim(Teammate t, NavMeshAgent agent, Vector3 look)
     {
         NPCActionUtils.Stop(agent);
-        t.LookAt(look);
+        NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
+        t.LookAt(holder != null ? holder.LookPointFor(look) : look); // bị che: quay về góc khuất nòng đang chĩa
         // Đang phát idle ngẫu nhiên (đứng canh lâu, không có địch): để súng hạ, hết idle mới giơ lại.
         if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
-        NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
         if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming(look);
     }
 
@@ -48,12 +48,64 @@ public static class TeammateNodeUtils
     public static void HoldAim(Teammate t, NavMeshAgent agent, GameObject target)
     {
         NPCActionUtils.Stop(agent);
-        t.LookAt(NPCConditionUtils.CenterOf(target));
-        if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
         NPCWeaponHolder holder = t.GetComponentInChildren<NPCWeaponHolder>();
+        Vector3 center = NPCConditionUtils.CenterOf(target);
+        t.LookAt(holder != null ? holder.LookPointFor(center) : center); // bị che: quay về góc khuất nòng đang chĩa
+        if (t.TryGetComponent(out NPCIdleVariety idle) && idle.Playing >= 0) return;
         if (holder != null && holder.HasWeapon && !holder.IsReloading) holder.KeepAiming(target);
     }
 
+
+    /// <summary>
+    /// Chỗ đứng quanh target (cách range.x - range.y m) mà đường bắn từ ngực tới thân target không bị tường / đồ vật /
+    /// người chắn, đi tới được, không ai đứng. Ưu tiên chỗ gần mình nhất. Dùng khi đang canh mà target bị khuất.
+    /// </summary>
+    public static bool FindClearAimSpot(Teammate t, NavMeshAgent agent, GameObject target, Vector2 range, out Vector3 spot)
+    {
+        spot = default;
+        if (t == null || agent == null || target == null) return false;
+        Vector3 center = NPCConditionUtils.CenterOf(target), pos = target.transform.position, self = t.transform.position;
+        NPCLocomotion loco = t.GetComponent<NPCLocomotion>();
+        var path = new NavMeshPath();
+        float best = float.MaxValue;
+        foreach (float r in new[] { (range.x + range.y) * 0.5f, range.x, range.y })
+        for (int i = 0; i < 16; i++)
+        {
+            Vector3 dir = Quaternion.Euler(0f, i * 22.5f, 0f) * Vector3.forward;
+            if (!NavMesh.SamplePosition(pos + dir * r, out NavMeshHit hit, 0.5f, agent.areaMask)) continue;
+            Vector3 c = hit.position;
+            if (Mathf.Abs(c.y - pos.y) > 0.6f) continue;
+            float cost = Vector3.Distance(c, self);
+            if (cost >= best) continue;
+            if (!ClearShot(c + Vector3.up * 1.35f, center, t.transform, target.transform)) continue;
+            if (loco != null && !NPCBodies.IsSpotFree(loco, c)) continue;
+            if (!NavMesh.CalculatePath(agent.transform.position, c, agent.areaMask, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+            best = cost;
+            spot = c;
+        }
+        return best < float.MaxValue;
+    }
+
+    private static readonly RaycastHit[] s_ShotHits = new RaycastHit[32];
+
+    /// <summary>Đoạn from -> to không bị gì chắn (bỏ qua self, target, trigger, vật rời có vật lý, vật rất nhỏ).</summary>
+    public static bool ClearShot(Vector3 from, Vector3 to, Transform self, Transform target)
+    {
+        Vector3 d = to - from;
+        float len = d.magnitude;
+        if (len < 0.05f) return true;
+        int n = Physics.RaycastNonAlloc(from, d / len, s_ShotHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            Collider c = s_ShotHits[i].collider;
+            if (c == null) continue;
+            if ((self != null && c.transform.IsChildOf(self)) || (target != null && c.transform.IsChildOf(target))) continue;
+            if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;
+            if (c.GetComponentInParent<NPCAgentBase>() == null && SwatPlayerHealth.Of(c.gameObject) == null && c.bounds.size.magnitude < 0.3f) continue;
+            return false;
+        }
+        return true;
+    }
     /// <summary>Điểm ngắm ngang tầm ngực (đặt lệnh HoldAim bằng điểm trên sàn cũng được).</summary>
     public static Vector3 AimHeight(Vector3 point, Vector3 self) =>
         point.y < self.y + 0.5f ? new Vector3(point.x, self.y + 1.3f, point.z) : point;

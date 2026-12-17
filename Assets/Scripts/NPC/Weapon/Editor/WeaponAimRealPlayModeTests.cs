@@ -89,7 +89,8 @@ public static class WeaponAimRealPlayModeTests
             Vector3 dir = Quaternion.Euler(0f, yaw, 0f) * self.transform.forward;
             dir.y = 0f;
             bool blocked = Physics.SphereCastAll(from, 0.15f, dir.normalized, dist + 0.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                .Any(h => h.collider.GetComponentInParent<NPCAgentBase>() == null && h.collider.GetComponentInParent<Teammate>() == null && h.collider.attachedRigidbody == null);
+                .Any(h => !h.collider.transform.IsChildOf(self.transform) // người khác (NPC đứng gần) cũng chắn
+                          && (h.collider.attachedRigidbody == null || h.collider.attachedRigidbody.isKinematic)); // cửa (kinematic) cũng chắn
             if (!blocked)
             {
                 point = from + dir.normalized * dist;
@@ -127,9 +128,27 @@ public static class WeaponAimRealPlayModeTests
         NPCWeaponHolder enemyGun = enemy.GetComponentInChildren<NPCWeaponHolder>();
         if (!T.Check(mateGun != null && mateGun.HasWeapon && enemyGun != null && enemyGun.HasWeapon, "cả hai có súng")) yield break;
         if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        // Nghi phạm đứng trước mặt, trong tầm nhìn: đồng đội khác (AI đang chạy) không được bắn hạ; giữ nghi phạm sống suốt test.
+        foreach (Teammate other in Teammate.Active.Where(o => o != null && o != mate).ToList()) other.gameObject.SetActive(false);
+        enemy.SetMaxHealth(100000f);
         Freeze(mate.gameObject);
         Freeze(enemy.gameObject);
         T.MovePlayerAway(mate.transform.position, 30f);
+        // Nghi phạm đứng chỗ trống ~5 m trước Teammate (không khuất sau tường: khuất thì nòng phải hạ / chĩa góc khuất,
+        // xem test Weapon.LineOfFire).
+        bool placed = false;
+        for (float dd = 5f; dd >= 2.5f && !placed; dd -= 0.5f)
+        {
+            if (!ClearPointAround(mate.gameObject, dd + 0.6f, 1.3f, out Vector3 spot)) continue;
+            Vector3 dirTo = spot - (mate.transform.position + Vector3.up * 1.3f);
+            dirTo.y = 0f;
+            if (!NavMesh.SamplePosition(mate.transform.position + dirTo.normalized * dd, out NavMeshHit eh, 0.4f, NavMesh.AllAreas)) continue;
+            if (Mathf.Abs(eh.position.y - mate.transform.position.y) > 0.2f) continue;
+            if (enemy.TryGetComponent(out NavMeshAgent ea) && ea.enabled) ea.Warp(eh.position); else enemy.transform.position = eh.position;
+            enemy.transform.rotation = Quaternion.LookRotation(-dirTo);
+            placed = true;
+        }
+        T.Check(placed, "đặt nghi phạm chỗ trống trước Teammate");
         yield return 0.5f;
         var r = new float[2];
 
@@ -144,14 +163,16 @@ public static class WeaponAimRealPlayModeTests
         // 2. Teammate canh nghi phạm (HoldAim(GameObject)): chĩa vào ngực, nghi phạm cử động (xoay người) vẫn bám.
         {
             Vector3 face0 = enemy.transform.forward;
+            string blockedBy = null;
             float t0 = Time.time;
             IEnumerator<float> m = Measure(1.5f, 1.5f, () =>
             {
                 TeammateNodeUtils.HoldAim(mate, mateAgent, enemy.gameObject);
                 enemy.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, Mathf.Sin((Time.time - t0) * 2f) * 40f, 0f) * face0);
+                if (mateGun.IsLineOfFireBlocked) blockedBy = $"{mateGun.LineOfFireBlock} {mateGun.LineOfFireBlocker}";
             }, () => BarrelError(mateGun, ChestOf(enemy.gameObject)), r);
             while (m.MoveNext()) yield return m.Current;
-            T.Log($"   Teammate cách nghi phạm {Vector3.Distance(mate.transform.position, enemy.transform.position):0.0} m");
+            T.Log($"   Teammate cách nghi phạm {Vector3.Distance(mate.transform.position, enemy.transform.position):0.0} m, đường bắn bị chắn: {blockedBy ?? "không"}");
             T.Check(r[0] <= MaxHoldError, $"Teammate canh nghi phạm: nòng chĩa vào ngực nghi phạm (lệch tối đa {r[0]:0.0}° <= {MaxHoldError}°)");
         }
         mateGun.StopAiming();

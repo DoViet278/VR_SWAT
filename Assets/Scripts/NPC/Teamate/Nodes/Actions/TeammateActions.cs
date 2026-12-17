@@ -1066,7 +1066,7 @@ public partial class TeammateEngageAction : Action
         if (Time.time < _sideStepUntil && _agent != null && !NPCActionUtils.HasArrived(_agent)) return Status.Running;
 
         NPCActionUtils.Stop(_agent);
-        _t.LookAt(aim);
+        _t.LookAt(_holder != null ? _holder.LookPointFor(aim) : aim); // đường bắn bị che: quay về góc khuất nòng đang chĩa
         if (_holder != null && _holder.HasWeapon)
         {
             // Thấy địch: nòng bám theo ngực nó; mất dấu: chĩa về chỗ thấy lần cuối.
@@ -1165,6 +1165,10 @@ public partial class TeammateGuardSuspectAction : Action
     [SerializeReference] public BlackboardVariable<GameObject> Self;
 
     private const float RepathInterval = 0.5f;
+    private const float BlockedRepositionDelay = 1.2f; // đường bắn bị che lâu chừng này thì đổi chỗ đứng
+
+    private NPCWeaponHolder _holder;
+    private float _blockedSince = -1f;
 
     private Teammate _t;
     private NavMeshAgent _agent;
@@ -1179,6 +1183,8 @@ public partial class TeammateGuardSuspectAction : Action
         NPCActionUtils.SetupLocomotion(_t.gameObject, null);
         _nextRepath = 0f;
         _moving = false;
+        _holder = _t.GetComponentInChildren<NPCWeaponHolder>();
+        _blockedSince = -1f;
         return Status.Running;
     }
 
@@ -1186,6 +1192,22 @@ public partial class TeammateGuardSuspectAction : Action
     {
         if (_t == null || _t.IsDead || _t.HasEnemyTarget) return Status.Failure;
         if (!_t.HasGuardTarget) return Status.Success;
+
+        // Nghi phạm khuất sau tường / đồ vật / người (nòng đang chĩa góc khuất hoặc hạ xuống) lâu: đổi sang chỗ đứng
+        // nhìn thẳng được vào nó.
+        bool blocked = !_moving && _holder != null && _holder.IsAiming && _holder.IsLineOfFireBlocked;
+        if (!blocked) _blockedSince = -1f;
+        else if (_blockedSince < 0f) _blockedSince = Time.time;
+        if (blocked && _agent != null && Time.time - _blockedSince > BlockedRepositionDelay && Time.time >= _nextRepath)
+        {
+            _nextRepath = Time.time + 1.5f;
+            if (TeammateNodeUtils.FindClearAimSpot(_t, _agent, _t.GuardTarget, _t.GuardDistance, out Vector3 clear))
+            {
+                NPCActionUtils.MoveTo(_agent, clear, NPCActionUtils.SpeedFor(_t.gameObject, 1f), 0.2f);
+                _moving = true;
+                _blockedSince = -1f;
+            }
+        }
 
         GameObject suspect = _t.GuardTarget;
         Vector3 self = _t.transform.position;

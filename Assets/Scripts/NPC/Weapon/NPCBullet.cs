@@ -36,8 +36,8 @@ public class NPCBullet : MonoBehaviour
     private const float MaxLifeTime = 2f;
     private const float MaxDistance = 400f;
     private const float TracerLength = 3f;
-    private const float PlayerBodyHeight = 1.35f;
-    private const float PlayerBodyRadius = 0.2f;
+    public const float PlayerBodyHeight = 1.35f;
+    public const float PlayerBodyRadius = 0.2f;
 
     private static readonly Stack<NPCBullet> s_Pool = new();
     private static readonly RaycastHit[] s_Hits = new RaycastHit[24];
