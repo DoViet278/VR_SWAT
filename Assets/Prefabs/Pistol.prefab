@@ -788,6 +788,7 @@ GameObject:
   - component: {fileID: 4162438034640926207}
   - component: {fileID: 6837998825227783527}
   - component: {fileID: 7945069329818872143}
+  - component: {fileID: 3358718663246110432}
   m_Layer: 0
   m_Name: Object012
   m_TagString: Untagged
@@ -978,6 +979,15 @@ MonoBehaviour:
   cycleTravel: 1
   lockOpenWhenEmpty: 1
   onlyWhenNotChambered: 1
+  showPullHint: 1
+  pullHintText: PULL
+  pullHintFont: {fileID: 0}
+  pullHintColor: {r: 1, g: 1, b: 1, a: 1}
+  pullHintLineLength: 0.1
+  pullHintLineWidth: 0.004
+  pullHintDotSize: 0.025
+  pullHintFontSize: 0.6
+  pullHintOnlyWhenHeld: 1
   audioSource: {fileID: 0}
   chargeClip: {fileID: 0}
   chamberClip: {fileID: 0}
@@ -988,6 +998,25 @@ MonoBehaviour:
   OnPumpPulled:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3358718663246110432
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4439667458620605821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36fe4640619afd244ba011ca86f99ba6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandPoseProvider
+  leftHandPose: {fileID: 11400000, guid: cbab9a05df1310f46b08f7ff1792665a, type: 2}
+  rightHandPose: {fileID: 0}
+  leftSupportPose: {fileID: 0}
+  rightSupportPose: {fileID: 0}
+  blendInTime: 0.08
+  blendOutTime: 0.08
+  interactable: {fileID: 0}
 --- !u!1 &6156654024922714718
 GameObject:
   m_ObjectHideFlags: 0
@@ -1478,6 +1507,7 @@ MonoBehaviour:
   limitHeldVelocity: 1
   maxLinearVelocityDelta: 10
   maxAngularVelocityDelta: 20
+  blockHeldGunAtWalls: 1
   maxRange: 50
   damage: 35
   hittableLayers:

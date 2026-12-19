@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp-Editor::HandPoseRigOffsets
   left:
     captured: 1
-    localPosition: {x: 0, y: 0, z: -0.05}
+    localPosition: {x: 0, y: -0.005699992, z: -0.009000778}
     localRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-    handModelPrefab: {fileID: 109434732395284509, guid: 65847589f926b734d9eaed6e25f0046b, type: 3}
+    handModelPrefab: {fileID: 7636918645134869775, guid: 77459436eeb3aeb48871d657bcb5fd7f, type: 3}
   right:
     captured: 1
-    localPosition: {x: 0, y: -0.0019999743, z: -0.0085}
+    localPosition: {x: 0, y: 0, z: -0.04999733}
     localRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
-    handModelPrefab: {fileID: 8265230060884797615, guid: 3c99d0ba506360a43b8cea08ef805d25, type: 3}
+    handModelPrefab: {fileID: 5686134208185362930, guid: 1fd3a7c43c8190f4d8c167ebde694364, type: 3}

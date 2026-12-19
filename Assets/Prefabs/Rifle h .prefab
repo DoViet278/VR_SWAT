@@ -550,6 +550,15 @@ MonoBehaviour:
   cycleTravel: 1
   lockOpenWhenEmpty: 1
   onlyWhenNotChambered: 1
+  showPullHint: 1
+  pullHintText: PULL
+  pullHintFont: {fileID: 0}
+  pullHintColor: {r: 1, g: 1, b: 1, a: 1}
+  pullHintLineLength: 0.1
+  pullHintLineWidth: 0.004
+  pullHintDotSize: 0.025
+  pullHintFontSize: 0.6
+  pullHintOnlyWhenHeld: 1
   audioSource: {fileID: 0}
   chargeClip: {fileID: 0}
   chamberClip: {fileID: 0}
@@ -1466,6 +1475,16 @@ MonoBehaviour:
   additionalGunShotEffects: []
   gunShotLiveTime: 0.1
   muzzleSparkMaterial: {fileID: 2100000, guid: 29d42f593d144bc986b9f8410309a529, type: 2}
+  sparksPerShot: {x: 8, y: 14}
+  sparkSpeed: {x: 3, y: 9}
+  sparkLifetime: {x: 0.06, y: 0.22}
+  sparkSize: {x: 0.003, y: 0.008}
+  sparkConeAngle: 18
+  sparkStretch: 0.012
+  sparkGravity: 0.6
+  sparkColorHot: {r: 1, g: 0.9, b: 0.55, a: 1}
+  sparkColorCool: {r: 1, g: 0.45, b: 0.08, a: 1}
+  sparkForwardOffset: 0.01
   muzzlePoint: {fileID: 8442757657844315225}
   shellEjector: {fileID: 8859817288482813029}
   ammoManager: {fileID: 3773434174074133023}
@@ -1484,6 +1503,7 @@ MonoBehaviour:
   limitHeldVelocity: 1
   maxLinearVelocityDelta: 10
   maxAngularVelocityDelta: 20
+  blockHeldGunAtWalls: 1
   maxRange: 100
   damage: 70
   hittableLayers:

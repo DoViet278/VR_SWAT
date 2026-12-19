@@ -388,8 +388,18 @@ public class HandPoseAuthoringEditor : Editor
     {
         note = null;
 
-        var posed = authoring.GetComponent<HandPosedGrabInteractable>() ??
-                    authoring.GetComponentInParent<HandPosedGrabInteractable>();
+        // Vật tự là một interactable (vd. ChargingHandle là con của súng) thì nó có select riêng
+        // và HandPoseProvider của nó nghe chính nó, nên KHÔNG được leo lên lấy điểm bám của súng
+        // cha - làm vậy bàn tay xem trước sẽ mọc dưới RightAttach của báng súng.
+        var ownInteractable = authoring.GetComponent<XRBaseInteractable>();
+        bool searchParents = ownInteractable == null;
+
+        // Không dùng ?? với GetComponent: trong Editor component thiếu trả về "fake null" mà ??
+        // coi là khác null.
+        var posed = authoring.GetComponent<HandPosedGrabInteractable>();
+
+        if (posed == null && searchParents)
+            posed = authoring.GetComponentInParent<HandPosedGrabInteractable>();
 
         if (posed != null)
         {
@@ -407,8 +417,10 @@ public class HandPoseAuthoringEditor : Editor
             return attach;
         }
 
-        var grab = authoring.GetComponent<XRGrabInteractable>() ??
-                   authoring.GetComponentInParent<XRGrabInteractable>();
+        var grab = authoring.GetComponent<XRGrabInteractable>();
+
+        if (grab == null && searchParents)
+            grab = authoring.GetComponentInParent<XRGrabInteractable>();
 
         if (grab != null)
         {
@@ -426,6 +438,15 @@ public class HandPoseAuthoringEditor : Editor
             EditorUtility.SetDirty(grab);
 
             return attach;
+        }
+
+        if (ownInteractable != null)
+        {
+            note = $"'{authoring.name}' là {ownInteractable.GetType().Name} - không có điểm bám, lúc " +
+                   "chơi bàn tay vẫn ở vị trí controller, chỉ ngón tay đổi dáng. Bàn tay xem trước gắn " +
+                   "vào gốc vật; muốn canh vị trí thì kéo chính bàn tay xem trước, ĐỪNG kéo vật.";
+
+            return authoring.transform;
         }
 
         note = $"'{authoring.name}' không có interactable nào, nên bàn tay xem trước gắn thẳng vào " +

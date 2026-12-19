@@ -53,6 +53,22 @@ public class ChargingHandle : XRBaseInteractable
              "hoặc shotgun còn vỏ đạn trong buồng). Tắt: lúc nào cũng kéo được.")]
     [SerializeField] private bool onlyWhenNotChambered = true;
 
+    [Header("Gợi ý PULL (sau khi thay băng đạn)")]
+    [Tooltip("Vừa cắm băng đạn mà súng chưa lên nòng thì hiện chữ PULL trên tay cò. Grab tay cò là tắt.")]
+    [SerializeField] private bool showPullHint = true;
+    [SerializeField] private string pullHintText = "PULL";
+    [Tooltip("Để trống thì dùng font mặc định của TextMeshPro.")]
+    [SerializeField] private TMPro.TMP_FontAsset pullHintFont;
+    [SerializeField] private Color pullHintColor = Color.white;
+    [Tooltip("Chiều dài vạch đứng (mét).")]
+    [SerializeField] private float pullHintLineLength = 0.18f;
+    [SerializeField] private float pullHintLineWidth = 0.004f;
+    [Tooltip("Đường kính chấm tròn tại tay cò (mét).")]
+    [SerializeField] private float pullHintDotSize = 0.025f;
+    [SerializeField] private float pullHintFontSize = 0.6f;
+    [Tooltip("Chỉ hiện khi súng đang nằm trên tay người chơi.")]
+    [SerializeField] private bool pullHintOnlyWhenHeld = true;
+
     [Header("Audio")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip chargeClip;
@@ -82,6 +98,8 @@ public class ChargingHandle : XRBaseInteractable
     private bool pendingLockOpen;
     private bool lockedOpen;
     private float cycleSpeedFactor = 1f;
+    private ChargingHandlePullHint pullHint;
+    private bool pullHintPending;
 
     private const float HandlePositionEpsilonSqr = 1e-12f;
 
@@ -104,6 +122,86 @@ public class ChargingHandle : XRBaseInteractable
             hapticFeedback = GetComponentInParent<GunHapticFeedback>();
 
         SetUpHandleColliders();
+    }
+
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+
+        if (ammoManager != null)
+        {
+            ammoManager.OnMagazineInserted.AddListener(HandleMagazineInserted);
+            ammoManager.OnMagazineRemoved.AddListener(HandleMagazineRemoved);
+            ammoManager.OnRoundLoaded.AddListener(HandleRoundLoaded);
+        }
+    }
+
+    protected override void OnDisable()
+    {
+        if (ammoManager != null)
+        {
+            ammoManager.OnMagazineInserted.RemoveListener(HandleMagazineInserted);
+            ammoManager.OnMagazineRemoved.RemoveListener(HandleMagazineRemoved);
+            ammoManager.OnRoundLoaded.RemoveListener(HandleRoundLoaded);
+        }
+
+        pullHint?.SetVisible(false);
+        base.OnDisable();
+    }
+
+    protected override void OnDestroy()
+    {
+        if (pullHint != null)
+            Destroy(pullHint.gameObject);
+
+        base.OnDestroy();
+    }
+
+    // Vừa thay băng mà buồng đạn trống: nhắc người chơi kéo tay cò.
+    private void HandleMagazineInserted()
+    {
+        if (cycleMode == CycleMode.ChargeOnPull)
+            RequestPullHint();
+    }
+
+    // Shotgun: vừa nhồi đạn vào ống mà buồng đạn trống / còn vỏ -> nhắc kéo pump.
+    private void HandleRoundLoaded()
+    {
+        if (cycleMode == CycleMode.PumpAction)
+            RequestPullHint();
+    }
+
+    private void RequestPullHint()
+    {
+        if (!showPullHint || ammoManager == null)
+            return;
+
+        if (ammoManager.IsChambered || !ammoManager.HasAmmo)
+            return;
+
+        pullHintPending = true;
+
+        if (pullHint == null)
+            pullHint = ChargingHandlePullHint.Create(handle, pullHintText, pullHintFont,
+                pullHintLineLength, pullHintLineWidth, pullHintDotSize, pullHintFontSize, pullHintColor);
+    }
+
+    private void HandleMagazineRemoved()
+    {
+        pullHintPending = false;
+    }
+
+    private void UpdatePullHint()
+    {
+        if (pullHint == null)
+            return;
+
+        // Đã lên nòng bằng cách khác (vd: bắn hết rồi cắm băng mới vẫn còn viên trong buồng).
+        if (pullHintPending && ammoManager != null && (ammoManager.IsChambered || !ammoManager.HasMagazine))
+            pullHintPending = false;
+
+        bool heldOk = !pullHintOnlyWhenHeld || ammoManager == null || ammoManager.IsHeldByHand;
+        pullHint.SetVisible(pullHintPending && heldOk && !grabbed);
     }
 
     // Tay cò bị script dời vị trí mỗi frame. Nếu collider của nó vẫn tham gia va chạm vật lý thì
@@ -181,6 +279,10 @@ public class ChargingHandle : XRBaseInteractable
         base.OnSelectEntered(args);
         grabbed = true;
         chargedThisPull = false;
+
+        // Người chơi đã grab tay cò: gợi ý xong nhiệm vụ.
+        pullHintPending = false;
+        pullHint?.SetVisible(false);
     }
 
     protected override void OnSelectExited(SelectExitEventArgs args)
@@ -191,6 +293,8 @@ public class ChargingHandle : XRBaseInteractable
 
     private void Update()
     {
+        UpdatePullHint();
+
         if (grabbed && interactorsSelecting.Count > 0)
         {
             // Kéo tay cò là nhả chốt khóa.

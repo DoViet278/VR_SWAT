@@ -11140,6 +11140,7 @@ MonoBehaviour:
   limitHeldVelocity: 1
   maxLinearVelocityDelta: 10
   maxAngularVelocityDelta: 20
+  blockHeldGunAtWalls: 1
   maxRange: 100
   damage: 10
   hittableLayers:
@@ -16940,6 +16941,15 @@ MonoBehaviour:
   cycleTravel: 1
   lockOpenWhenEmpty: 0
   onlyWhenNotChambered: 1
+  showPullHint: 1
+  pullHintText: PULL
+  pullHintFont: {fileID: 0}
+  pullHintColor: {r: 1, g: 1, b: 1, a: 1}
+  pullHintLineLength: 0.1
+  pullHintLineWidth: 0.004
+  pullHintDotSize: 0.025
+  pullHintFontSize: 0.6
+  pullHintOnlyWhenHeld: 1
   audioSource: {fileID: 1997094439385166814}
   chargeClip: {fileID: 0}
   chamberClip: {fileID: 8300000, guid: a557a597613dc1c4399ad1aba7f32b31, type: 3}

@@ -104,6 +104,9 @@ public class Gun : MonoBehaviour
     [SerializeField] private float maxLinearVelocityDelta = 10f;
     [Tooltip("rad/s mỗi bước physics.")]
     [SerializeField] private float maxAngularVelocityDelta = 20f;
+    [Tooltip("Tự thêm HeldItemWallBlocker nếu prefab chưa có: giữ Movement Type = Instantaneous " +
+             "(bám tay mượt) mà súng vẫn bị tường / bàn chặn lại.")]
+    [SerializeField] private bool blockHeldGunAtWalls = true;
 
     [Header("Ballistics")]
     [SerializeField] private float maxRange = 100f;
@@ -152,6 +155,9 @@ public class Gun : MonoBehaviour
         if (stabilizeBodyPhysics)
             StabilizeBodyPhysics();
 
+        if (blockHeldGunAtWalls && GetComponent<HeldItemWallBlocker>() == null)
+            gameObject.AddComponent<HeldItemWallBlocker>();
+
         if (limitHeldVelocity)
             LimitHeldVelocity();
 
@@ -167,6 +173,11 @@ public class Gun : MonoBehaviour
 
         // Chỉ Velocity Tracking mới chạy qua solver vật lý. Kinematic / Instantaneous là dịch
         // thẳng transform nên không gì chặn được, có set gì cũng vẫn xuyên.
+        // Instantaneous + HeldItemWallBlocker: chặn tường đã do blocker lo, không có gì để giới hạn.
+        if (grabInteractable.movementType == XRBaseInteractable.MovementType.Instantaneous &&
+            GetComponent<HeldItemWallBlocker>() != null)
+            return;
+
         if (grabInteractable.movementType !=
             XRBaseInteractable.MovementType.VelocityTracking)
         {
