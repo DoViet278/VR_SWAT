@@ -269,7 +269,7 @@ GameObject:
   - component: {fileID: 5907756269333741465}
   m_Layer: 0
   m_Name: XR All
-  m_TagString: Player
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1850,8 +1850,12 @@ PrefabInstance:
     m_TransformParent: {fileID: 5907756269333741465}
     m_Modifications:
     - target: {fileID: 141161159077608125, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 141161159077608125, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.05
+      value: 0.03
       objectReference: {fileID: 0}
     - target: {fileID: 326032570059172643, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalRotation.x
@@ -1985,6 +1989,10 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: -0.065775566
       objectReference: {fileID: 0}
+    - target: {fileID: 388240739360629533, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 63255057db7a4c94af4c25b342a2be69, type: 2}
     - target: {fileID: 1717954561962503725, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_Name
       value: XR Origin (XR Rig)
@@ -2039,7 +2047,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4053579577978487484, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_PhysicsLayerMask.m_Bits
-      value: 129
+      value: 2177
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: layout
@@ -2047,7 +2055,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: maxSlots
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: rowSpacing
@@ -2063,15 +2071,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: startingItems.Array.size
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: slotAllowedKinds.Array.size
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: slotEulerOverrides.Array.size
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: 'slotAllowedKinds.Array.data[0]'
@@ -2096,6 +2104,10 @@ PrefabInstance:
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: 'slotAllowedKinds.Array.data[5]'
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: 'slotAllowedKinds.Array.data[6]'
+      value: 256
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: slotEulerOverrides.Array.data[0].x
@@ -2162,6 +2174,10 @@ PrefabInstance:
       value: -52
       objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: slotEulerOverrides.Array.data[6].z
+      value: -60
+      objectReference: {fileID: 0}
+    - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: startingItems.Array.data[0].prefab
       value: 
       objectReference: {fileID: 3311160907884077557, guid: 526a0fa7b80678a4e8b7edb27f09a49f, type: 3}
@@ -2185,9 +2201,21 @@ PrefabInstance:
       propertyPath: startingItems.Array.data[5].prefab
       value: 
       objectReference: {fileID: 2978713314218588587, guid: 82cd01f251b5b5e4383d989bc38bdb51, type: 3}
+    - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: startingItems.Array.data[6].prefab
+      value: 
+      objectReference: {fileID: 2644513676205450714, guid: 4e7e852c557db1e4fb509d48aca31ac2, type: 3}
     - target: {fileID: 6436123941575367715, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_PhysicsLayerMask.m_Bits
-      value: 129
+      value: 2177
+      objectReference: {fileID: 0}
+    - target: {fileID: 6499980131726797832, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 63255057db7a4c94af4c25b342a2be69, type: 2}
+    - target: {fileID: 6521548359690988959, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: triggerAction.m_Action.m_Name
+      value: Trigger
       objectReference: {fileID: 0}
     - target: {fileID: 6614931648443470818, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2379,7 +2407,10 @@ PrefabInstance:
       addedObject: {fileID: 7228700114177104062}
     - targetCorrespondingSourceObject: {fileID: 1717954561962503725, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5108505408528227347}
+      addedObject: {fileID: 8116194862204230398}
+    - targetCorrespondingSourceObject: {fileID: 1717954561962503725, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3118229873112369141}
     - targetCorrespondingSourceObject: {fileID: 1767192433, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 596412801775604758}
@@ -2403,6 +2434,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VRSwat.Doors.DoorActionMenuInput
   handsRoot: {fileID: 831771535986095115}
   head: {fileID: 2043628573359025495}
+  menuHand: 0
   leftMenuButton:
     m_UseReference: 0
     m_Action:
@@ -2435,13 +2467,13 @@ MonoBehaviour:
   keepOpenRange: 2.5
   view: {fileID: 0}
   placement: 0
-  panelDistance: 0.2
+  panelDistance: 0.4
   panelHeightOffset: -0.08
   minPanelDistance: 0.5
   defaultOptions:
   - {fileID: 11400000, guid: 0516308efa3ca574f8113c2d171eb898, type: 2}
   - {fileID: 11400000, guid: 0bf19f0101485da4da80b24dad8c915e, type: 2}
-  exitLabel: "THO\xC1T MENU"
+  exitLabel: EXIT MENU
   exitTint: {r: 0.62, g: 0.66, b: 0.62, a: 1}
   showHeading: 1
   tickHaptic: 0.15
@@ -2503,7 +2535,7 @@ MonoBehaviour:
   view: {fileID: 0}
   panelDistance: 0.4
   panelHeightOffset: -0.05
-  exitLabel: "THO\xC1T MENU"
+  exitLabel: EXIT MENU
   followMeLabel: FOLLOW ME
   moveForwardLabel: MOVE FORWARD
   coverMeLabel: COVER ME
@@ -2526,7 +2558,7 @@ MonoBehaviour:
   tickClip: {fileID: 0}
   confirmClip: {fileID: 0}
   cancelClip: {fileID: 0}
---- !u!114 &5108505408528227347
+--- !u!114 &8116194862204230398
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2535,12 +2567,61 @@ MonoBehaviour:
   m_GameObject: {fileID: 831771535986095112}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3846c91c7c465154e9e364c625002511, type: 3}
+  m_Script: {fileID: 11500000, guid: 73a9038148d9eb349b6ecdc77053513e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  Invulnerable: 0
-  health: 100
-  PlayerGrenadeDamageMul: 2
+  m_EditorClassIdentifier: Assembly-CSharp::SwatPlayerHealth
+  _maxHealth: 100
+  _bodyArmor: 0.4
+  _helmet: 0.25
+  _damageScale: 1
+  _invulnerable: 0
+  _hitColor: {r: 0.75, g: 0, b: 0, a: 0.45}
+  _hitFlashTime: 0.35
+  _lowHealthRatio: 0.35
+  _hapticAmplitude: 0.7
+  _deathText: YOU ARE DOWN
+  _reloadSceneOnDeath: 0
+  _reloadDelay: 6
+  OnDamaged:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDied:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &3118229873112369141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 831771535986095112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad7653419877b354a8909702d71119c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerShout
+  _shoutButton: 0
+  _shoutHand: 0
+  _shoutAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: Shout
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: e5ea2e5f-5263-4e2c-bc86-edabb803a99f
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  _keyboardF: 1
+  _skipWhileDoorMenu: 0
+  _mouth: {fileID: 0}
+  _radius: 15
+  _throughWallsRadius: 5
+  _cooldown: 1
+  _haptic: 0.25
+  _hapticDuration: 0.06
 --- !u!4 &831771535986095115 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1717954561962503726, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}

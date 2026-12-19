@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace VRSwat.Hub
 {
@@ -52,7 +51,7 @@ namespace VRSwat.Hub
 
             loading = true;
             SetStatus("LOADING MISSION...");
-            SceneManager.LoadSceneAsync(scene);
+            SceneLoader.Load(scene, p => SetStatus($"LOADING MISSION... {Mathf.RoundToInt(p * 100f)}%"));
         }
 
         void SetStatus(string s)

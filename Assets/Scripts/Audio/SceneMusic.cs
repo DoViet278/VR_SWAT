@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace VRSwat.Audio
@@ -16,6 +17,7 @@ namespace VRSwat.Audio
         [SerializeField] float volume = 0.4f;
 
         AudioSource source;
+        bool overridden;   // đã PlayOnce trước khi nhạc nền kịp bắt đầu thì không phát đè lên
 
         void Awake()
         {
@@ -26,7 +28,13 @@ namespace VRSwat.Audio
             source.playOnAwake = false;
             source.spatialBlend = 0f; // 2D: nghe như nhau ở mọi vị trí đầu VR
             source.priority = 0;      // không bị SFX chiếm kênh
-            if (music) source.Play();
+        }
+
+        IEnumerator Start()
+        {
+            // Đợi scene hiện lên kính rồi mới phát, tránh nghe nhạc khi còn đang thấy scene cũ.
+            yield return SceneStartDelay.WaitForFirstFrame();
+            if (music && !overridden) source.Play();
         }
 
         /// <summary>
@@ -35,6 +43,7 @@ namespace VRSwat.Audio
         /// </summary>
         public void PlayOnce(AudioClip clip, float clipVolume = 1f)
         {
+            overridden = true;
             source.Stop();
             if (!clip) return;
             source.clip = clip;
