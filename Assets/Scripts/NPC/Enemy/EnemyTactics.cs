@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using VRSwat.Doors;
 
@@ -11,11 +12,13 @@ using VRSwat.Doors;
 /// - Take hostage: (tắt mặc định) có con tin trong HostageGrabDistance + thấy cảnh sát + morale Aggressive ->
 ///                 khống chế con tin, chĩa súng vào con tin, hô "Back off or he dies!". Morale tụt dưới Aggressive
 ///                 hoặc bị hô ReleaseAfterShouts lần thì buông.
+/// - Guard hostage: người đứng gần con tin nhất lúc vào màn là người canh: không bỏ đi xem tiếng động / hỗ trợ đồng bọn.
+/// - Support     : đồng bọn ở gần bị cảnh sát bắn -> chạy tới bắn cùng (trừ người canh con tin, người cố thủ, người hoảng loạn).
 /// Không có component này: Investigate và Flee dùng thông số mặc định, Barricade / Take hostage tắt.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(NPC))]
-public class EnemyTactics : MonoBehaviour
+public class EnemyTactics : MonoBehaviour, IPatrolInterrupter
 {
     [Header("Nghe tiếng động -> đi xem")]
     [SerializeField] private bool _investigate = true;
@@ -54,10 +57,65 @@ public class EnemyTactics : MonoBehaviour
     [Tooltip("Buông con tin rồi thì ngần này giây sau mới được bắt lại.")]
     [SerializeField] private float _regrabCooldown = 30f;
 
+    public enum GuardMode
+    {
+        /// <summary>Nghi phạm đứng gần con tin nhất lúc vào màn (trong GuardRadius) thì canh người đó.</summary>
+        Auto,
+        /// <summary>Luôn canh con tin gần nhất cùng tầng, bất kể khoảng cách.</summary>
+        Always,
+        /// <summary>Không canh ai.</summary>
+        Never,
+    }
+
+    [Header("Canh giữ con tin")]
+    [Tooltip("Người canh con tin không bỏ đi xem tiếng động, không chạy đi hỗ trợ đồng bọn; chỉ quay nhìn và tự vệ.")]
+    [SerializeField] private GuardMode _guardHostage = GuardMode.Auto;
+    [SerializeField] private float _guardRadius = 4f;
+
+    [Header("Hỗ trợ đồng bọn bị bắn")]
+    [SerializeField] private bool _canSupport = true;
+    [Tooltip("Đồng bọn bị bắn trong khoảng này (m) và đi tới được thì chạy tới bắn cùng.")]
+    [SerializeField] private float _supportRadius = 15f;
+    [Tooltip("Phản xạ ngần này giây rồi mới chạy (random trong khoảng).")]
+    [SerializeField] private Vector2 _supportDelay = new(0.3f, 0.9f);
+
     private NPC _npc;
     private float _lastRelease = float.NegativeInfinity;
 
-    public bool Investigate => _investigate;
+    /// <summary>Đang tuần tra mà nghe tiếng động cần đi xem (hoảng loạn thì không dám).</summary>
+    public bool WantsToInterruptPatrol => MayInvestigate && NPCMorale.StateOf(_npc) != MoraleState.Panicked
+                                          && NPCHearing.TryGetNoise(gameObject, _noiseMemory, out _);
+
+    /// <summary>Được bỏ chỗ đi xem tiếng động (người canh con tin thì không).</summary>
+    public bool MayInvestigate => _investigate && !IsGuardingHostage;
+
+    public GuardMode GuardHostage
+    {
+        get => _guardHostage;
+        set
+        {
+            _guardHostage = value;
+            FindHostageToGuard();
+        }
+    }
+
+    /// <summary>Con tin được giao canh (null = không canh ai).</summary>
+    public Hostage GuardedHostage { get; private set; }
+
+    /// <summary>
+    /// Đang khống chế con tin, hoặc đang canh một con tin còn sống, chưa được cứu (giơ tay / bị còng). Con tin hoảng quá chạy chỗ khác
+    /// thì người canh vẫn giữ vị trí, không thành người rảnh.
+    /// </summary>
+    public bool IsGuardingHostage =>
+        HeldHostage != null
+        || (GuardedHostage != null && GuardedHostage.isActiveAndEnabled && !GuardedHostage.IsDead && !GuardedHostage.IsSurrendered);
+
+    /// <summary>Lần gần nhất nhận lời chạy đi hỗ trợ đồng bọn (test / debug).</summary>
+    public float LastSupportTime { get; private set; } = float.NegativeInfinity;
+
+    /// <summary>Đang chạy đi hỗ trợ đồng bọn mà chưa thấy địch.</summary>
+    public bool IsSupporting => Time.time - LastSupportTime < 8f && !_npc.CanSeeTarget;
+
     public float NoiseMemory => _noiseMemory;
     public Vector2 LookAroundTime => _lookAroundTime;
     public float InvestigateTimeout => _investigateTimeout;
@@ -92,7 +150,7 @@ public class EnemyTactics : MonoBehaviour
     public float LastFleeTime { get; set; } = float.NegativeInfinity;
     public bool FleeOnCooldown => Time.time - LastFleeTime < _fleeCooldown;
 
-    /// <summary>FleeAction báo đã chạy tới nơi: cố thủ ở chỗ mới (nếu HoldAfterFlee), quên tiếng động cũ.</summary>
+    /// <summary>EnemyFleeAction báo đã chạy tới nơi: cố thủ ở chỗ mới (nếu HoldAfterFlee), quên tiếng động cũ.</summary>
     public void OnFleeArrived(Vector3 point)
     {
         LastFleeTime = Time.time;
@@ -116,7 +174,81 @@ public class EnemyTactics : MonoBehaviour
         Home = transform.position;
     }
 
-    private void OnDisable() => ReleaseHostage();
+    private void Start() => FindHostageToGuard();
+
+    private void OnEnable() => NPC.AnyDamaged += OnAnyDamaged;
+
+    private void OnDisable()
+    {
+        NPC.AnyDamaged -= OnAnyDamaged;
+        _supporting = null; // coroutine đã bị Unity dừng
+        ReleaseHostage();
+    }
+
+    // ---------- Canh con tin ----------
+
+    /// <summary>
+    /// Chọn con tin để canh theo GuardHostage. Auto: mỗi con tin một người canh, là nghi phạm gần nó nhất (cùng tầng).
+    /// </summary>
+    private void FindHostageToGuard()
+    {
+        GuardedHostage = null;
+        if (_guardHostage == GuardMode.Never) return;
+        float best = _guardHostage == GuardMode.Always ? float.MaxValue : _guardRadius;
+        foreach (Hostage h in Hostage.Active)
+        {
+            if (h == null || h.IsDead || h.IsSurrendered) continue;
+            float d = DistanceTo(h);
+            if (d >= best) continue;
+            if (_guardHostage == GuardMode.Auto && SomeoneCloser(h, d)) continue;
+            best = d;
+            GuardedHostage = h;
+        }
+    }
+
+    private bool SomeoneCloser(Hostage h, float mine)
+    {
+        foreach (NPC other in NPC.Active)
+        {
+            if (other == null || other == _npc || other.Team != Team.Suspect || other.IsDead || other.IsSurrendered) continue;
+            if (!other.TryGetComponent(out EnemyTactics t) || t._guardHostage == GuardMode.Never) continue;
+            if (t.DistanceTo(h) < mine) return true;
+        }
+        return false;
+    }
+
+    private float DistanceTo(Hostage h)
+    {
+        Vector3 d = h.transform.position - transform.position;
+        return Mathf.Abs(d.y) > 1.5f ? float.MaxValue : d.magnitude; // khác tầng
+    }
+
+    // ---------- Hỗ trợ đồng bọn ----------
+
+    private Coroutine _supporting;
+
+    /// <summary>Rảnh để chạy đi hỗ trợ: không canh con tin, không cố thủ, không hoảng loạn, chưa tự thấy địch.</summary>
+    public bool MaySupport => _canSupport && !_barricaded && !IsGuardingHostage && !_npc.IsDead && !_npc.IsSurrendered && !_npc.CanSeeTarget
+                              && NPCMorale.StateOf(_npc) != MoraleState.Panicked;
+
+    /// <summary>Đồng bọn vừa bị cảnh sát bắn: đủ gần (đi tới được) thì chạy tới bắn kẻ đó.</summary>
+    private void OnAnyDamaged(NPC victim, float amount, DamageInfo info)
+    {
+        if (victim == null || victim == _npc || victim.Team != _npc.Team || !NPCTags.IsOfficer(info.Source)) return;
+        if (_supporting != null || !MaySupport) return;
+        Vector3 at = victim.transform.position;
+        if (Vector3.Distance(at, transform.position) > _supportRadius || !NPCActionUtils.CanWalkTo(gameObject, at, _supportRadius * 1.5f)) return;
+        _supporting = StartCoroutine(SupportAfter(Random.Range(_supportDelay.x, Mathf.Max(_supportDelay.x, _supportDelay.y)), info.Source, victim.name));
+    }
+
+    private IEnumerator SupportAfter(float delay, GameObject attacker, string victim)
+    {
+        yield return new WaitForSeconds(delay);
+        _supporting = null;
+        if (!MaySupport || !_npc.JoinFight(attacker)) yield break;
+        if (Time.time - LastSupportTime > 5f) Debug.Log($"[Enemy] {_npc.name}: {victim} bị bắn, chạy tới hỗ trợ.", _npc);
+        LastSupportTime = Time.time;
+    }
 
     /// <summary>Cửa cố thủ: BarricadeDoor nếu đã gán, không thì cửa gần nhất trong BarricadeDoorRange.</summary>
     public DoorController BarricadeDoor()

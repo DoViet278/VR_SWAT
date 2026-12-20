@@ -79,11 +79,14 @@ public static class NPCConditionUtils
     }
 
     /// <summary>Không có gì chắn giữa mắt self và thân target (bỏ qua collider của chính hai bên).</summary>
-    public static bool HasLineOfSight(GameObject self, GameObject target)
+    public static bool HasLineOfSight(GameObject self, GameObject target) => HasLineOfSight(EyeOf(self), self, target);
+
+    /// <summary>Như trên nhưng nhìn từ điểm eye (vd. chỗ self định chạy tới).</summary>
+    public static bool HasLineOfSight(Vector3 eye, GameObject self, GameObject target)
     {
         // Không dùng Linecast (chỉ trả vật chạm đầu tiên): nếu vật đầu tiên là collider của chính self (súng, ragdoll...)
         // thì bức tường phía sau nó sẽ bị bỏ qua -> "thấy" và bắn xuyên tường. Bỏ qua self, vật gần nhất còn lại quyết định.
-        Vector3 from = EyeOf(self), to = CenterOf(target);
+        Vector3 from = eye, to = CenterOf(target);
         Vector3 d = to - from;
         float len = d.magnitude;
         if (len < 1e-3f) return true;
@@ -101,6 +104,14 @@ public static class NPCConditionUtils
             }
         }
         return blocker == null || blocker.IsChildOf(target.transform);
+    }
+
+    /// <summary>Không có vật cản giữa hai điểm (vật chắn thuộc ignore thì bỏ qua). Dùng cho tiếng động, tiếng hô, vụ nổ.</summary>
+    public static bool ClearPath(Vector3 from, Vector3 to, Transform ignore)
+    {
+        if (!Physics.Linecast(from, to, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            return true;
+        return hit.transform.IsChildOf(ignore);
     }
 
     private static readonly RaycastHit[] s_LosHits = new RaycastHit[16];

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 329280ccda26b024a947b76287b2f962, type: 3}
   m_Name: Teammate_NPCStats
   m_EditorClassIdentifier: Assembly-CSharp::NPCStats
-  _maxHealth: 150
+  _maxHealth: 100
   _hitBeforeDeathMax: 2.6
   _targetTag: Player
   _viewDistance: 10

@@ -47,7 +47,7 @@ public static class SurrenderMakeWayPlayModeTests
         var openSide = new Dictionary<NPCAgentBase, Vector3> { [enemy] = open1, [hostage] = open2 };
         var who2 = new NPCAgentBase[] { enemy, hostage };
         enemy.SetMaxHealth(100000f);
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         T.MovePlayerAway(p1, 40f);
         yield return 1.5f;
 
@@ -138,13 +138,19 @@ public static class SurrenderMakeWayPlayModeTests
             for (float t = 0f; t < 10f && (squad.IsBusy || !squad.CanIssue(SquadCommand.Restrain, null, at, at, out _)); t += 0.25f) yield return 0.25f;
             squad.CanIssue(SquadCommand.Restrain, null, at, at, out string why);
             if (!T.Check(squad.Issue(SquadCommand.Restrain, null, null, at, mate, at), $"ra lệnh đồng đội còng nghi phạm ({why})")) yield break;
+            // Trước khi có lệnh, nghi phạm vẫn được lết nhường đường cho đồng đội đang đi lại: chỉ đo từ lúc ra lệnh còng.
+            Vector3 ordered = enemy.transform.position;
+            T.Log($"   (thông tin) trước lúc ra lệnh còng: đã dời {K.Flat(ordered - at):0.00} m, đang lết {InState(enemy, "ComplyMove")}");
             bool process = false;
             float moved = 0f;
             for (float t = 0f; t < 40f && !(enemy.IsRestrained && !cb.IsCuffSettling); t += 0.1f)
             {
                 yield return 0.1f;
                 process |= cb.IsInCuffProcess;
-                moved = Mathf.Max(moved, K.Flat(enemy.transform.position - at));
+                float now = K.Flat(enemy.transform.position - ordered);
+                if (now > moved + 0.15f)
+                    T.Log($"      ({t:0.0} s: nghi phạm dời {now:0.00} m, lết {ew.MoveCount - em0}, ComplyMove {InState(enemy, "ComplyMove")}, đang còng {cb.IsInCuffProcess}, đã còng {enemy.IsRestrained}, đồng đội cách {K.Flat(mate.transform.position - enemy.transform.position):0.00} m)");
+                moved = Mathf.Max(moved, now);
                 // Người chơi cũng đi ngang qua trong lúc đồng đội đang còng.
                 K.PlacePlayer(at - Vector3.forward * 3f + Vector3.forward * Mathf.PingPong(t * 1.2f, 6f));
             }

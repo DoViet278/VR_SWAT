@@ -24,9 +24,10 @@ using UnityEngine.Events;
 /// (cùng quy ước với NPC). Animator: Assets/Animators/Hostage/Hostage.controller. Di chuyển dùng NPCLocomotion.
 /// </summary>
 [RequireComponent(typeof(BehaviorGraphAgent), typeof(NavMeshAgent), typeof(NPCLocomotion))]
-public class Hostage : NPCAgentBase
+public class Hostage : NPCAgentBase, IComplianceReceiver
 {
     private static readonly int ScaredHash = Animator.StringToHash("Scared");
+    private static readonly int LocomotionHash = Animator.StringToHash("Locomotion");
     private static readonly int CallHelpHash = Animator.StringToHash("CallHelp");
     private static readonly int HeldHash = Animator.StringToHash("Held");
     private static readonly int DieFrontHash = Animator.StringToHash("DieFront");
@@ -95,16 +96,9 @@ public class Hostage : NPCAgentBase
 
     [Header("Events (Hostage; OnSurrendered / OnRestrained / OnDied: NPCAgentBase)")]
     public UnityEvent OnScared;
-    public UnityEvent OnSurrendered;
-    public UnityEvent OnRestrained;
-    public UnityEvent OnDied;
 
-    /// <summary>Một con tin bất kỳ vừa chết.</summary>
+    /// <summary>Một con tin bất kỳ vừa chết / vừa bị còng.</summary>
     public static event System.Action<Hostage> AnyDied, AnyRestrained;
-
-    [SerializeField] private BehaviorGraphAgent _behaviorAgent;
-
-    private const float PerceptionInterval = 0.1f;
 
     private float _lastSeenTime = float.NegativeInfinity;
     private float _seenSince = -1f;
@@ -131,19 +125,8 @@ public class Hostage : NPCAgentBase
     /// <summary>Mọi con tin đang bật trong scene.</summary>
     public static readonly List<Hostage> Active = new();
 
-    public float Health => _health;
-    public bool IsDead => _health <= 0f;
-    public GameObject Target => _target;
-    public List<GameObject> WayPoints => _wayPoints;
-
-    private bool _hasSpawnRoute;
-    public void SetSpawnRoute(IEnumerable<GameObject> route)
-    {
-        _wayPoints = new List<GameObject>(route);
-        _hasSpawnRoute = true;
-    }
+    // Health, MaxHealth, IsDead, Target, WayPoints, SetSpawnRoute: NPCAgentBase.
     public float CallForHelpDuration => _callForHelpDuration;
-
 
     /// <summary>Đã bị hô đủ số lần (hoặc nhìn thấy đủ lâu): graph chuyển sang nhánh đầu hàng.</summary>
     public bool ComplyOrdered { get; private set; }
@@ -209,22 +192,31 @@ public class Hostage : NPCAgentBase
 
     // Lệnh hô của người chơi / đồng đội tới qua Compliance.Order -> ReceiveComplianceOrder (không nghe PlayerShout.Shouted
     // nữa, để không bị tính 2 lần).
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         Active.Add(this);
         NPCHearing.AnyHeard += OnHeard;
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         Active.Remove(this);
         NPCHearing.AnyHeard -= OnHeard;
     }
 
-    /// <summary>Nghe súng / nổ: rất gần thì ngồi ôm đầu, xa hơn (trong FleeHearRadius) thì ghi lại để bỏ chạy.</summary>
+    /// <summary>Nghe tiếng nguy hiểm (súng, phá cửa, nổ) trong khoảng này (m) thì hoảng sợ.</summary>
+    private const float ScareRadius = 12f;
+
+    /// <summary>
+    /// Nghe súng / nổ: trong ScareRadius thì sợ ngay; rất gần thì ngồi ôm đầu, xa hơn (trong FleeHearRadius) thì ghi lại để
+    /// bỏ chạy.
+    /// </summary>
     private void OnHeard(NPCHearing hearing, HeardNoise noise)
     {
         if (hearing == null || hearing.gameObject != gameObject || !noise.IsViolent || IsDead) return;
+        if (NPCConditionUtils.IsWithin(NPCConditionUtils.EyeOf(gameObject), noise.Position, ScareRadius)) NotifyThreat();
         Vector3 d = noise.Position - transform.position;
         float dist = new Vector2(d.x, d.z).magnitude;
         float cower = noise.Type == NoiseType.Explosion ? _explosionCowerRadius : _cowerRadius;
@@ -277,19 +269,13 @@ public class Hostage : NPCAgentBase
 
     private void Awake()
     {
-    	ApplyStats();
+        ApplyStats();
         InitAgent();
-        if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
-        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
-        _animator = GetComponentInChildren<Animator>();
-        _body = GetComponent<CapsuleCollider>();
-        if (_voice == null && !TryGetComponent(out _voice)) _voice = gameObject.AddComponent<CharacterVoice>();
+        if (_voice == null) _voice = gameObject.AddComponent<CharacterVoice>();
         _shoutsNeeded = Random.Range(_shoutsToComply, Mathf.Max(_shoutsToComply, _shoutsToComplyMax) + 1);
         ScheduleNextHelp();
-        NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
         NPCDoorPassage.Ensure(gameObject); // không đi xuyên cửa đóng: tự mở cửa không khóa
-        NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
-        NPCIdleVariety.Ensure(gameObject); // đứng im lâu: phát idle ngẫu nhiên (đổi chân, nhìn quanh...)
+        EnsureSharedComponents();
     }
 
     private void Start() => SyncWithBlackboard();
@@ -391,16 +377,32 @@ public class Hostage : NPCAgentBase
     public override void NotifyStunned()
     {
         if (IsDead || IsSurrendered) return;
+        SetScared(true);
         _lastSeenTime = Time.time;
         Say(VoiceLine.Scared);
     }
+
+    /// <summary>Hết choáng: thôi co người (đã giơ tay thì anim đầu hàng lo).</summary>
+    public override void NotifyStunEnded()
+    {
+        if (!IsSurrendered) SetScared(false);
+    }
+
+    // ---------- Trả lời cho các component phản xạ chung (NPCAgentBase) ----------
+
+    public override bool MayAttendNoise => base.MayAttendNoise && !IsHeld;
+    public override bool IsRelaxed => base.IsRelaxed && !IsHeld && !IsScared;
+    public override GameObject HeldByObject => IsHeld ? _heldBy.gameObject : null;
+
+    /// <summary>Graph con tin vẫn chạy sau khi đầu hàng (nhánh chờ còng / bị còng).</summary>
+    public override bool RunsGraphWhenSurrendered => true;
 
     /// <summary>
     /// Bị hô "Police! Get on the ground!" (người chơi hoặc đồng đội, qua Compliance.Order đã lọc khoảng cách / tường).
     /// Như SWAT 4: phải hô đủ số lần (random ShoutsToComply..ShoutsToComplyMax) mới giơ tay; đang bị choáng thì giơ tay
     /// ngay. Trả true nếu lần này chịu giơ tay.
     /// </summary>
-    public bool ReceiveComplianceOrder(Vector3 issuerPosition)
+    public bool ReceiveComplianceOrder(Vector3 issuerPosition, GameObject issuer = null)
     {
         if (IsDead || IsSurrendered || ComplyOrdered) return false;
         NotifyThreat();
@@ -451,6 +453,17 @@ public class Hostage : NPCAgentBase
         return _callForHelpDuration;
     }
 
+    /// <summary>Đang quỳ kêu cứu mà có việc gấp (súng nổ, thấy cảnh sát...): đứng dậy ngay, không diễn hết động tác.</summary>
+    public void StopCallForHelp()
+    {
+        if (_animator == null || IsDead || IsSurrendered) return;
+        _animator.ResetTrigger(CallHelpHash);
+        bool blending = _animator.IsInTransition(0);
+        int now = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash, next = blending ? _animator.GetNextAnimatorStateInfo(0).shortNameHash : 0;
+        // Đang quỳ, hoặc đang trên đường quỳ xuống. Đang đứng dậy sẵn rồi thì để nguyên.
+        if (next == CallHelpHash || (now == CallHelpHash && !blending)) _animator.CrossFadeInFixedTime(LocomotionHash, 0.25f, 0);
+    }
+
     private void ScheduleNextHelp() =>
         _nextHelpTime = Time.time + Random.Range(_helpInterval.x, Mathf.Max(_helpInterval.x, _helpInterval.y));
 
@@ -476,10 +489,9 @@ public class Hostage : NPCAgentBase
     {
         _cuffFlinchAt = _cuffFlinchDelay < 0f ? -1f : Time.time + _cuffFlinchDelay;
         Say(VoiceLine.Cuffed);
-        OnRestrained?.Invoke();
-        AnyRestrained?.Invoke(this);
-        ObserverManager.InvokeEvent(CONST.NPC_RESTRAINED, gameObject);
     }
+
+    protected override void AfterRestrained() => AnyRestrained?.Invoke(this);
 
     /// <summary>Giật mình (nổ gần) khi đang quỳ: kêu lên.</summary>
     protected override void OnFlinch() => Say(VoiceLine.Scared);
@@ -544,13 +556,7 @@ public class Hostage : NPCAgentBase
 
     private void SyncWithBlackboard()
     {
-        _wayPoints.RemoveAll(w => w == null);
-        if (TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints))
-        {
-            if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
-                _wayPoints = list.FindAll(w => w != null);
-            Set(WayPointsVar, new List<GameObject>(_wayPoints));
-        }
+        SyncWayPointsWithBlackboard();
 
         bool hasTargetVar = ReadTargetFromBlackboard();
         if (_target == null) _target = FindTargetByTag();

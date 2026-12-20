@@ -157,6 +157,10 @@ public class NPCLocomotion : MonoBehaviour
     private float _travelYaw;          // clip bước lệch khỏi trục +z bao nhiêu độ (đo từ chân trụ)
     private float _travelYawVelocity;
     private const float MaxTravelYaw = 40f;
+    // Mức đất đo được nâng dần (m/s) để theo kịp khi đổi anim. Clip chạy đặt mũi chân cao hơn clip đi vài cm: nâng chậm thì
+    // mấy bước đầu cứ tưởng đang bay, thân đi theo tốc độ ước lượng -> trượt. Đi bộ thì phải nâng chậm, không thì nhầm chân lăng.
+    private const float GroundRiseWalk = 0.01f;
+    private const float GroundRiseRun = 0.05f;
     private bool _pendingMove;
     private float _pendingFallback;
     private float _pendingBlend;
@@ -171,6 +175,9 @@ public class NPCLocomotion : MonoBehaviour
     private readonly Dictionary<int, AnimationClip> _idleClips = new(); // state -> clip đứng yên của blend tree
 
     public bool IsTurning => _turning;
+
+    /// <summary>Đang ở tư thế ngồi (tham số IsCrouching của Animator).</summary>
+    public bool IsCrouched => Crouching;
 
     /// <summary>Tốc độ (m/s) ứng với clip đi bộ.</summary>
     public float WalkSpeed => _walkSpeed;
@@ -280,9 +287,7 @@ public class NPCLocomotion : MonoBehaviour
         foreach (AnimatorControllerParameter p in _animator.parameters)
             if (p.nameHash == LocoSpeedHash && p.type == AnimatorControllerParameterType.Float) _hasLocoSpeed = true;
         _capsule = GetComponent<CapsuleCollider>();
-        _npcStats = GetComponent<NPC>();
-        _hostage = GetComponent<Hostage>();
-        if (GetComponent<Teammate>() == null) _stepTurn = NPCStepTurn.Of(gameObject);
+        _self = GetComponent<NPCAgentBase>();
         _lastPos = transform.position;
         // Vẫn là "thân" khi component bị tắt (đầu hàng, bị còng): người khác không đi xuyên qua.
         NPCBodies.Register(this);
@@ -290,14 +295,21 @@ public class NPCLocomotion : MonoBehaviour
 
     private void OnDestroy() => NPCBodies.Unregister(this);
 
-    private NPC _npcStats;
-    private Hostage _hostage;
-    private NPCStepTurn _stepTurn; // null = đồng đội (giữ cách xoay cũ)
+    private NPCAgentBase _self;
+    private NPCStepTurn _stepTurn;
+
+    /// <summary>Đứng yên mà lệch góc nhỏ thì xoay bằng bước chân (NPCStepTurn). Đồng đội tắt (giữ cách xoay cũ).</summary>
+    public bool UseStepTurn { get; set; } = true;
+
+    /// <summary>Lúc đứng / quay tại chỗ / dừng lại thì ghim bàn chân đang chạm đất (NPCFootPin). Đồng đội tắt (giữ cách cũ).</summary>
+    public bool UseFootPin { get; set; } = true;
+    private NPCFootPin _footPin;
+
     private const float _idleStepSpeed = 150f;
     private const float IdleStepDeadZone = 12f; // nhỏ hơn dung sai ngắm bắn của nghi phạm (15°)
 
     /// <summary>Còn chiếm chỗ (GameObject bật, chưa chết).</summary>
-    public bool IsBody => gameObject.activeInHierarchy && !(_npcStats != null && _npcStats.IsDead) && !(_hostage != null && _hostage.IsDead);
+    public bool IsBody => gameObject.activeInHierarchy && !(_self != null && _self.IsDead);
 
     /// <summary>Đang dùng tốc độ đo từ chân (có đủ xương chân humanoid).</summary>
     public bool UsesFootPlant => _footPlantSpeed && _feet != null;
@@ -381,8 +393,10 @@ public class NPCLocomotion : MonoBehaviour
         faceDir.y = 0f;
 
         // Nghi phạm / con tin đứng yên: góc clip quay không lo (góc nhỏ, đang khom) thì bước chân, không xoay trượt.
-        if (_isMoving && _stepTurn != null) _stepTurn.Cancel();
-        if (_stepTurn != null && _stepTurn.IsStepping)
+        if (UseStepTurn && _stepTurn == null) _stepTurn = NPCStepTurn.Of(gameObject);
+        if (UseFootPin && _footPin == null) _footPin = NPCFootPin.Of(gameObject);
+        if (_isMoving && UseStepTurn) _stepTurn.Cancel();
+        if (UseStepTurn && _stepTurn.IsStepping)
         {
             _yawVelocity = 0f;
             UpdateMovement(Vector3.zero, false);
@@ -392,7 +406,7 @@ public class NPCLocomotion : MonoBehaviour
         if (faceDir.sqrMagnitude > 0.0001f)
         {
             float angle = Vector3.SignedAngle(transform.forward, faceDir, Vector3.up);
-            if (!_isMoving && _stepTurn != null && (Crouching || Mathf.Abs(angle) < _turnAngleThreshold))
+            if (!_isMoving && UseStepTurn && (Crouching || Mathf.Abs(angle) < _turnAngleThreshold))
             {
                 _yawVelocity = 0f;
                 _stepTurn.Face(faceDir, _idleStepSpeed, IdleStepDeadZone);
@@ -870,6 +884,9 @@ public class NPCLocomotion : MonoBehaviour
         StoreWorldPoints();
     }
 
+    /// <summary>Frame vừa rồi bị tường / cửa đẩy ngang bao nhiêu (m, để chẩn đoán).</summary>
+    public Vector3 LastSolidPush { get; private set; }
+
     /// <summary>Frame vừa rồi thân đi lệch quãng yêu cầu bao nhiêu (m) vì bị kẹp vào NavMesh (để chẩn đoán).</summary>
     public float LastMoveError { get; private set; }
 
@@ -925,13 +942,17 @@ public class NPCLocomotion : MonoBehaviour
         bool crouching = Crouching;
         bool resetGround = !_hasPrevFoot || crouching != _groundCrouching; // đổi đứng / ngồi: đo lại mức đất
         _groundCrouching = crouching;
+        float rise = Mathf.Lerp(GroundRiseWalk, GroundRiseRun, Mathf.InverseLerp(1.1f, 1.7f, _pendingBlend));
         for (int i = 0; i < 4; i++)
-            _pointGround[i] = resetGround ? _curPoint[i].y : Mathf.Min(_pointGround[i] + 0.01f * dt, _curPoint[i].y);
+        {
+            _pointGround[i] = resetGround ? _curPoint[i].y : Mathf.Min(_pointGround[i] + rise * dt, _curPoint[i].y);
+            if (UseFootPin && !crouching) _pointGround[i] = Mathf.Max(_pointGround[i], i < 2 ? NPCGrounding.AnkleOnFloor : NPCGrounding.ToeOnFloor);
+        }
 
         // Mỗi bàn chân: điểm (gót / mũi) đang sát đất nhất của nó.
         int PointOf(int side) =>
             _curPoint[side].y - _pointGround[side] <= _curPoint[side + 2].y - _pointGround[side + 2] ? side : side + 2;
-        float HeightOf(int p) => _curPoint[p].y - _pointGround[p];
+        float HeightOf(int p) => Mathf.Max(0f, _curPoint[p].y - _pointGround[p]);
         float BackOf(int p) => _prevPoint[p].z - _curPoint[p].z; // > 0: đang lùi về sau so với thân
 
         // Chân trụ: trong các bàn chân đang sát đất, chân đang LÙI về sau so với thân. Chân đang bước tới (chân lăng)
@@ -1002,7 +1023,12 @@ public class NPCLocomotion : MonoBehaviour
     }
 
     private const float SolidFootClearance = 0.35f;  // bỏ qua vật thấp hơn mức này (sàn, bậc cửa)
-    private const float SolidMaxPushPerStep = 0.3f;  // đẩy ra tối đa mỗi frame, tránh bật vọt
+    private const float SolidMaxPushSpeed = 3f;      // đẩy ra nhanh nhất (m/s): lún sâu thì trồi ra từ từ, không hất cả người đi
+    private const float DoorMaxPushSpeed = 12f;      // đứng yên mà cánh cửa ĐANG QUAY quét vào: phải né kịp tốc độ cánh cửa
+    private const float OpenLeafAngle = 60f;         // cửa mở từ góc này trở lên thì cánh là vật chắn, không còn là cửa đóng
+    private const float DoorLeafRadius = 0.26f;      // đang đi qua cửa thì tính thân hẹp hơn (nghiêng vai lách qua khe cửa mở)
+    // Capsule phần thân trên SolidFootClearance, chỉ để đo độ lún: [0] tường / đồ vật, [1] cánh cửa, [2] đang gỡ kẹt.
+    private static readonly CapsuleCollider[] s_solidCapsules = new CapsuleCollider[3];
     private static readonly Collider[] s_solidBuffer = new Collider[16];
 
     /// <summary>Tắt để so sánh trong test (mặc định bật).</summary>
@@ -1014,15 +1040,21 @@ public class NPCLocomotion : MonoBehaviour
     /// vật tĩnh (tường, vách, bao cát) thì đẩy ngang ra ngoài, giữ phần trượt dọc bề mặt. Không xét người / NPC khác
     /// (NPCBodies lo), vật cầm được, vật rơi, và phần thấp hơn SolidFootClearance.
     /// </summary>
-    private Vector3 PushOutOfSolids(Vector3 from, Vector3 delta)
+    private Vector3 PushOutOfSolids(Vector3 from, Vector3 delta, bool standing = false)
     {
         if (!SolidPushEnabled || _capsule == null || !_capsule.enabled) return delta;
         Vector3 pos = from + delta;
         float scaleY = transform.lossyScale.y;
         float radius = BodyRadius;
         float top = Mathf.Max(_capsule.height * scaleY, radius * 2f + SolidFootClearance + 0.1f) - radius;
-        Quaternion rot = transform.rotation;
+        // Đo độ lún bằng đúng phần thân đã quét (từ SolidFootClearance trở lên). Dùng cả capsule thì vật chỉ nhỉnh hơn mức
+        // đó (bàn trà 42 cm) vừa chạm mép đã bị tính lún cả vật, hất thân ra 20 cm.
+        float height = top + radius - SolidFootClearance;
+        Vector3 bodyCenter = Vector3.up * (SolidFootClearance + height * 0.5f);
         Vector3 start = pos;
+        bool sweptByDoor = false;
+        Collider openLeaf = null;
+        VRSwat.Doors.DoorController openDoor = null;
 
         for (int iter = 0; iter < 3; iter++)
         {
@@ -1034,12 +1066,22 @@ public class NPCLocomotion : MonoBehaviour
             {
                 Collider col = s_solidBuffer[i];
                 if (col == null || col == _capsule || !IsSolidObstacle(col)) continue;
-                if (!Physics.ComputePenetration(_capsule, pos, rot, col, col.transform.position, col.transform.rotation,
+                var door = col.GetComponentInParent<VRSwat.Doors.DoorController>();
+                bool leaf = door != null;
+                bool wideOpen = leaf && !door.IsMoving && Mathf.Abs(door.Angle) >= OpenLeafAngle;
+                if (wideOpen && IsUnsticking) continue; // cánh đang mở bịt hết lối: cắt qua mép cánh còn hơn đứng mãi
+                bool sweeping = leaf && standing && (door.IsMoving || door.IsGrabbed);
+                sweptByDoor |= sweeping;
+                CapsuleCollider body = IsUnsticking ? SolidCapsule(2, UnstickRadius, height)
+                    : leaf && !sweeping ? SolidCapsule(1, Mathf.Min(radius, DoorLeafRadius), height)
+                    : SolidCapsule(0, radius, height);
+                if (!Physics.ComputePenetration(body, pos + bodyCenter, Quaternion.identity, col, col.transform.position, col.transform.rotation,
                         out Vector3 dir, out float dist)) continue;
                 if (Mathf.Abs(dir.y) > 0.5f) continue; // đỡ từ dưới lên (sàn, mép bậc): không phải tường
                 dir.y = 0f;
                 if (dir.sqrMagnitude < 1e-6f) continue;
                 push += dir.normalized * dist;
+                if (wideOpen) { openLeaf = col; openDoor = door; }
             }
             if (push.sqrMagnitude < 1e-8f) break;
             pos += push;
@@ -1047,8 +1089,72 @@ public class NPCLocomotion : MonoBehaviour
 
         Vector3 total = pos - start;
         total.y = 0f;
-        if (total.magnitude > SolidMaxPushPerStep) total = total.normalized * SolidMaxPushPerStep;
-        return delta + total;
+        if (openLeaf != null && !standing) delta += SlideAlongLeaf(delta, total, openLeaf, openDoor);
+        return delta + Vector3.ClampMagnitude(total, (sweptByDoor ? DoorMaxPushSpeed : SolidMaxPushSpeed) * Time.deltaTime + 0.005f);
+    }
+
+    /// <summary>
+    /// Cánh cửa mở chắn ngang lối: lực đẩy vuông góc với cánh nên đi thẳng vào là đứng im. Phần bước đi bị cánh chặn lại
+    /// thì đổi thành trượt dọc cánh ra phía mép ngoài, để lách qua khe giữa mép cánh và tường.
+    /// </summary>
+    private static Vector3 SlideAlongLeaf(Vector3 step, Vector3 push, Collider leaf, VRSwat.Doors.DoorController door)
+    {
+        step.y = 0f;
+        if (push.sqrMagnitude < 1e-8f) return Vector3.zero;
+        float blocked = -Vector3.Dot(step, push.normalized);
+        if (blocked <= 0f) return Vector3.zero;
+        Vector3 outward = leaf.bounds.center - door.transform.TransformPoint(door.HingeLocalPosition);
+        outward.y = 0f;
+        return outward.normalized * blocked;
+    }
+
+    /// <summary>ComputePenetration cần một collider đang bật: dùng chung vài trigger đặt xa dưới sàn.</summary>
+    private static CapsuleCollider SolidCapsule(int index, float radius, float height)
+    {
+        CapsuleCollider capsule = s_solidCapsules[index];
+        if (capsule == null)
+        {
+            var go = new GameObject("NPC Solid Probe") { hideFlags = HideFlags.HideInHierarchy, layer = 2 }; // Ignore Raycast
+            go.transform.position = Vector3.down * 5000f;
+            capsule = s_solidCapsules[index] = go.AddComponent<CapsuleCollider>();
+            capsule.isTrigger = true;
+        }
+        // Gán lại là PhysX dựng lại hình: chỉ gán khi đổi.
+        if (!Mathf.Approximately(capsule.radius, radius)) capsule.radius = radius;
+        if (!Mathf.Approximately(capsule.height, height)) capsule.height = height;
+        return capsule;
+    }
+
+    // ---------- Gỡ kẹt ----------
+    // Đường NavMesh sát mép cửa / đồ vật: mỗi frame bước tới bao nhiêu bị đẩy lùi bấy nhiêu, đứng mãi một chỗ.
+    // Muốn đi mà UnstickAfter giây chưa xê dịch nổi UnstickProgress thì tính thân hẹp lại một lúc để lách qua.
+    private const float UnstickAfter = 0.6f;
+    private const float UnstickProgress = 0.15f;
+    private const float UnstickTime = 1.2f;
+    private const float UnstickRadius = 0.12f;
+    private Vector3 _stuckAt;
+    private float _stuckSince = -1f;
+    private float _lastPushedBack = float.NegativeInfinity;
+    private float _unstickUntil = float.NegativeInfinity;
+
+    /// <summary>Đang thu hẹp thân để lách khỏi chỗ bị đẩy ngược (test / debug).</summary>
+    public bool IsUnsticking => Time.time < _unstickUntil;
+
+    private void WatchStuck(bool wantsToMove, bool pushedBack)
+    {
+        if (!wantsToMove) { _stuckSince = -1f; return; }
+        if (pushedBack) _lastPushedBack = Time.time;
+        Vector3 moved = transform.position - _stuckAt;
+        moved.y = 0f;
+        if (_stuckSince < 0f || moved.sqrMagnitude > UnstickProgress * UnstickProgress)
+        {
+            _stuckSince = Time.time;
+            _stuckAt = transform.position;
+            return;
+        }
+        if (Time.time - _stuckSince < UnstickAfter || Time.time - _lastPushedBack > 0.2f) return;
+        _unstickUntil = Time.time + UnstickTime;
+        _stuckSince = -1f;
     }
 
     private int _lastBodyMoveFrame = -10;
@@ -1060,7 +1166,7 @@ public class NPCLocomotion : MonoBehaviour
     private void SettleAgainstSolids()
     {
         if (!SolidPushEnabled || _lastBodyMoveFrame >= Time.frameCount - 1 || !IsBody) return;
-        Vector3 fix = PushOutOfSolids(transform.position, Vector3.zero);
+        Vector3 fix = PushOutOfSolids(transform.position, Vector3.zero, true);
         if (new Vector2(fix.x, fix.z).sqrMagnitude < 1e-8f) return;
         if (AgentReady && !_agent.updatePosition)
         {
@@ -1095,7 +1201,10 @@ public class NPCLocomotion : MonoBehaviour
         }
 
         if (new Vector2(wanted.x, wanted.z).sqrMagnitude > 1e-10f) _lastBodyMoveFrame = Time.frameCount;
+        Vector3 constrained = delta;
         delta = PushOutOfSolids(transform.position, delta);
+        LastSolidPush = delta - constrained;
+        WatchStuck(want > 0.0005f && !blocked, Vector3.Dot(LastSolidPush, wanted) < 0f);
 
         if (AgentReady && !_agent.updatePosition)
         {

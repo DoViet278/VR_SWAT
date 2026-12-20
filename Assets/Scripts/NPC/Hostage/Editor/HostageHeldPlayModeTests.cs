@@ -55,7 +55,7 @@ public static class HostageHeldPlayModeTests
         for (float t = 0f; t < 5f && !hostage.IsHeld; t += 0.25f) yield return 0.25f;
         if (!hostage.IsHeld)
             T.Log($"   chẩn đoán: player={(player != null ? player.name : "null")} alerted={enemy.IsAlerted} sees={enemy.CanSeeTarget} " +
-                  $"morale={enemy.MoraleState} grabbable={(tactics.FindHostageToGrab() != null)} canGrabAgain={tactics.CanGrabAgain} " +
+                  $"morale={NPCMorale.StateOf(enemy)} grabbable={(tactics.FindHostageToGrab() != null)} canGrabAgain={tactics.CanGrabAgain} " +
                   $"dist={Vector3.Distance(enemy.transform.position, hostage.transform.position):0.00}");
         if (!T.Check(hostage.IsHeld && hostage.HeldBy == enemy, "nghi phạm khống chế con tin")) yield break;
         NPCWeaponHolder eh0 = enemy.GetComponentInChildren<NPCWeaponHolder>();

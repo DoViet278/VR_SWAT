@@ -50,7 +50,7 @@ public static class WeaponDropPlayModeTests
                 if (!T.Check(e != null, $"{label}: sinh Enemy")) continue;
                 yield return 1.2f;
                 if (e.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
-                if (e.MoraleComponent != null) e.MoraleComponent.enabled = false;
+                if (NPCMorale.Of(e) != null) NPCMorale.Of(e).enabled = false;
                 if (e.TryGetComponent(out NavMeshAgent agent) && agent.enabled) { agent.Warp(spot); agent.isStopped = true; agent.updateRotation = false; }
                 // yaw 0 = quay lưng vào tường (nhìn theo pháp tuyến), 180 = mặt vào tường.
                 e.transform.rotation = Quaternion.AngleAxis(c.yaw, Vector3.up) * Quaternion.LookRotation(Vector3.ProjectOnPlane(wallNormal, Vector3.up));
@@ -202,7 +202,7 @@ public static class WeaponDropPlayModeTests
         foreach (NPC e in enemies)
         {
             if (e.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
-            if (e.MoraleComponent != null) e.MoraleComponent.enabled = false;
+            if (NPCMorale.Of(e) != null) NPCMorale.Of(e).enabled = false;
             NPCWeapon w = e.GetComponentInChildren<NPCWeapon>();
             guns.Add(w);
             e.Surrender();

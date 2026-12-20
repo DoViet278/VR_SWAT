@@ -54,7 +54,7 @@ public static class SurrenderKneelPlayModeTests
             Animator a = who.GetComponentInChildren<Animator>();
             a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             if (label == "Enemy") enemy.SetMaxHealth(100000f);
-            if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+            if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         }
         yield return 0.5f;
 
@@ -116,7 +116,7 @@ public static class SurrenderKneelPlayModeTests
         if (!T.Check(enemy != null && hostage != null, "sinh nghi phạm + con tin")) yield break;
         var openSide = new Dictionary<NPCAgentBase, Vector3> { [enemy] = open1, [hostage] = open2 };
         enemy.SetMaxHealth(100000f);
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         T.MovePlayerAway(p1, 40f);
         yield return 1.5f;
 
@@ -214,9 +214,9 @@ public static class SurrenderKneelPlayModeTests
             // Sàn vật lý ngay dưới chỗ xuất phát / chỗ dừng (thông tin).
             float floor0 = Ground(who, p0), floor1 = Ground(who, who.transform.position);
             T.Log($"   (thông tin) {who.name}: sàn vật lý chỗ xuất phát {floor0 - p0.y:+0.00;-0.00} m, chỗ dừng {floor1 - p0.y:+0.00;-0.00} m so với gốc lúc đầu");
-            // Lết bám NavMesh (agent.nextPosition): gốc phải nằm đúng trên NavMesh chỗ dừng. NavMesh bake lệch sàn vật lý vài
-            // cm tùy chỗ (sai số voxel), phần đó chỉ ghi lại làm thông tin.
-            T.Check(Mathf.Abs(nav1 - (who.transform.position.y - p0.y)) < 0.05f, $"{who.name}: vẫn bám mặt NavMesh (gốc lệch NavMesh {who.transform.position.y - p0.y - nav1:+0.00;-0.00} m; so với chỗ cũ {who.transform.position.y - p0.y:+0.00;-0.00} m)");
+            // Gốc đặt theo sàn thật (NPCGrounding), không theo NavMesh: chỗ sát đồ vật NavMesh nhô cao hơn sàn cả chục cm.
+            float aboveFloor = who.transform.position.y - floor1;
+            T.Check(Mathf.Abs(aboveFloor - who.GetComponent<NPCGrounding>().Offset) < 0.03f, $"{who.name}: vẫn bám mặt sàn (gốc cao hơn sàn {aboveFloor:+0.00;-0.00} m)");
             T.Check(ringErr < 0.02f, $"{who.name}: lết thì còng vẫn ôm đúng cổ tay (lệch lớn nhất {ringErr:0.000} m, lúc lết {ringErrMove:0.000} m)");
             PlacePlayer(who.transform.position + Vector3.forward * 30f);
             yield return 1f;

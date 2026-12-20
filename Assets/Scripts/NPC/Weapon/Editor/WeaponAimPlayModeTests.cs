@@ -81,7 +81,7 @@ public static class WeaponAimPlayModeTests
             if (agent != null) agent.enabled = false;
             if (eGo.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
             eGo.SetActive(true);
-            if (eGo.TryGetComponent(out NPC enemy) && enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+            if (eGo.TryGetComponent(out NPC enemy) && NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
             Animator anim = eGo.GetComponentInChildren<Animator>();
             if (anim != null) anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             NPCWeaponHolder holder = eGo.GetComponentInChildren<NPCWeaponHolder>();
@@ -108,7 +108,7 @@ public static class WeaponAimPlayModeTests
             int shots = 0, onTarget = 0;
             foreach (var c in cases)
             {
-                // NPC quay mặt theo hướng gốc, bia lệch yaw độ (AttackAction / đồng đội bắn khi lệch <= 15°).
+                // NPC quay mặt theo hướng gốc, bia lệch yaw độ (EnemyAttackAction / đồng đội bắn khi lệch <= 15°).
                 Vector3 face = eGo.transform.forward;
                 face.y = 0f;
                 face.Normalize();

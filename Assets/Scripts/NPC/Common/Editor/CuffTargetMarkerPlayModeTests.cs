@@ -44,7 +44,7 @@ public static class CuffTargetMarkerPlayModeTests
         var enemy = eGo.GetComponent<NPC>();
         var hostage = hGo.GetComponent<Hostage>();
         enemy.SetMaxHealth(100000f);
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         var eCuff = eGo.GetComponent<CuffableBase>();
         var hCuff = hGo.GetComponent<CuffableBase>();
         var eMark = eGo.GetComponent<CuffTargetMarker>();

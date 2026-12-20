@@ -57,10 +57,10 @@ public static class HitDeathPlayModeTests
             if (c.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false; // đứng yên, không bắn / chạy
         // Morale tắt Update nhưng lệnh hô của đồng đội đang bật (ReceiveComplianceOrder) vẫn tới: đặt morale tối đa để
         // "Enemy đứng" không đầu hàng theo khi thấy e2 đầu hàng + bị hô.
-        if (e1.MoraleComponent != null)
+        if (NPCMorale.Of(e1) != null)
         {
-            e1.MoraleComponent.SetMoraleValue(1f);
-            e1.MoraleComponent.enabled = false;
+            NPCMorale.Of(e1).SetMoraleValue(1f);
+            NPCMorale.Of(e1).enabled = false;
         }
         e2.Surrender();
         h2.Surrender();

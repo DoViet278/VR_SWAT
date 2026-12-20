@@ -32,7 +32,7 @@ public struct HeardNoise
 ///   (NPC bắn), NPCGrenade / NPCMorale.ReportExplosion (nổ), PlayerShout (hô).
 /// - Mỗi người nhớ tiếng đáng chú ý nhất gần đây (LastNoise): tiếng nguy hiểm hơn hoặc mới hơn thì thay.
 /// - Node của graph đọc HasNoise(maxAge) / LastNoise rồi gọi Consume() khi đã xử lý.
-/// - Con tin nghe tiếng nguy hiểm trong ScareRadius: sợ ngay (Hostage.NotifyThreat).
+/// - Ai cần phản ứng riêng thì nghe AnyHeard (Hostage: sợ / ôm đầu / bỏ chạy; NPCNoiseAttention: quay nhìn).
 /// Component tự được thêm vào NPC / con tin lần đầu nghe thấy.
 /// </summary>
 [DisallowMultipleComponent]
@@ -40,9 +40,6 @@ public class NPCHearing : MonoBehaviour
 {
     /// <summary>Qua tường chỉ nghe được trong ngần này phần bán kính.</summary>
     public const float ThroughWallFactor = 0.5f;
-
-    /// <summary>Con tin nghe tiếng nguy hiểm trong khoảng này (m) thì hoảng sợ.</summary>
-    private const float HostageScareRadius = 12f;
 
     [Tooltip("Nhân bán kính nghe (nghe kém < 1, thính > 1).")]
     [SerializeField, Range(0f, 2f)] private float _sensitivity = 1f;
@@ -61,8 +58,7 @@ public class NPCHearing : MonoBehaviour
     {
         if (radius <= 0f) return;
         var listeners = new List<GameObject>();
-        foreach (NPC npc in NPC.Active) if (npc != null && !npc.IsDead) listeners.Add(npc.gameObject);
-        foreach (Hostage h in Hostage.Active) if (h != null && !h.IsDead) listeners.Add(h.gameObject);
+        foreach (NPCAgentBase agent in NPCAgentBase.All) if (agent != null && !agent.IsDead) listeners.Add(agent.gameObject);
 
         foreach (GameObject go in listeners)
         {
@@ -72,7 +68,7 @@ public class NPCHearing : MonoBehaviour
             Vector3 ear = NPCConditionUtils.EyeOf(go);
             float dist = Vector3.Distance(ear, pos);
             if (dist > r) continue;
-            if (dist > r * ThroughWallFactor && !NPCMorale.ClearPath(pos, ear, go.transform)) continue;
+            if (dist > r * ThroughWallFactor && !NPCConditionUtils.ClearPath(pos, ear, go.transform)) continue;
             if (hearing == null) hearing = go.AddComponent<NPCHearing>();
             hearing.Hear(new HeardNoise { Position = pos, Type = type, Time = Time.time, Source = source }, dist);
         }
@@ -98,14 +94,15 @@ public class NPCHearing : MonoBehaviour
 
     private void Hear(HeardNoise noise, float distance)
     {
-        // Giữ tiếng đáng chú ý hơn: nguy hiểm hơn hoặc ngang mức, hoặc tiếng cũ đã quá 3 s.
-        bool replace = !_hasNoise || Time.time - _last.Time > 3f || noise.Type >= _last.Type;
-        if (!replace) return;
-        _last = noise;
-        _hasNoise = true;
+        // Nhớ tiếng đáng chú ý hơn: nguy hiểm hơn hoặc ngang mức, hoặc tiếng cũ đã quá 3 s. Vẫn báo AnyHeard cho mọi tiếng
+        // (vd. súng nổ ngay sau tiếng bom): ai nghe thì tự quyết định có phản ứng không.
+        if (!_hasNoise || Time.time - _last.Time > 3f || noise.Type >= _last.Type)
+        {
+            _last = noise;
+            _hasNoise = true;
+        }
         if (_log) Debug.Log($"[Hearing] {name}: nghe {noise.Type} cách {distance:0.0} m.", this);
 
-        if (noise.IsViolent && distance <= HostageScareRadius && TryGetComponent(out Hostage hostage)) hostage.NotifyThreat();
         AnyHeard?.Invoke(this, noise);
     }
 }

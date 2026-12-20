@@ -1,7 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Bộ thông số dùng chung cho component NPC (nghi phạm, và phần NPC của đồng đội).
+/// Bộ thông số dùng chung cho component NPC (nghi phạm, và phần NPC của đồng đội). Máu, giáp, mũ, hệ số sát thương nhận vào
+/// và sát thương mỗi viên của đồng đội cũng CHỈ nằm ở đây (Teammate_NPCStats), không có trong TeammateStats.
 /// Asset lưu trong Assets/Scriptable Objects/NPC. Gán vào NPC.Stats thì đây là NGUỒN CHÍNH: lúc vào màn NPC chép
 /// các giá trị này vào bản sao của nó rồi ghi lên Blackboard (AttackRange, Damage, ViewDistance...).
 ///
@@ -17,7 +18,7 @@ public class NPCStats : AgentStats
     [Tooltip("Máu hồi mỗi giây khi không bị bắn trong RegenDelay giây. 0 = không hồi.")]
     [SerializeField, Min(0f)] private float _regenPerSecond;
     [SerializeField, Min(0f)] private float _regenDelay = 5f;
-    [Tooltip("Hệ số nhân sát thương nhận vào (độ khó). 0 = bất tử.")]
+    [Tooltip("Hệ số nhân sát thương nhận vào (độ khó). 0 = không mất máu.")]
     [SerializeField, Min(0f)] private float _damageTakenScale = 1f;
     [Tooltip("Áo giáp: chặn ngần này phần sát thương đạn trúng thân (nổ: một nửa).")]
     [SerializeField, Range(0f, 1f)] private float _bodyArmor;

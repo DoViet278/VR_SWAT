@@ -13,7 +13,7 @@ using VRSwat.Doors;
 ///   gọi OnDoorLocked một lần (đồng đội báo "Door is locked."). Bình thường đường không qua cửa khóa (lockBlocker cắt NavMesh).
 /// - Người chơi / đồng đội khác đang giữ cửa (Busy): đứng chờ, thử lại.
 /// - Đường đổi hướng không qua cửa đó nữa (lệnh mới) thì thôi chờ.
-/// NPC (không phải Teammate) và Hostage tự thêm component này lúc Awake; Teammate thêm lớp con TeammateDoorPassage. Chạy trước NPCLocomotion để frame bị chặn không dời thân.
+/// NPC và Hostage tự thêm component này nếu chưa có; vai trò cần phản ứng riêng thì gắn lớp con từ Awake (TeammateDoorPassage). Chạy trước NPCLocomotion để frame bị chặn không dời thân.
 /// </summary>
 [DefaultExecutionOrder(-10)]
 [DisallowMultipleComponent]
@@ -44,7 +44,6 @@ public class NPCDoorPassage : MonoBehaviour
     private Transform _prevLook;
     private readonly Vector3[] _corners = new Vector3[32];
     private int _cornerCount;
-    private readonly Dictionary<DoorController, float> _widths = new();
 
     private float _nextScan;
     private DoorController _door;   // cửa đang chờ
@@ -259,7 +258,7 @@ public class NPCDoorPassage : MonoBehaviour
 
         Transform dt = door.transform;
         float hingeX = door.HingeLocalPosition.x;
-        float farX = hingeX + door.LeafAxisSign * LeafWidth(door);
+        float farX = hingeX + door.LeafAxisSign * NPCDoorUtils.LeafWidth(door);
         float lo = Mathf.Min(hingeX, farX) - SpanMargin, hi = Mathf.Max(hingeX, farX) + SpanMargin;
 
         Vector3 me = dt.InverseTransformPoint(transform.position);
@@ -289,28 +288,11 @@ public class NPCDoorPassage : MonoBehaviour
         return float.PositiveInfinity;
     }
 
-    /// <summary>Bề ngang cánh cửa: khoảng cách ngang bản lề -> tay nắm (không đổi khi cửa quay) + mép, mặc định 0.9 m.</summary>
-    private float LeafWidth(DoorController door)
-    {
-        if (_widths.TryGetValue(door, out float w)) return w;
-        w = 0.9f;
-        Transform handle = TeammateNodeUtils.FindDoorHandle(door, 1f) ?? TeammateNodeUtils.FindDoorHandle(door, -1f);
-        if (handle != null && handle != door.transform)
-        {
-            Vector3 hinge = door.transform.TransformPoint(door.HingeLocalPosition);
-            Vector3 d = handle.position - hinge;
-            d.y = 0f;
-            w = Mathf.Clamp(d.magnitude + 0.1f, 0.6f, 1.6f);
-        }
-        _widths[door] = w;
-        return w;
-    }
-
     private Vector3 HandlePoint(DoorController door)
     {
-        float side = TeammateNodeUtils.DoorSide(door, transform.position);
-        Transform handle = TeammateNodeUtils.FindDoorHandle(door, side);
-        return TeammateNodeUtils.DoorHandlePoint(door, handle, side);
+        float side = NPCDoorUtils.DoorSide(door, transform.position);
+        Transform handle = NPCDoorUtils.FindDoorHandle(door, side);
+        return NPCDoorUtils.DoorHandlePoint(door, handle, side);
     }
 
     private bool IsDead => _agentBase != null && _agentBase.IsDead;

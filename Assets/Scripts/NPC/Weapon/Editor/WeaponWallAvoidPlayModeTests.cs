@@ -10,6 +10,7 @@ using T = NPCPlayModeTests;
 /// - Mặt vào tường / chéo: nòng không xuyên tường (vai -> đầu nòng thông), súng được hạ / kéo lại, tay trái vẫn ôm súng,
 ///   không bắn được khi súng đang hạ.
 /// - Lưng vào tường: súng giữ nguyên (không hạ), bắn được.
+/// Weapon.CulledAim: vướng tường rồi đi ra chỗ trống lúc không camera nào nhìn thấy (sau lưng người chơi) thì vẫn bắn lại được.
 /// </summary>
 [InitializeOnLoad]
 public static class WeaponWallAvoidPlayModeTests
@@ -17,7 +18,56 @@ public static class WeaponWallAvoidPlayModeTests
     private const string EnemyPrefab = "Assets/Prefabs/NPC/Enemy.prefab";
     private const float GunRadius = 0.035f;
 
-    static WeaponWallAvoidPlayModeTests() => T.Register("Weapon.WallAvoid", WallAvoid, 90f, true);
+    static WeaponWallAvoidPlayModeTests()
+    {
+        T.Register("Weapon.WallAvoid", WallAvoid, 90f, true);
+        T.Register("Weapon.CulledAim", CulledAim, 60f, true);
+    }
+
+    [MenuItem("Tools/VR SWAT/Tests/Weapon - Culled Aim")]
+    private static void RunCulledAim() => T.Run("Weapon.CulledAim");
+
+    private static IEnumerator<float> CulledAim()
+    {
+        List<Teammate> mates = T.ShowTeammates();
+        Vector3 anchor = mates.Count > 0 ? mates[0].transform.position : Camera.main.transform.position;
+        foreach (Teammate m in mates) m.gameObject.SetActive(false);
+        T.MovePlayerAway(anchor, 40f);
+        if (!T.Check(FindWallSpot(anchor, out Vector3 spot, out Vector3 normal, out _), "tìm được chỗ đứng sát tường")) yield break;
+
+        GameObject go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EnemyPrefab), spot, Quaternion.identity);
+        go.name = "NPCTest_Enemy";
+        NPC e = go.GetComponent<NPC>();
+        yield return 1.2f;
+        if (e.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
+        if (NPCMorale.Of(e) != null) NPCMorale.Of(e).enabled = false;
+        if (e.TryGetComponent(out NavMeshAgent agent) && agent.enabled) { agent.Warp(spot); agent.isStopped = true; agent.updateRotation = false; }
+        NPCWeaponHolder holder = e.GetComponentInChildren<NPCWeaponHolder>();
+        NPCWeaponWallAvoid avoid = e.GetComponentInChildren<NPCWeaponWallAvoid>();
+        Animator[] anims = e.GetComponentsInChildren<Animator>();
+        AnimatorCullingMode culling = anims[0].cullingMode;
+
+        // 1. Có người nhìn thấy, mặt vào tường: súng hạ, không bắn được.
+        foreach (Animator a in anims) a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        e.transform.rotation = Quaternion.LookRotation(-normal);
+        for (float t = 0f; t < 1.5f; t += 0.05f) { holder.KeepAiming(); yield return 0.05f; }
+        T.Check(avoid.BlocksFire, $"mặt vào tường: súng hạ ({avoid.LowerAngle:0}°)");
+
+        // 2. Không camera nào thấy nữa, quay lưng vào tường: phía trước trống.
+        foreach (Animator a in anims) a.cullingMode = culling;
+        foreach (SkinnedMeshRenderer r in e.GetComponentsInChildren<SkinnedMeshRenderer>()) r.enabled = false;
+        yield return 0.2f;
+        e.transform.rotation = Quaternion.LookRotation(normal);
+        float freeAt = -1f;
+        for (float t = 0f; t < 3f && freeAt < 0f; t += 0.05f)
+        {
+            holder.KeepAiming();
+            yield return 0.05f;
+            if (!avoid.BlocksFire) freeAt = t;
+        }
+        T.Check(freeAt >= 0f, $"không ai nhìn thấy, quay ra chỗ trống: bắn lại được (sau {freeAt:0.0} s, hạ {avoid.LowerAngle:0}°)");
+        Object.Destroy(go);
+    }
 
     [MenuItem("Tools/VR SWAT/Tests/Weapon - Wall Avoid")]
     private static void Run() => T.Run("Weapon.WallAvoid");
@@ -42,7 +92,7 @@ public static class WeaponWallAvoidPlayModeTests
             NPC e = go.GetComponent<NPC>();
             yield return 1.2f;
             if (e.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
-            if (e.MoraleComponent != null) e.MoraleComponent.enabled = false;
+            if (NPCMorale.Of(e) != null) NPCMorale.Of(e).enabled = false;
             if (e.TryGetComponent(out NavMeshAgent agent) && agent.enabled) { agent.Warp(spot); agent.isStopped = true; agent.updateRotation = false; }
             e.transform.rotation = Quaternion.AngleAxis(c.yaw, Vector3.up) * Quaternion.LookRotation(normal);
 

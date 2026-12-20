@@ -47,20 +47,20 @@ public static class EnemySetupTool
         if (selector == null) { Debug.LogError("[Enemy] Graph không có Selector."); return; }
 
         List<NodeModel> order = Children(selector).OrderBy(n => n.Position.x).ToList();
-        int deadIndex = order.FindIndex(n => HasCondition(n, typeof(IsDeadCondition)));
-        int patrolIndex = order.FindIndex(n => HasCondition(n, typeof(GetNextWayPointCondition)));
+        int deadIndex = order.FindIndex(n => HasCondition(n, typeof(NPCIsDeadCondition)));
+        int patrolIndex = order.FindIndex(n => HasCondition(n, typeof(NPCHasNextWayPointCondition)));
         float y = order.Count > 0 ? order[0].Position.y : 300f;
 
         var afterDead = new List<NodeModel>();
         var beforePatrol = new List<NodeModel>();
-        AddBranch(graph, selector, order, typeof(ShouldFleeCondition), typeof(FleeAction), y, afterDead);
-        AddBranch(graph, selector, order, typeof(CanThreatenHostageCondition), typeof(ThreatenHostageAction), y, afterDead);
-        AddBranch(graph, selector, order, typeof(IsBarricadedCondition), typeof(BarricadeAction), y, beforePatrol);
-        AddBranch(graph, selector, order, typeof(HeardNoiseCondition), typeof(InvestigateAction), y, beforePatrol);
+        AddBranch(graph, selector, order, typeof(EnemyShouldFleeCondition), typeof(EnemyFleeAction), y, afterDead);
+        AddBranch(graph, selector, order, typeof(EnemyCanThreatenHostageCondition), typeof(EnemyThreatenHostageAction), y, afterDead);
+        AddBranch(graph, selector, order, typeof(EnemyIsBarricadedCondition), typeof(EnemyBarricadeAction), y, beforePatrol);
+        AddBranch(graph, selector, order, typeof(EnemyHasHeardNoiseCondition), typeof(EnemyInvestigateNoiseAction), y, beforePatrol);
 
         // Chèn vào đúng chỗ (tính lại chỉ số sau khi chèn nhóm đầu).
         order.InsertRange(deadIndex >= 0 ? deadIndex + 1 : 0, afterDead);
-        patrolIndex = order.FindIndex(n => HasCondition(n, typeof(GetNextWayPointCondition)));
+        patrolIndex = order.FindIndex(n => HasCondition(n, typeof(NPCHasNextWayPointCondition)));
         if (patrolIndex < 0) patrolIndex = Mathf.Max(0, order.Count - 1); // không có Patrol: trước nhánh cuối (Idle)
         order.InsertRange(patrolIndex, beforePatrol);
 
@@ -98,6 +98,7 @@ public static class EnemySetupTool
         try
         {
             GetOrAdd<EnemyTactics>(root);
+            GetOrAdd<EnemyCover>(root);
             GetOrAdd<NPCStun>(root);
             GetOrAdd<NPCHearing>(root);
 

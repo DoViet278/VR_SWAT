@@ -50,7 +50,7 @@ public static class PatrolPlayModeTests
         enemy.WayPoints.AddRange(wps);
         yield return 0.2f;
         graph.SetVariableValue(NPC.WayPointsVar, new List<GameObject>(wps));
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         NPCIdleVariety idle = go.GetComponent<NPCIdleVariety>();
         if (!T.Check(idle != null && idle.Count > 0, $"Enemy có idle ngẫu nhiên ({idle?.Count ?? 0})")) yield break;
         go.GetComponentInChildren<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;

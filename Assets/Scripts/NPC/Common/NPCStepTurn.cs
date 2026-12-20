@@ -102,7 +102,8 @@ public class NPCStepTurn : MonoBehaviour
         {
             // Chân đầu bước trong nửa đầu, chân sau trong nửa sau (gối lên nhau một chút cho liền).
             float swing = i == _firstLeg ? Mathf.InverseLerp(0f, 0.55f, _time) : Mathf.InverseLerp(0.45f, 1f, _time);
-            float legYaw = _delta * Mathf.SmoothStep(0f, 1f, swing);
+            // Nhấc lên trước rồi mới đưa đi, tới chỗ mới đặt xuống: lúc sát đất không quét ngang.
+            float legYaw = _delta * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.88f, swing));
             PlaceLeg(_legs[i], Quaternion.AngleAxis(legYaw - bodyYaw, Vector3.up), Mathf.Sin(swing * Mathf.PI) * Lift);
         }
     }

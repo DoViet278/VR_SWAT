@@ -78,7 +78,6 @@ public class NPCCuffedMakeWay : MonoBehaviour
     private float _nextCheck;
     private float _kneelSince = -1f;
     private bool _hasComplyMove;
-    private Hostage _hostage;
     private Vector2 _blend;     // hướng lết muốn (một trong 4 hướng của clip)
     private Vector2 _animBlend; // KneelX / KneelY đang đặt (đổi hướng mượt)
     private Vector3[] _prevLocal;
@@ -133,7 +132,6 @@ public class NPCCuffedMakeWay : MonoBehaviour
         _contacts = list.ToArray();
         _prevLocal = new Vector3[_contacts.Length];
         _prevWorld = new Vector3[_contacts.Length];
-        _hostage = GetComponent<Hostage>();
         _hasComplyMove = _animator.HasState(0, ComplyMoveHash);
         SetupArms();
     }
@@ -259,7 +257,7 @@ public class NPCCuffedMakeWay : MonoBehaviour
         if (_agent.IsDead) return false;
         if (!_agent.IsRestrained && !(_agent.IsSurrendered && _hasComplyMove)) return false;
         if (_cuff != null && _cuff.IsInCuffProcess) return false;
-        if (_hostage != null && _hostage.IsHeld) return false;
+        if (_agent.HeldByObject != null) return false;
         return true;
     }
 
@@ -468,7 +466,7 @@ public class NPCCuffedMakeWay : MonoBehaviour
         foreach (NPCBodies.Body b in NPCBodies.All)
         {
             if (b.Npc == _loco) continue;
-            if (!b.IsPlayer && !b.Npc.TryGetComponent(out Teammate _)) continue;
+            if (!b.IsPlayer && !(b.Npc.TryGetComponent(out NPC npc) && npc.IsPolice)) continue;
             if (Mathf.Abs(b.Position.y - point.y) > 2.2f) continue; // Position của người chơi là đầu (camera)
             Vector3 v = Flat(b.Velocity);
             float speed = v.magnitude;

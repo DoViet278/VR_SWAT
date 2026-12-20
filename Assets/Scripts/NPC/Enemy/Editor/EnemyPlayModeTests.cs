@@ -40,6 +40,8 @@ public static class EnemyPlayModeTests
             T.Log("   (bỏ qua Investigate: không tìm được điểm NavMesh 6-9 m đi tới được)");
         else
         {
+            T.Log($"   (người này canh con tin = {tactics.IsGuardingHostage}; phần này đo người không canh ai)");
+            tactics.GuardHostage = EnemyTactics.GuardMode.Never; // người canh con tin thì không được bỏ đi xem
             float startDist = Flat(enemy.transform.position - noisePos);
             NPCHearing.Report(noisePos, 30f, NoiseType.Gunshot);
             T.Check(NPCHearing.TryGetNoise(enemy.gameObject, 1f, out HeardNoise heard) && heard.Type == NoiseType.Gunshot,
@@ -112,10 +114,17 @@ public static class EnemyPlayModeTests
             T.Check(hostage.IsHeld && hostage.HeldBy == enemy, $"Threaten: Enemy khống chế con tin (morale {MoraleText(morale)})");
             if (hostage.IsHeld)
             {
-                yield return 2f;
-                Vector3 toCop = Flatten(copPos - hostage.transform.position);
-                Vector3 toEnemy = Flatten(enemy.transform.position - hostage.transform.position);
-                T.Check(Vector3.Dot(toCop.normalized, toEnemy.normalized) < 0f, "Threaten: Enemy đứng sau con tin (con tin chắn giữa)");
+                // Đi vòng ra sau lưng con tin mất vài giây (bước chậm, có khi phải xoay người).
+                float behindAt = -1f;
+                for (float t = 0f; t < 6f && behindAt < 0f && hostage.IsHeld; t += 0.25f)
+                {
+                    yield return 0.25f;
+                    Vector3 toCop = Flatten(copPos - hostage.transform.position);
+                    Vector3 toEnemy = Flatten(enemy.transform.position - hostage.transform.position);
+                    if (t >= 1.5f && Vector3.Dot(toCop.normalized, toEnemy.normalized) < 0f) behindAt = t;
+                }
+                if (!T.Check(behindAt >= 0f, $"Threaten: Enemy đứng sau con tin (con tin chắn giữa, sau {behindAt:0.0} s)"))
+                    T.Log($"      (Enemy {enemy.transform.position}, con tin {hostage.transform.position}, cảnh sát {copPos}, Enemy nghĩ địch ở {enemy.ThreatPosition}, đích {agent.destination} đường {agent.hasPath}/{agent.pathStatus} dừng {agent.isStopped}, chặn {enemy.GetComponent<NPCLocomotion>().Blocking})");
                 T.Check(!hostage.IsSurrendered, "Threaten: con tin bị giữ không giơ tay");
 
                 // Hô 2 lần -> buông.
@@ -134,7 +143,8 @@ public static class EnemyPlayModeTests
         // ---------- 4. Flee: morale Panicked + cảnh sát gần ----------
         if (enemy.IsSurrendered || enemy.IsDead) { T.Log("   (bỏ qua Flee: Enemy đã đầu hàng / chết)"); yield break; }
         if (morale == null) { T.Log("   (bỏ qua Flee: Enemy không có NPCMorale)"); yield break; }
-        morale.Pressure(morale.Morale - morale.ComplyBelow + 0.03f, "test: hoảng loạn");
+        // Ép sâu hẳn dưới ngưỡng: mỗi phát trúng cảnh sát cộng lại một ít morale (HitPlayer), sát ngưỡng thì bắn trúng 2 phát là hết hoảng.
+        morale.Pressure(morale.Morale - morale.ComplyBelow + 0.15f, "test: hoảng loạn");
         T.Check(morale.State == MoraleState.Panicked, $"Flee: morale Panicked ({morale.Morale:0.00})");
         enemy.NotifyThreat();
         float fleeStart = Time.time;
@@ -145,6 +155,15 @@ public static class EnemyPlayModeTests
                 fleeLog.Add($"{Time.time - fleeStart:0.0}s {msg}");
         }
         Application.logMessageReceived += OnLog;
+        void OnHurt(NPC victim, float amount, DamageInfo info)
+        {
+            if (victim != copNpc) return;
+            string by = info.Source != null ? info.Source.name : "-";
+            T.Log($"      ({Time.time - fleeStart:0.0} s {victim.name} trúng {amount:0} do {by}, còn {victim.Health:0}; morale {MoraleText(morale)})");
+        }
+        copNpc.SetMaxHealth(100000f); // đồng bọn khác nghe súng cũng tới bắn: chết sớm thì không còn ai để chạy khỏi
+        NPC.AnyDamaged += OnHurt;
+        T.Log($"      (lúc đầu {copNpc.name} còn {copNpc.Health:0} máu)");
         float d0 = Flat(enemy.transform.position - copPos);
         // Không Restart graph: kiểm tra đúng như lúc chơi (action đang chạy phải nhường cho Flee).
         float dMax = d0;
@@ -154,6 +173,7 @@ public static class EnemyPlayModeTests
             dMax = Mathf.Max(dMax, Flat(enemy.transform.position - copPos));
             if (dMax >= d0 + 3f) break;
         }
+        NPC.AnyDamaged -= OnHurt;
         bool tried = tactics.LastFleeTime >= fleeStart;
         T.Check(tried || enemy.IsSurrendered, $"Flee: nhánh Flee được chọn trong lúc chơi (sau {(tried ? tactics.LastFleeTime - fleeStart : -1f):0.0} s, đầu hàng = {enemy.IsSurrendered})");
         if (!tried || enemy.IsSurrendered) { Application.logMessageReceived -= OnLog; yield break; }
@@ -242,7 +262,7 @@ public static class EnemyPlayModeTests
             {
                 Vector3 dir = Quaternion.Euler(0f, angle, 0f) * Flatten(enemy.transform.forward).normalized;
                 if (!NavMesh.SamplePosition(enemy.transform.position + dir * dist, out NavMeshHit hit, 1f, agent.areaMask)) continue;
-                if (!NPCMorale.ClearPath(eye, hit.position + Vector3.up * 1.5f, enemy.transform)) continue;
+                if (!NPCConditionUtils.ClearPath(eye, hit.position + Vector3.up * 1.5f, enemy.transform)) continue;
                 point = hit.position;
                 return true;
             }

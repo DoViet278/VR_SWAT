@@ -254,7 +254,7 @@ public static class HostagePlayModeTests
             {
                 Vector3 dir = Quaternion.Euler(0f, angle, 0f) * fwd;
                 if (!NavMesh.SamplePosition(h.transform.position + dir * dist, out NavMeshHit hit, 1f, agent.areaMask)) continue;
-                if (!NPCMorale.ClearPath(eye, hit.position + Vector3.up * 1.5f, h.transform)) continue;
+                if (!NPCConditionUtils.ClearPath(eye, hit.position + Vector3.up * 1.5f, h.transform)) continue;
                 point = hit.position;
                 return true;
             }

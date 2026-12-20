@@ -265,6 +265,15 @@ public abstract class CuffableBase : MonoBehaviour
     /// <summary>Bắn event CuffAnimFinished đúng kiểu của lớp con (HandcuffTool nghe).</summary>
     protected abstract void RaiseCuffAnimFinished();
 
+    /// <summary>Như CuffAnimFinished nhưng không phân biệt loại người bị còng (CuffTargetMarker nghe).</summary>
+    public event System.Action AnyCuffAnimFinished;
+
+    private void NotifyCuffAnimFinished()
+    {
+        RaiseCuffAnimFinished();
+        AnyCuffAnimFinished?.Invoke();
+    }
+
     // ---------- Trạng thái công khai ----------
 
     /// <summary>0-1: hai tay đang được đưa ra sau tới đâu (0 = tư thế giơ tay của anim).</summary>
@@ -372,6 +381,19 @@ public abstract class CuffableBase : MonoBehaviour
 
     /// <summary>Đồng đội đang vòng ra sau để còng: đứng yên, không xoay theo người chơi. Gọi mỗi frame.</summary>
     public void HoldStillForAICuff() => _holdStillUntil = Time.time + 0.5f;
+
+    /// <summary>Đã quỳ yên hẳn (không còn đang quỳ xuống, lết, trúng đòn): còng được ngay.</summary>
+    public bool IsSettledForCuff
+    {
+        get
+        {
+            if (!IsCuffable) return false;
+            if (_animator == null || !_animator.HasState(0, ComplyStateHash)) return true;
+            if (_animator.IsInTransition(0)) return false;
+            int state = _animator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+            return state == ComplyStateHash || state == CuffedStateHash;
+        }
+    }
 
     private float _turnBackUntil;
     private Vector3 _turnBackFrom;
@@ -770,7 +792,7 @@ public abstract class CuffableBase : MonoBehaviour
         // kẹt trên tay người chơi vĩnh viễn.
         Debug.LogWarning($"{name}: còng bằng cặp còng không thành (dead={_agent.IsDead}, " +
                          $"surrendered={_agent.IsSurrendered}, restrained={_agent.IsRestrained}).", this);
-        RaiseCuffAnimFinished();
+        NotifyCuffAnimFinished();
     }
 
     private void CompleteCuff(XRNode? hand, GameObject cuffsPrefabOverride = null)
@@ -850,7 +872,7 @@ public abstract class CuffableBase : MonoBehaviour
         if (_animator != null && !_agent.IsDead) _animator.cullingMode = cullingAfter; // chết: NPCRagdoll tự lo
 
         IsCuffSettling = false;
-        RaiseCuffAnimFinished();
+        NotifyCuffAnimFinished();
     }
 
     private bool IsInState(string stateName) =>
@@ -949,7 +971,7 @@ public abstract class CuffableBase : MonoBehaviour
         _cuffProgress = 0f;
     }
 
-    private static Transform PlayerHead() => Camera.main != null ? Camera.main.transform : null;
+    private static Transform PlayerHead() => PlayerRig.Head;
 
     protected static float FlatDistance(Vector3 a, Vector3 b)
     {

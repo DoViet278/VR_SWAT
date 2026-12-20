@@ -9,7 +9,7 @@ using T = NPCPlayModeTests;
 /// <summary>
 /// Test Play Mode: Stats.Apply — thông số NPC lấy từ ScriptableObject (Assets/Scriptable Objects/NPC):
 /// prefab Enemy / Hostage / Teammate đã gán Stats; vào màn NPC chép đúng giá trị từ Stats (Stats là nguồn chính, ghi đè
-/// lên Blackboard); Teammate đặt máu / giáp / bất tử cho NPC không bị Stats của NPC ghi đè (dù Teammate.Awake chạy trước);
+/// lên Blackboard); máu / giáp / sát thương của Teammate chỉ lấy từ NPCStats (TeammateStats không có), bất tử không đổi hệ số trong Stats;
 /// sửa giá trị lúc chạy không làm đổi asset dùng chung.
 /// </summary>
 [InitializeOnLoad]
@@ -41,7 +41,7 @@ public static class StatsPlayModeTests
                 && Same(enemy.ViewAngle, es.ViewAngle) && Same(enemy.HideThreshold, es.HideThreshold) && Same(enemy.SearchRadius, es.SearchRadius)
                 && enemy.CoverTag == es.CoverTag,
             $"Enemy: combat / cover = Stats (range {enemy.AttackRange}, dmg {enemy.Damage}, view {enemy.ViewDistance}/{enemy.ViewAngle}, hide {enemy.HideThreshold}, search {enemy.SearchRadius}, tag {enemy.CoverTag})");
-        T.Check(Same(enemy.StandUpTime, es.StandUpTime), $"Enemy: StandUpTime = Stats ({enemy.StandUpTime})");
+        T.Check(Same(EnemyCover.Of(enemy).StandUpTime, es.StandUpTime), $"Enemy: StandUpTime = Stats ({EnemyCover.Of(enemy).StandUpTime})");
 
         var agent = enemy.GetComponent<BehaviorGraphAgent>();
         bool bbOk = true;
@@ -93,7 +93,7 @@ public static class StatsPlayModeTests
         // ---------- Teammate: sinh bản tắt, bật bất tử rồi mới bật (Awake chạy lúc bật) ----------
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TeammatePrefab);
         NavMeshHit hit = default;
-        bool found = prefab != null && NavMesh.SamplePosition(anchor + Vector3.forward * 20f, out hit, 8f, NavMesh.AllAreas);
+        bool found = prefab != null && NavMesh.SamplePosition(anchor + Vector3.forward * 20f, out hit, 60f, NavMesh.AllAreas);
         if (!T.Check(found, "chỗ sinh Teammate")) yield break;
         var holder = new GameObject("NPCTest_StatsHolder");
         holder.SetActive(false);
@@ -111,14 +111,23 @@ public static class StatsPlayModeTests
         TeammateStats ts = mate.Stats;
         if (T.Check(ts != null && mnpc.Stats != null, $"Teammate có TeammateStats + NPCStats ({(ts != null ? ts.name : "null")}, {(mnpc.Stats != null ? mnpc.Stats.name : "null")})"))
         {
-            T.Check(Same(mnpc.MaxHealth, ts.MaxHealth) && Same(mnpc.Health, ts.MaxHealth), $"Teammate: máu NPC = TeammateStats ({mnpc.Health}/{mnpc.MaxHealth})");
-            T.Check(Same(mnpc.BodyArmor, ts.BodyArmor) && Same(mnpc.Helmet, ts.Helmet), $"Teammate: giáp / mũ = TeammateStats ({mnpc.BodyArmor}, {mnpc.Helmet})");
-            T.Check(Same(mnpc.DamageTakenScale, 0f), $"Teammate bất tử: Stats của NPC không ghi đè (DamageTakenScale {mnpc.DamageTakenScale})");
+            NPCStats ns = mnpc.Stats;
+            T.Check(Same(ns.MaxHealth, 100f) && Same(mnpc.MaxHealth, ns.MaxHealth) && Same(mnpc.Health, ns.MaxHealth), $"Teammate: máu = NPCStats = 100 ({mnpc.Health}/{mnpc.MaxHealth})");
+            T.Check(Same(mnpc.BodyArmor, ns.BodyArmor) && Same(mnpc.Helmet, ns.Helmet) && Same(mate.Damage, ns.Damage),
+                $"Teammate: giáp / mũ / sát thương = NPCStats ({mnpc.BodyArmor}, {mnpc.Helmet}, {mate.Damage})");
+            HashSet<string> own = NPCStatsAssetTool.FieldNames(ts);
+            T.Check(!new[] { "_maxHealth", "_bodyArmor", "_helmet", "_damageScale", "_damage" }.Any(own.Contains), "TeammateStats không còn máu / giáp / sát thương (một nguồn)");
+            DamageInfo shot = DamageInfo.Bullet(20f, go.transform.position + go.transform.forward * 5f).WithZone(HitZone.Torso);
+            mnpc.ApplyDamage(shot);
+            T.Check(mnpc.Invulnerable && Same(mnpc.Health, ns.MaxHealth) && Same(mnpc.DamageTakenScale, ns.DamageTakenScale),
+                $"Teammate bất tử: không mất máu ({mnpc.Health}), hệ số sát thương vẫn = Stats ({mnpc.DamageTakenScale})");
             mate.Invulnerable = false;
-            T.Check(Same(mnpc.DamageTakenScale, ts.DamageScale), $"tắt bất tử: hệ số sát thương = Stats ({mnpc.DamageTakenScale})");
-            T.Check(Same(mate.Accuracy, ts.Accuracy) && Same(mate.Damage, ts.Damage) && Same(mate.PickLockTime, ts.PickLockTime)
+            mnpc.ApplyDamage(shot);
+            float expected = ns.MaxHealth - 20f * (1f - ns.BodyArmor) * ns.DamageTakenScale;
+            T.Check(Same(mnpc.Health, expected), $"tắt bất tử: đạn 20 trúng thân, giáp chặn bớt (còn {mnpc.Health}, đúng phải {expected})");
+            T.Check(Same(mate.Accuracy, ts.Accuracy) && Same(mate.PickLockTime, ts.PickLockTime)
                     && mate.FireAtThreat == ts.FireAtThreat,
-                $"Teammate: giao chiến / phá khóa = Stats (acc {mate.Accuracy}, dmg {mate.Damage}, pick {mate.PickLockTime}, {mate.FireAtThreat})");
+                $"Teammate: giao chiến / phá khóa = Stats (acc {mate.Accuracy}, pick {mate.PickLockTime}, {mate.FireAtThreat})");
             T.Check(Same(mnpc.ViewDistance, mnpc.Stats.ViewDistance) && mnpc.IsPolice, $"Teammate: NPC phe Police, tầm nhìn = NPCStats ({mnpc.ViewDistance})");
         }
         Object.Destroy(go);
@@ -129,7 +138,8 @@ public static class StatsPlayModeTests
     private static GameObject Spawn(string path, Vector3 near)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (prefab == null || !NavMesh.SamplePosition(near, out NavMeshHit hit, 8f, NavMesh.AllAreas)) return null;
+        if (prefab == null || (!NavMesh.SamplePosition(near, out NavMeshHit hit, 8f, NavMesh.AllAreas) &&
+                               !NavMesh.SamplePosition(near, out hit, 60f, NavMesh.AllAreas))) return null; // NavMesh nhỏ (Main Scene): lấy điểm gần nhất
         GameObject go = Object.Instantiate(prefab, hit.position, Quaternion.identity);
         go.name = "NPCTest_" + prefab.name;
         return go;

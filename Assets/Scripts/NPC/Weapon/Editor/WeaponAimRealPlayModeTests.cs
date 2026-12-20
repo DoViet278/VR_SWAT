@@ -127,7 +127,7 @@ public static class WeaponAimRealPlayModeTests
         NPCWeaponHolder mateGun = mate.GetComponentInChildren<NPCWeaponHolder>();
         NPCWeaponHolder enemyGun = enemy.GetComponentInChildren<NPCWeaponHolder>();
         if (!T.Check(mateGun != null && mateGun.HasWeapon && enemyGun != null && enemyGun.HasWeapon, "cả hai có súng")) yield break;
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         // Nghi phạm đứng trước mặt, trong tầm nhìn: đồng đội khác (AI đang chạy) không được bắn hạ; giữ nghi phạm sống suốt test.
         foreach (Teammate other in Teammate.Active.Where(o => o != null && o != mate).ToList()) other.gameObject.SetActive(false);
         enemy.SetMaxHealth(100000f);
@@ -217,7 +217,7 @@ public static class WeaponAimRealPlayModeTests
                     yield return 0f;
                     // Lúc này (Update của frame sau) xương còn giữ pose đã chỉnh của frame trước = pose người chơi vừa thấy.
                     float err = BarrelError(gun, ChestOf(bia));
-                    // Như AttackAction / TeammateEngage: thân quay về mục tiêu trong 15° mới tính chuyện bắn.
+                    // Như EnemyAttackAction / TeammateEngage: thân quay về mục tiêu trong 15° mới tính chuyện bắn.
                     if (NPCConditionUtils.HorizontalAngleTo(self.gameObject, bia.transform.position) > 15f) continue;
                     if (faceAt < 0f) faceAt = Time.time;
                     if (!gun.IsAimSettledOn(bia))

@@ -10,6 +10,7 @@ using static CONST;
 ///   đạn trúng vật, nên phát bắn trượt hoàn toàn không nghe được. Mỗi súng chỉ tính 1 lần mỗi frame (súng hoa cải).
 /// - Cửa: event DoorController.StateChanged (mở từ trạng thái đóng, bị phá). Quét lại DoorController.All mỗi 2 s
 ///   để đăng ký cửa mới bật.
+/// - Bom phá cửa của người chơi (BreachCharge.Detonated): nổ, nghe xa như lựu đạn, kể cả khi cửa đã mở / đã phá từ trước.
 /// Tự tạo một object ẩn trong scene khi NPC / con tin đầu tiên gọi Ensure().
 /// </summary>
 [DisallowMultipleComponent]
@@ -18,11 +19,13 @@ public class NPCWorldListener : MonoBehaviour
     public const float GunshotRadius = 30f;
     public const float DoorBreachRadius = 25f;
     public const float DoorOpenRadius = 6f;
+    private const float ExplosionRadius = 40f; // như lựu đạn (NPCGrenade, NPCMorale.ReportExplosion)
     private const float DoorRescanInterval = 2f;
 
     private static NPCWorldListener s_Instance;
 
     private readonly HashSet<DoorController> _doors = new();
+    private readonly HashSet<BreachCharge> _charges = new();
     private readonly Dictionary<Gun, int> _lastShotFrame = new();
     private Action<DoorController, DoorState, DoorState> _onDoorChanged;
     private float _nextRescan;
@@ -60,6 +63,9 @@ public class NPCWorldListener : MonoBehaviour
         foreach (DoorController door in _doors)
             if (door != null) door.StateChanged -= _onDoorChanged;
         _doors.Clear();
+        foreach (BreachCharge charge in _charges)
+            if (charge != null) charge.Detonated -= OnChargeDetonated;
+        _charges.Clear();
     }
 
     private void OnDestroy()
@@ -69,6 +75,10 @@ public class NPCWorldListener : MonoBehaviour
 
     private void Update()
     {
+        // Bom đặt xong bấm nổ được ngay: quét mỗi frame (danh sách chỉ vài quả).
+        foreach (BreachCharge charge in BreachCharge.All)
+            if (charge != null && _charges.Add(charge)) charge.Detonated += OnChargeDetonated;
+
         if (Time.time < _nextRescan) return;
         _nextRescan = Time.time + DoorRescanInterval;
         _doors.RemoveWhere(d => d == null);
@@ -82,7 +92,13 @@ public class NPCWorldListener : MonoBehaviour
         int frame = Time.frameCount;
         if (_lastShotFrame.TryGetValue(gun, out int last) && last == frame) return; // nhiều viên ghém cùng một phát
         _lastShotFrame[gun] = frame;
-        NPCHearing.Report(gun.transform.position, GunshotRadius, NoiseType.Gunshot, gun.transform.root.gameObject);
+        NPCHearing.Report(gun.transform.position, GunshotRadius, NoiseType.Gunshot, PlayerRig.Player);
+    }
+
+    private void OnChargeDetonated(BreachCharge charge)
+    {
+        _charges.Remove(charge);
+        NPCHearing.Report(charge.transform.position, ExplosionRadius, NoiseType.Explosion);
     }
 
     private void OnDoorChanged(DoorController door, DoorState from, DoorState to)

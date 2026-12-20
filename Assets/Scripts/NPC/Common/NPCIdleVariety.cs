@@ -39,9 +39,7 @@ public class NPCIdleVariety : MonoBehaviour
     private Animator _animator;
     private NPCLocomotion _loco;
     private NavMeshAgent _agent;
-    private NPC _npc;
-    private Teammate _mate;
-    private Hostage _hostage;
+    private NPCAgentBase _self;
     private NPCWeaponHolder _holder;
     private readonly List<int> _states = new();
     private bool _hasAiming, _hasScared, _hasCrouch, _hasSurrendered;
@@ -79,9 +77,7 @@ public class NPCIdleVariety : MonoBehaviour
         _animator = GetComponentInChildren<Animator>();
         _loco = GetComponent<NPCLocomotion>();
         _agent = GetComponent<NavMeshAgent>();
-        _npc = GetComponent<NPC>();
-        _mate = GetComponent<Teammate>();
-        _hostage = GetComponent<Hostage>();
+        _self = GetComponent<NPCAgentBase>();
         _holder = GetComponentInChildren<NPCWeaponHolder>();
         if (_animator == null) return;
         for (int i = 0; i < MaxStates; i++)
@@ -171,10 +167,10 @@ public class NPCIdleVariety : MonoBehaviour
     }
 
     /// <summary>
-    /// Đồng đội đứng canh chỗ (HoldAim: lệnh xong / chờ lệnh), không có địch / không canh nghi phạm: được tạm hạ súng để phát
-    /// idle (TeammateNodeUtils.HoldAim không giơ súng lại khi đang phát idle). Thấy địch thì idle bị cắt, giơ súng ngay.
+    /// Đang giơ súng canh mà được tạm hạ súng để phát idle (đồng đội HoldAim, không có địch / không canh nghi phạm;
+    /// TeammateNodeUtils.HoldAim không giơ súng lại khi đang phát idle). Thấy địch thì idle bị cắt, giơ súng ngay.
     /// </summary>
-    private bool MayLowerGun => _mate != null && _mate.Order == TeammateOrder.HoldAim && !_mate.HasEnemyTarget && !_mate.HasGuardTarget;
+    private bool MayLowerGun => _self != null && _self.MayLowerGun;
 
     /// <summary>NPC đang thảnh thơi đứng im (được phát / tiếp tục phát idle).</summary>
     private bool IsFree()
@@ -202,9 +198,6 @@ public class NPCIdleVariety : MonoBehaviour
             return false;
 
         if (_holder != null && ((_holder.IsAiming && !lowerGunOk) || _holder.IsReloading || _holder.IsThrowing)) return false;
-        if (_npc != null && (_npc.IsDead || _npc.IsDying || _npc.IsSurrendered || _npc.IsAlerted || _npc.CanSeeTarget)) return false;
-        if (_mate != null && (_mate.HasEnemyTarget || _mate.HasGuardTarget)) return false;
-        if (_hostage != null && (_hostage.IsDead || _hostage.IsDying || _hostage.IsSurrendered || _hostage.IsHeld || _hostage.IsScared)) return false;
-        return true;
+        return _self == null || _self.IsRelaxed; // giao chiến, canh nghi phạm, sợ, bị giữ, đầu hàng, chết: từng loại tự trả lời
     }
 }

@@ -458,7 +458,7 @@ MonoBehaviour:
         - rid: 610600866213528060
         m_RegisteredObservers: []
     - rid: 610600866213528036
-      type: {class: OrderIsClearRoomCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsClearRoomCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -479,7 +479,7 @@ MonoBehaviour:
         - rid: 610600866213528062
         m_RegisteredObservers: []
     - rid: 610600866213528038
-      type: {class: OrderIsMirrorCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsMirrorCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -500,7 +500,7 @@ MonoBehaviour:
         - rid: 610600866213528064
         m_RegisteredObservers: []
     - rid: 610600866213528040
-      type: {class: OrderIsRestrainCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsRestrainCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -521,14 +521,14 @@ MonoBehaviour:
         - rid: 610600866213528066
         m_RegisteredObservers: []
     - rid: 610600866213528042
-      type: {class: OrderIsOpenDoorCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsOpenDoorCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
         Self:
           rid: 5428636988967747799
     - rid: 610600866213528043
-      type: {class: DieAction, ns: , asm: Assembly-CSharp}
+      type: {class: NPCDieAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 7720555608311355550
@@ -540,7 +540,7 @@ MonoBehaviour:
         DestroyDelay:
           rid: 610600844300387008
     - rid: 610600866213528044
-      type: {class: IsDeadCondition, ns: , asm: Assembly-CSharp}
+      type: {class: NPCIsDeadCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -597,7 +597,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747799
     - rid: 610600866213528050
-      type: {class: OrderIsFollowCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsFollowCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -618,7 +618,7 @@ MonoBehaviour:
         - rid: 610600866213528068
         m_RegisteredObservers: []
     - rid: 610600866213528052
-      type: {class: OrderIsMoveToCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsMoveToCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -637,7 +637,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747799
     - rid: 610600866213528054
-      type: {class: OrderIsHoldAimCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsHoldAimCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -658,7 +658,7 @@ MonoBehaviour:
         - rid: 610600866213528070
         m_RegisteredObservers: []
     - rid: 610600866213528056
-      type: {class: OrderIsThrowFlashCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsThrowFlashCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -679,7 +679,7 @@ MonoBehaviour:
         - rid: 610600866213528072
         m_RegisteredObservers: []
     - rid: 610600866213528058
-      type: {class: OrderIsBreachDoorCondition, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateOrderIsPickLockCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636907358650384
@@ -710,7 +710,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747799
     - rid: 610600866213528061
-      type: {class: TeammateMirrorAction, ns: , asm: Assembly-CSharp}
+      type: {class: TeammateMirrorUnderDoorAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 17058785417442600862
@@ -830,7 +830,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747799
     - rid: 610600866213528071
-      type: {class: TeammateBreachDoorAction, ns: , asm: Assembly-CSharp}
+      type: {class: TeammatePickLockAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 14445940148082161197
@@ -1369,9 +1369,9 @@ MonoBehaviour:
     Variables: []
     NamedChildren: []
     IsPlaceholder: 0
-  - Name: Die
+  - Name: NPC Die
     Story: Die
-    RuntimeTypeString: DieAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+    RuntimeTypeString: NPCDieAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
       PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 7123388200596404589
@@ -1501,7 +1501,7 @@ MonoBehaviour:
     IsPlaceholder: 0
   - Name: Teammate Pick Lock
     Story: '[Self] picks the lock of the ordered door'
-    RuntimeTypeString: TeammateBreachDoorAction, Assembly-CSharp, Version=0.0.0.0,
+    RuntimeTypeString: TeammatePickLockAction, Assembly-CSharp, Version=0.0.0.0,
       Culture=neutral, PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 18254368379456441
@@ -1561,7 +1561,7 @@ MonoBehaviour:
     IsPlaceholder: 0
   - Name: Teammate Mirror Under Door
     Story: '[Self] mirrors under the ordered door'
-    RuntimeTypeString: TeammateMirrorAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+    RuntimeTypeString: TeammateMirrorUnderDoorAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
       PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 7515613505286160887
@@ -1672,7 +1672,7 @@ MonoBehaviour:
         - rid: 5428636988967747913
         - rid: 5428636988967747914
         NodeType:
-          m_SerializableType: DieAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+          m_SerializableType: NPCDieAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
             PublicKeyToken=null
         NodeTypeID:
           m_Value0: 7123388200596404589
@@ -2065,7 +2065,7 @@ MonoBehaviour:
         - rid: 5428636988967747967
         - rid: 5428636988967747968
         NodeType:
-          m_SerializableType: TeammateBreachDoorAction, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammatePickLockAction, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         NodeTypeID:
           m_Value0: 18254368379456441
@@ -2385,7 +2385,7 @@ MonoBehaviour:
         - rid: 5428636988967748011
         - rid: 5428636988967748012
         NodeType:
-          m_SerializableType: TeammateMirrorAction, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateMirrorUnderDoorAction, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         NodeTypeID:
           m_Value0: 7515613505286160887
@@ -2466,7 +2466,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: IsDeadCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: NPCIsDeadCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 3692283469962836693
@@ -2661,7 +2661,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsFollowCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsFollowCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 6647645575232643427
@@ -2726,7 +2726,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsMoveToCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsMoveToCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 11694751223415076115
@@ -2842,7 +2842,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsHoldAimCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsHoldAimCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 17891891602956010966
@@ -2907,7 +2907,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsOpenDoorCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsOpenDoorCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 9820271591930523917
@@ -3023,7 +3023,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsBreachDoorCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsPickLockCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 234816548086551387
@@ -3139,7 +3139,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsThrowFlashCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsThrowFlashCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 14791472859271431718
@@ -3255,7 +3255,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsClearRoomCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsClearRoomCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 10469879617988317928
@@ -3371,7 +3371,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsRestrainCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsRestrainCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 12918467900482726765
@@ -3487,7 +3487,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: OrderIsMirrorCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: TeammateOrderIsMirrorCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 7946868469774018483

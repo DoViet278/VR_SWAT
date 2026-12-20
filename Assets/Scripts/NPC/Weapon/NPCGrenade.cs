@@ -212,28 +212,20 @@ public class NPCGrenade : MonoBehaviour
         }
 
         // NPC / con tin có thể không có collider: tính theo danh sách, tâm thân cao 1 m.
-        foreach (NPC npc in NPC.Active.ToArray())
+        foreach (NPCAgentBase agent in NPCAgentBase.All.ToArray())
         {
-            if (npc == null || npc.IsDead || damaged.Contains(npc)) continue;
-            float amount = PredictDamage(center, npc.transform.position + Vector3.up, npc.transform);
+            if (agent == null || agent.IsDead || damaged.Contains(agent)) continue;
+            float amount = PredictDamage(center, agent.transform.position + Vector3.up, agent.transform);
             if (amount <= 0f) continue;
-            damaged.Add(npc);
-            npc.ApplyDamage(DamageInfo.Explosion(amount, center, gameObject));
-        }
-        foreach (Hostage h in Hostage.Active.ToArray())
-        {
-            if (h == null || h.IsDead || damaged.Contains(h)) continue;
-            float amount = PredictDamage(center, h.transform.position + Vector3.up, h.transform);
-            if (amount <= 0f) continue;
-            damaged.Add(h);
-            h.ApplyDamage(DamageInfo.Explosion(amount, center, gameObject));
+            damaged.Add(agent);
+            agent.ApplyDamage(DamageInfo.Explosion(amount, center, gameObject));
         }
 
         // Người chơi có thể không có collider trong bán kính (vd. XR Origin): tính riêng theo tâm thân (đầu - 0.6 m).
         SwatPlayerHealth player = SwatPlayerHealth.Instance != null ? SwatPlayerHealth.Instance : (_target != null ? SwatPlayerHealth.Of(_target) : null);
         if (player != null && !damaged.Contains(player))
         {
-            Transform head = Teammate.PlayerHead;
+            Transform head = PlayerRig.Head;
             Vector3 body = head != null ? head.position - Vector3.up * 0.6f : NPCConditionUtils.CenterOf(player.gameObject);
             float distance = Vector3.Distance(center, body);
             if (distance <= _radius && InSight(center, body, player.transform.root))

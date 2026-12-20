@@ -2,6 +2,10 @@ using Unity.Behavior;
 using UnityEngine;
 using UnityEngine.AI;
 
+// Quy ước chung của các node nghi phạm:
+// - Mỗi action tự thoát (Failure / Success) khi có việc gấp hơn để Selector chọn lại nhánh (graph Enemy không dùng Abort).
+// - Ô Self chưa nối = GameObject đang chạy graph.
+
 /// <summary>Hàm dùng chung cho các node chiến thuật SWAT 4 của nghi phạm.</summary>
 public static class EnemyNodeUtils
 {

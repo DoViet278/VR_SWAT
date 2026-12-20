@@ -43,7 +43,7 @@ public static class BulletBloodPlayModeTests
         foreach (NPC n in new[] { shooter, target })
         {
             if (n.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
-            if (n.MoraleComponent != null) n.MoraleComponent.enabled = false;
+            if (NPCMorale.Of(n) != null) NPCMorale.Of(n).enabled = false;
             if (n.TryGetComponent(out NavMeshAgent a) && a.enabled) a.isStopped = true;
         }
         target.SetMaxHealth(1000f);
@@ -78,7 +78,7 @@ public static class BulletBloodPlayModeTests
         Rigidbody boxBody = box.AddComponent<Rigidbody>();
         boxBody.useGravity = false;
         boxBody.mass = 0.5f;
-        // Giơ súng ngắm vào mục tiêu trước (như AttackAction): đạn bay theo nòng.
+        // Giơ súng ngắm vào mục tiêu trước (như EnemyAttackAction): đạn bay theo nòng.
         for (float t = 0f; t < 0.8f; t += 0.05f)
         {
             holder.KeepAiming(target.gameObject);
