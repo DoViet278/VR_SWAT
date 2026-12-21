@@ -1482,7 +1482,7 @@ MonoBehaviour:
           m_Value0: 3346728251249377263
           m_Value1: 16314658249314060335
         Name: AttackRange
-        m_Value: 9
+        m_Value: 10
     - rid: 5428636514806661611
       type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
       data:

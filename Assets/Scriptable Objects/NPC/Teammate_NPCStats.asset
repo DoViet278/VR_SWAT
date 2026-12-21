@@ -27,7 +27,7 @@ MonoBehaviour:
   _targetHoldTime: 1.5
   _attackRange: 9
   _damage: 50
-  _hideThreshold: 50
+  _hideThreshold: 150
   _searchRadius: 10
   _coverTag: Cover
   _alertMemory: 2

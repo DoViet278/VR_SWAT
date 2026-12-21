@@ -995,7 +995,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 1439265955848960901}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 0.5
+  m_Radius: 0.3
   m_Speed: 3.5
   m_Acceleration: 8
   avoidancePriority: 40
@@ -1065,12 +1065,84 @@ MonoBehaviour:
   m_Graph: {fileID: -4500503284734230428, guid: 74a02599eb602b74c93b8d36c3464777, type: 2}
   m_BlackboardVariableOverridesList:
   - rid: 5428636514412396648
+  - rid: 610601054875681515
+  - rid: 610601054875681516
+  - rid: 610601054875681517
+  - rid: 610601054875681518
+  - rid: 610601054875681519
+  - rid: 610601054875681520
+  - rid: 610601054875681521
+  - rid: 610601054875681522
   m_OriginalGraph: {fileID: -4500503284734230428, guid: 74a02599eb602b74c93b8d36c3464777, type: 2}
   m_IsInitialised: 0
   m_IsStarted: 0
   references:
     version: 2
     RefIds:
+    - rid: 610601054875681515
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 10592993527744849723
+          m_Value1: 14967660269408808473
+        Name: AttackRange
+        m_Value: 10
+    - rid: 610601054875681516
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 10178525229823422158
+          m_Value1: 5225805522831189962
+        Name: Damage
+        m_Value: 50
+    - rid: 610601054875681517
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 3238838188984344613
+          m_Value1: 7411591655682209368
+        Name: ViewDistance
+        m_Value: 100
+    - rid: 610601054875681518
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 8568018845637310578
+          m_Value1: 2125462663448069559
+        Name: ViewAngle
+        m_Value: 120
+    - rid: 610601054875681519
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 13493539969622404002
+          m_Value1: 4840164378659985739
+        Name: HideThreshold
+        m_Value: 150
+    - rid: 610601054875681520
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 11504542590273891673
+          m_Value1: 8603854899110536404
+        Name: SearchRadius
+        m_Value: 10
+    - rid: 610601054875681521
+      type: {class: 'BlackboardVariable`1[[System.String, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 7067734014774839299
+          m_Value1: 18302111348046323609
+        Name: CoverTag
+        m_Value: Cover
+    - rid: 610601054875681522
+      type: {class: 'BlackboardVariable`1[[System.Single, mscorlib]]', ns: Unity.Behavior, asm: Unity.Behavior}
+      data:
+        GUID:
+          m_Value0: 4369348620428114531
+          m_Value1: 14419732710351109036
+        Name: Health
+        m_Value: 100
     - rid: 5428636514412396648
       type: {class: 'BlackboardVariable`1[[UnityEngine.GameObject, UnityEngine.CoreModule]]', ns: Unity.Behavior, asm: Unity.Behavior}
       data:
@@ -1283,6 +1355,22 @@ MonoBehaviour:
   - 0.6
   _flashMinDepth: 2
   _flashbangRadius: 0.09
+  _flashGripFingers:
+  - {x: -58, y: 89, z: 70}
+  - {x: 29, y: 0, z: 0}
+  - {x: 55, y: 0, z: 0}
+  - {x: 45, y: 0, z: 5}
+  - {x: 45, y: 0, z: 0}
+  - {x: 40, y: 0, z: 0}
+  - {x: 70, y: 0, z: 1}
+  - {x: 35, y: 0, z: 0}
+  - {x: 25, y: 0, z: 0}
+  - {x: 85, y: 0, z: -4}
+  - {x: 20, y: 0, z: 0}
+  - {x: 10, y: 0, z: 0}
+  - {x: 45, y: -1, z: -10}
+  - {x: 35, y: 0, z: 0}
+  - {x: 30, y: 0, z: 0}
   _throwRange: {x: 3, y: 8}
   _replanInterval: 0.5
   _cooldown: 4
@@ -2854,8 +2942,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4915035711389198392}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0.087, z: 0.043}
+  m_LocalRotation: {x: -0.51552176, y: 0.6366039, z: 0.36092526, w: 0.44576436}
+  m_LocalPosition: {x: -0.0272, y: 0.1033, z: 0.0372}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
