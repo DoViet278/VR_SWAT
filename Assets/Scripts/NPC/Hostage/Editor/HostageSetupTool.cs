@@ -285,14 +285,14 @@ public static class HostageSetupTool
         // Thứ tự ưu tiên (trái -> phải): Try In Order sắp nhánh con theo vị trí X.
         var branches = new (Type condition, Type action)[]
         {
-            (typeof(HostageIsRestrainedCondition), typeof(HostageRestrainedAction)),
+            (typeof(HostageIsRestrainedCondition), typeof(HostageStayRestrainedAction)),
             (typeof(HostageShouldSurrenderCondition), typeof(HostageSurrenderAction)),
-            (typeof(HostageIsHeldCondition), typeof(HostageHeldAction)),
+            (typeof(HostageIsHeldCondition), typeof(HostageStayHeldAction)),
             (typeof(HostageShouldFleeCondition), typeof(HostageFleeAction)),
-            (typeof(HostageShouldCowerCondition), typeof(HostageCowerGunfireAction)),
+            (typeof(HostageShouldCowerCondition), typeof(HostageCowerFromGunfireAction)),
             (typeof(HostageIsScaredCondition), typeof(HostageCowerAction)),
             (typeof(HostageShouldCallForHelpCondition), typeof(HostageCallForHelpAction)),
-            (typeof(HostageGetNextWayPointCondition), typeof(HostageMoveToWayPointAction)),
+            (typeof(HostageHasNextWayPointCondition), typeof(HostageMoveToWayPointAction)),
             (null, typeof(HostageIdleAction)),
         };
 

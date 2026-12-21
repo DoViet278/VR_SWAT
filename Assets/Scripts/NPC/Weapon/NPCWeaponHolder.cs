@@ -292,9 +292,31 @@ public class NPCWeaponHolder : MonoBehaviour
     {
         KeepAiming(point);
         _aimThrough = true;
+        _heldAtGunpoint = null;
     }
 
     private bool _aimThrough;
+
+    // Vai phải (chỗ tì báng súng) tính từ chân, và điểm ngắm xa phía sau đầu (điểm sát nòng quá thì bị bỏ qua).
+    private const float ShoulderHeight = 1.45f, ShoulderSide = 0.18f, BeyondHead = 3f;
+
+    /// <summary>
+    /// Kề nòng vào đầu người đứng / quỳ ngay trước mặt (nghi phạm khống chế con tin, đồng đội chờ còng): ngắm điểm xa trên đường
+    /// vai -> đầu. Gốc tính từ chân chứ không từ đầu nòng: đầu nòng chạy theo hướng ngắm, lấy nó làm gốc thì nòng xoay dần đi.
+    /// </summary>
+    /// <param name="person">Người đang bị kề súng: tay giơ / vai họ ngay trước nòng không tính là vật cản phải hạ súng.</param>
+    public void KeepAimingAtHead(Vector3 head, Transform person)
+    {
+        Transform self = _npc != null ? _npc.transform : transform;
+        Vector3 dir = head - (self.position + Vector3.up * ShoulderHeight + self.right * ShoulderSide);
+        KeepAimingThrough(head + (dir.sqrMagnitude > 0.0025f ? dir.normalized : self.forward) * BeyondHead);
+        _heldAtGunpoint = person;
+    }
+
+    private Transform _heldAtGunpoint;
+
+    /// <summary>Người đang bị kề súng vào đầu (KeepAimingAtHead), null nếu không.</summary>
+    public Transform HeldAtGunpoint => _aimThrough && Time.time < _aimUntil ? _heldAtGunpoint : null;
 
     /// <summary>Hạ súng ngay (ngồi nấp, di chuyển...).</summary>
     public void StopAiming()
@@ -348,6 +370,9 @@ public class NPCWeaponHolder : MonoBehaviour
     private bool ShouldAim(bool dead) =>
         !dead && _weapon != null && !IsStowed && !_reloading && !IsThrowing && !IsReaching && Time.time < _aimUntil;
 
+    /// <summary>(người bắn, mục tiêu) mỗi phát NPC bắn ra.</summary>
+    public static event System.Action<NPC, GameObject> AnyFired;
+
     /// <summary>
     /// Bắn 1 phát vào target. Anim Fire, chớp lửa, tiếng súng, vỏ đạn chạy cùng một frame.
     /// Trả false nếu đang thay đạn / hết đạn.
@@ -369,7 +394,10 @@ public class NPCWeaponHolder : MonoBehaviour
         LastFireTime = Time.time;
         KeepAiming(target);
         Vector3 muzzle = _weapon.Muzzle != null ? _weapon.Muzzle.position : transform.position;
-        NPCHearing.Report(muzzle, NPCWorldListener.GunshotRadius, NoiseType.Gunshot, transform.root.gameObject);
+        // Nguồn là chính NPC này (không dùng transform.root: trong scene các NPC nằm chung dưới một object cha).
+        GameObject shooter = _npc != null ? _npc.gameObject : gameObject;
+        NPCHearing.Report(muzzle, NPCWorldListener.GunshotRadius, NoiseType.Gunshot, shooter);
+        if (_npc != null) AnyFired?.Invoke(_npc, target);
         return true;
     }
 
@@ -551,8 +579,8 @@ public class NPCWeaponHolder : MonoBehaviour
     private Vector3 RawAimPoint()
     {
         if (_aimTarget == null) return _hasAimPoint ? _aimPoint : AheadPoint();
-        if (SwatPlayerHealth.Of(_aimTarget) != null && Teammate.PlayerHead != null)
-            return Teammate.PlayerHead.position - Vector3.up * 0.45f;
+        if (SwatPlayerHealth.Of(_aimTarget) != null && PlayerRig.Head != null)
+            return PlayerRig.Head.position - Vector3.up * 0.45f;
         Animator anim = _aimTarget.GetComponentInChildren<Animator>();
         if (anim != null && anim.isHuman)
         {
@@ -587,6 +615,9 @@ public class NPCWeaponHolder : MonoBehaviour
 
     /// <summary>Đường bắn tới điểm ngắm đang bị tường / đồ vật / người chắn.</summary>
     public bool IsLineOfFireBlocked => LineOfFireBlock != AimBlock.None;
+
+    /// <summary>Đang giơ súng mà không bắn được: đường đạn bị chắn, hoặc nòng vướng tường / đồ / người nên phải hạ súng.</summary>
+    public bool IsFireObstructed => IsAiming && (IsLineOfFireBlocked || (_wallAvoid != null && _wallAvoid.BlocksFire));
 
     /// <summary>
     /// Chỗ nên quay mặt về khi muốn ngắm wanted: đường bắn bị chắn và nòng đang chĩa góc khuất thì quay về góc đó (hạ nòng
@@ -727,7 +758,7 @@ public class NPCWeaponHolder : MonoBehaviour
         }
         // Thân người chơi VR không có collider (đạn dùng capsule ảo quanh đầu): người chơi đứng giữa cũng là người chắn.
         SwatPlayerHealth me = SwatPlayerHealth.Instance;
-        Transform head = Teammate.PlayerHead;
+        Transform head = PlayerRig.Head;
         if (me != null && !me.IsDead && head != null && me != targetPlayer && SwatPlayerHealth.Of(gameObject) == null)
         {
             Vector3 top = head.position - Vector3.up * 0.02f;

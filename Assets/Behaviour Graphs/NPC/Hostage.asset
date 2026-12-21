@@ -154,9 +154,9 @@ MonoBehaviour:
     Variables: []
     NamedChildren: []
     IsPlaceholder: 0
-  - Name: Hostage Restrained
+  - Name: Hostage Stay Restrained
     Story: '[Self] stays restrained'
-    RuntimeTypeString: HostageRestrainedAction, Assembly-CSharp, Version=0.0.0.0,
+    RuntimeTypeString: HostageStayRestrainedAction, Assembly-CSharp, Version=0.0.0.0,
       Culture=neutral, PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 2903403079676838310
@@ -184,9 +184,9 @@ MonoBehaviour:
       Tooltip: 
     NamedChildren: []
     IsPlaceholder: 0
-  - Name: Hostage Held
+  - Name: Hostage Stay Held
     Story: '[Self] is held at gunpoint'
-    RuntimeTypeString: HostageHeldAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
+    RuntimeTypeString: HostageStayHeldAction, Assembly-CSharp, Version=0.0.0.0, Culture=neutral,
       PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 14430216258891447326
@@ -216,7 +216,7 @@ MonoBehaviour:
     IsPlaceholder: 0
   - Name: Hostage Cower From Gunfire
     Story: '[Self] cowers from gunfire'
-    RuntimeTypeString: HostageCowerGunfireAction, Assembly-CSharp, Version=0.0.0.0,
+    RuntimeTypeString: HostageCowerFromGunfireAction, Assembly-CSharp, Version=0.0.0.0,
       Culture=neutral, PublicKeyToken=null
     RuntimeTypeID:
       m_Value0: 8451615608795904655
@@ -412,7 +412,7 @@ MonoBehaviour:
         - rid: 5428636980196148152
         - rid: 5428636980196148153
         NodeType:
-          m_SerializableType: HostageRestrainedAction, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: HostageStayRestrainedAction, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         NodeTypeID:
           m_Value0: 2903403079676838310
@@ -498,7 +498,7 @@ MonoBehaviour:
         - rid: 5428636980196148164
         - rid: 5428636980196148165
         NodeType:
-          m_SerializableType: HostageHeldAction, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: HostageStayHeldAction, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         NodeTypeID:
           m_Value0: 14430216258891447326
@@ -584,7 +584,7 @@ MonoBehaviour:
         - rid: 5428636980196148176
         - rid: 5428636980196148177
         NodeType:
-          m_SerializableType: HostageCowerGunfireAction, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: HostageCowerFromGunfireAction, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         NodeTypeID:
           m_Value0: 8451615608795904655
@@ -1263,7 +1263,7 @@ MonoBehaviour:
       type: {class: ConditionModel, ns: Unity.Behavior, asm: Unity.Behavior.Authoring}
       data:
         ConditionType:
-          m_SerializableType: HostageGetNextWayPointCondition, Assembly-CSharp, Version=0.0.0.0,
+          m_SerializableType: HostageHasNextWayPointCondition, Assembly-CSharp, Version=0.0.0.0,
             Culture=neutral, PublicKeyToken=null
         ConditionTypeID:
           m_Value0: 16377089813950385053
@@ -2062,7 +2062,7 @@ MonoBehaviour:
         Duration:
           rid: 610600844300386913
     - rid: 610600846377877678
-      type: {class: HostageRestrainedAction, ns: , asm: Assembly-CSharp}
+      type: {class: HostageStayRestrainedAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 9525381630962120908
@@ -2100,7 +2100,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747610
     - rid: 610600846377877682
-      type: {class: HostageHeldAction, ns: , asm: Assembly-CSharp}
+      type: {class: HostageStayHeldAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 7891548594145477234
@@ -2138,7 +2138,7 @@ MonoBehaviour:
         Self:
           rid: 5428636988967747610
     - rid: 610600846377877686
-      type: {class: HostageCowerGunfireAction, ns: , asm: Assembly-CSharp}
+      type: {class: HostageCowerFromGunfireAction, ns: , asm: Assembly-CSharp}
       data:
         ID:
           m_Value0: 11990776139101471215
@@ -2217,7 +2217,7 @@ MonoBehaviour:
         StoppingDistance:
           rid: 610600844300386915
     - rid: 610600846377877693
-      type: {class: HostageGetNextWayPointCondition, ns: , asm: Assembly-CSharp}
+      type: {class: HostageHasNextWayPointCondition, ns: , asm: Assembly-CSharp}
       data:
         Graph:
           rid: 5428636903502774297

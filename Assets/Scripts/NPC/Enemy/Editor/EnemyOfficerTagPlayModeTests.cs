@@ -93,7 +93,7 @@ public static class EnemyOfficerTagPlayModeTests
         // ---------- 3. Ẩn nấp khỏi đồng đội ----------
         graph.End();
         graph.enabled = false;
-        enemy.LeaveCover();
+        enemy.StandUp();
         gun.StopAiming();
         Warp(enemy, enemyPos);
         Face(enemy, copPos);
@@ -110,11 +110,11 @@ public static class EnemyOfficerTagPlayModeTests
         T.Check(enemy.IsAlerted && enemy.Target == cop.gameObject, "ẩn nấp: Enemy đang giao chiến với đồng đội");
         graph.enabled = true;
         graph.Restart();
-        for (float t = 0f; t < 8f && !enemy.IsInCover; t += 0.1f) yield return 0.1f;
-        T.Check(enemy.IsInCover, "ẩn nấp: Enemy chạy ra sau vật che để tránh đồng đội");
+        for (float t = 0f; t < 8f && !EnemyCover.Of(enemy).IsInCover; t += 0.1f) yield return 0.1f;
+        T.Check(EnemyCover.Of(enemy).IsInCover, "ẩn nấp: Enemy chạy ra sau vật che để tránh đồng đội");
         graph.End();
         graph.enabled = false;
-        enemy.LeaveCover();
+        enemy.StandUp();
         gun.StopAiming();
         Object.Destroy(cover);
 
@@ -167,21 +167,21 @@ public static class EnemyOfficerTagPlayModeTests
     private static Vector3 HeadOf(GameObject player) =>
         Camera.main != null && Camera.main.transform.IsChildOf(player.transform) ? Camera.main.transform.position : player.transform.position;
 
-    private static void Warp(Component c, Vector3 pos)
+    internal static void Warp(Component c, Vector3 pos)
     {
         if (c.TryGetComponent(out NavMeshAgent a) && a.enabled) a.Warp(pos);
         else c.transform.position = pos;
         Physics.SyncTransforms();
     }
 
-    private static void Face(Component c, Vector3 point)
+    internal static void Face(Component c, Vector3 point)
     {
         Vector3 dir = Flat(point - c.transform.position);
         if (dir.sqrMagnitude > 0.01f) c.transform.rotation = Quaternion.LookRotation(dir);
     }
 
     /// <summary>Đứng yên làm bia: tắt graph, cất súng.</summary>
-    private static void Freeze(Component c)
+    internal static void Freeze(Component c)
     {
         if (c.TryGetComponent(out BehaviorGraphAgent g)) { g.End(); g.enabled = false; }
         if (c.TryGetComponent(out NavMeshAgent a) && a.enabled && a.isOnNavMesh) { a.ResetPath(); a.isStopped = true; }
@@ -189,7 +189,7 @@ public static class EnemyOfficerTagPlayModeTests
     }
 
     /// <summary>Hai điểm NavMesh cách nhau 6 m, đường giữa và hai bên (2 m) trống, ở quanh vị trí Enemy.</summary>
-    private static bool TryFindOpenPair(NavMeshAgent agent, out Vector3 from, out Vector3 to)
+    internal static bool TryFindOpenPair(NavMeshAgent agent, out Vector3 from, out Vector3 to)
     {
         Vector3 origin = agent.transform.position;
         for (float r = 0f; r <= 12f; r += 1.5f)

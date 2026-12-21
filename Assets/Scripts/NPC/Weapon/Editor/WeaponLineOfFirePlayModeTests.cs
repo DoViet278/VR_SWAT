@@ -46,7 +46,7 @@ public static class WeaponLineOfFirePlayModeTests
         NPCWeaponHolder mateGun = mate.GetComponentInChildren<NPCWeaponHolder>();
         NPCWeaponHolder enemyGun = enemy.GetComponentInChildren<NPCWeaponHolder>();
         if (!T.Check(mateGun != null && mateGun.HasWeapon && enemyGun != null && enemyGun.HasWeapon, "Teammate và Enemy có súng")) yield break;
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         mate.Invulnerable = true;
         enemy.SetMaxHealth(100000f);
         Freeze(mate.gameObject);
@@ -189,7 +189,7 @@ public static class WeaponLineOfFirePlayModeTests
 
     private static Vector3 Chest(GameObject go)
     {
-        if (SwatPlayerHealth.Of(go) != null && Teammate.PlayerHead != null) return Teammate.PlayerHead.position - Vector3.up * 0.45f;
+        if (SwatPlayerHealth.Of(go) != null && PlayerRig.Head != null) return PlayerRig.Head.position - Vector3.up * 0.45f;
         Animator a = go.GetComponentInChildren<Animator>();
         Transform c = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Chest) : null;
         return c != null ? c.position : NPCConditionUtils.CenterOf(go);

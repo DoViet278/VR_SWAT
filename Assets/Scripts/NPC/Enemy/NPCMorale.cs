@@ -25,11 +25,12 @@ public enum MoraleState
 ///   còn cao hơn thì phớt lờ và giao chiến (lần hô sau dễ khuất phục hơn vì morale đã tụt).
 /// - Morale quyết định cách đánh (State): Aggressive -> tấn công, Defensive -> ưu tiên nấp, Panicked -> chỉ chực nấp.
 /// - Morale rất thấp (dưới AutoSurrenderBelow) và đang thấy người chơi ở gần thì tự đầu hàng không cần hô.
+/// - NPC không biết component này: morale tự nghe event của NPC (OnDamaged, AnySurrendered, AnyDied) và NPCStun.AnyStunned.
 /// - Yên ổn một lúc (không bị áp lực trong CalmDelay giây) thì morale hồi dần về mức ban đầu.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(NPC))]
-public class NPCMorale : MonoBehaviour
+public class NPCMorale : MonoBehaviour, IComplianceReceiver
 {
     [Header("Stats (ScriptableObject)")]
     [Tooltip("Bộ thông số morale dùng chung (Assets/Scriptable Objects/NPC). Gán thì lúc vào màn chép mọi thông số từ đây " +
@@ -192,12 +193,18 @@ public class NPCMorale : MonoBehaviour
     {
         ObserverManager.Register(PLAYER_SHOOT_TARGET, (Action<Gun, GameObject, RaycastHit>)OnPlayerShoot);
         _npc.OnDamaged.AddListener(OnDamaged);
+        NPC.AnySurrendered += OnAllySurrendered;
+        NPC.AnyDied += OnAllyDied;
+        NPCStun.AnyStunned += OnStunned;
     }
 
     private void OnDisable()
     {
         ObserverManager.Unregister(PLAYER_SHOOT_TARGET, (Action<Gun, GameObject, RaycastHit>)OnPlayerShoot);
         _npc.OnDamaged.RemoveListener(OnDamaged);
+        NPC.AnySurrendered -= OnAllySurrendered;
+        NPC.AnyDied -= OnAllyDied;
+        NPCStun.AnyStunned -= OnStunned;
     }
 
     private void Update()
@@ -223,6 +230,23 @@ public class NPCMorale : MonoBehaviour
     }
 
     // ---------- API ----------
+
+    /// <summary>NPCMorale của npc (null nếu không có, vd. đồng đội).</summary>
+    public static NPCMorale Of(NPC npc) => npc != null && npc.TryGetComponent(out NPCMorale m) ? m : null;
+
+    /// <summary>Tâm lý của npc. Không có NPCMorale thì coi như luôn Aggressive.</summary>
+    public static MoraleState StateOf(NPC npc)
+    {
+        NPCMorale m = Of(npc);
+        return m != null ? m.State : MoraleState.Aggressive;
+    }
+
+    /// <summary>Hệ số độ chính xác của npc theo morale (1 nếu không có NPCMorale).</summary>
+    public static float AccuracyScaleOf(NPC npc)
+    {
+        NPCMorale m = Of(npc);
+        return m != null ? m.AccuracyScale : 1f;
+    }
 
     /// <summary>Trừ morale vì một áp lực (reason để log).</summary>
     public void Pressure(float amount, string reason)
@@ -277,24 +301,6 @@ public class NPCMorale : MonoBehaviour
 
     // ---------- Sự kiện chung (gọi từ súng, lựu đạn, NPC khác) ----------
 
-    /// <summary>Người chơi / đồng đội hô hàng: mọi NPC nghe được (trong radius, thấy hoặc rất gần) xét đầu hàng. Trả số NPC đầu hàng.</summary>
-    public static int IssueComplianceOrder(Vector3 origin, float radius, float hearThroughWallsRadius, GameObject exclude = null,
-        GameObject issuer = null)
-    {
-        int complied = 0;
-        foreach (NPC npc in NPC.Active.ToArray())
-        {
-            if (npc == null || npc.IsDead || npc.IsSurrendered || npc.gameObject == exclude) continue;
-            if (!npc.TryGetComponent(out NPCMorale morale)) continue;
-            Vector3 ear = NPCConditionUtils.EyeOf(npc.gameObject);
-            float sqr = (ear - origin).sqrMagnitude;
-            if (sqr > radius * radius) continue;
-            if (sqr > hearThroughWallsRadius * hearThroughWallsRadius && !ClearPath(origin, ear, npc.transform)) continue;
-            if (morale.ReceiveComplianceOrder(origin, issuer)) complied++;
-        }
-        return complied;
-    }
-
     /// <summary>
     /// Vụ nổ (lựu đạn, flashbang...) tại center: NPC trong radius và không bị chắn sẽ tụt morale.
     /// VRGrenade (lựu đạn của người chơi / đồng đội) gọi hàm này lúc nổ. Nếu đó là flashbang (có component Flashbang
@@ -310,7 +316,7 @@ public class NPCMorale : MonoBehaviour
             if (npc == null || npc.IsDead || !npc.TryGetComponent(out NPCMorale morale)) continue;
             Vector3 chest = NPCConditionUtils.CenterOf(npc.gameObject);
             float dist = Vector3.Distance(center, chest);
-            if (dist > radius || !ClearPath(center, chest, npc.transform)) continue;
+            if (dist > radius || !NPCConditionUtils.ClearPath(center, chest, npc.transform)) continue;
             float falloff = Mathf.Lerp(1f, 0.4f, dist / Mathf.Max(0.01f, radius));
             if (npc.IsSurrendered) npc.Flinch();
             else
@@ -321,19 +327,24 @@ public class NPCMorale : MonoBehaviour
         }
     }
 
-    /// <summary>Một NPC bị hạ / đầu hàng: đồng đội ở gần tụt morale.</summary>
-    public static void ReportAllyDown(NPC who, bool killed)
+    // ---------- Nội bộ ----------
+
+    private void OnAllySurrendered(NPC who) => OnAllyDown(who, _allySurrendered, "đồng đội đầu hàng");
+    private void OnAllyDied(NPC who) => OnAllyDown(who, _allyKilled, "đồng đội bị hạ");
+
+    /// <summary>Một NPC bất kỳ bị hạ / đầu hàng: cùng phe và ở gần thì tụt morale.</summary>
+    private void OnAllyDown(NPC who, float amount, string reason)
     {
-        if (who == null) return;
-        foreach (NPC npc in NPC.Active.ToArray())
-        {
-            if (npc == null || npc == who || npc.Team != who.Team || npc.IsDead || npc.IsSurrendered || !npc.TryGetComponent(out NPCMorale morale)) continue;
-            if (!NPCConditionUtils.IsWithin(npc.transform.position, who.transform.position, morale._allyRadius)) continue;
-            morale.Pressure(killed ? morale._allyKilled : morale._allySurrendered, killed ? "đồng đội bị hạ" : "đồng đội đầu hàng");
-        }
+        if (who == null || who == _npc || who.Team != _npc.Team || _npc.IsDead || _npc.IsSurrendered) return;
+        if (!NPCConditionUtils.IsWithin(transform.position, who.transform.position, _allyRadius)) return;
+        Pressure(amount, reason);
     }
 
-    // ---------- Nội bộ ----------
+    /// <summary>Bị flashbang làm choáng: tụt morale theo cường độ.</summary>
+    private void OnStunned(NPCStun stun, float intensity)
+    {
+        if (stun != null && stun.gameObject == gameObject) Pressure(stun.MoralePressure * intensity, "bị choáng");
+    }
 
     private void OnDamaged(float amount)
     {
@@ -382,14 +393,6 @@ public class NPCMorale : MonoBehaviour
         foreach (VRSwat.Grenades.Flashbang flash in FindObjectsByType<VRSwat.Grenades.Flashbang>(FindObjectsSortMode.None))
             if (flash != null && (flash.transform.position - center).sqrMagnitude <= maxOffset * maxOffset) return true;
         return false;
-    }
-
-    /// <summary>Không có vật cản giữa from và to (vật chắn thuộc ignore thì bỏ qua). NPCStun / NPCHearing dùng chung.</summary>
-    public static bool ClearPath(Vector3 from, Vector3 to, Transform ignore)
-    {
-        if (!Physics.Linecast(from, to, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            return true;
-        return hit.transform.IsChildOf(ignore);
     }
 
     private static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)

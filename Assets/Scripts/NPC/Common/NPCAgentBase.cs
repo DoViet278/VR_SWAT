@@ -19,6 +19,11 @@ using UnityEngine.Serialization;
 /// - Đầu hàng / còng: Surrender, Restrain, Flinch (khuôn chung + hook cho lớp con), IsSurrendered, IsRestrained.
 /// - Giọng nói: Say. Thông số dùng chung: ApplyAgentStats(AgentStats).
 ///
+/// - Trả lời cho các component phản xạ chung (NPCNoiseAttention, NPCIdleVariety, NPCStun, NPCBodies...): MayAttendNoise,
+///   IsRelaxed, MayLowerGun, HeldByObject, RunsGraphWhenSurrendered, NotifyStunEnded, Speak. Component chung hỏi qua đây, KHÔNG
+///   hỏi "có phải Hostage / Teammate không": lớp cha và phần chung không biết tên lớp con.
+/// - All: mọi agent đang bật (NPC.Active / Hostage.Active là danh sách riêng từng loại).
+///
 /// Mọi hành vi riêng (chọn mục tiêu, nấp, sợ hãi, đầu hàng...) vẫn ở lớp con và ở các component ghép thêm (composition):
 /// NPCLocomotion, NPCStun, NPCHearing, NPCMorale, Teammate... Không kế thừa thêm tầng nào nữa.
 /// Tên trường serialize giữ nguyên như khi còn nằm ở lớp con (_maxHealth, _hitBeforeDeathMax, _behaviorAgent, _target,
@@ -92,13 +97,34 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
 
     protected virtual void Reset() => _behaviorAgent = GetComponent<BehaviorGraphAgent>();
 
-    /// <summary>Lấy các tham chiếu chung và hồi đầy máu. Lớp con gọi trong Awake (sau khi chép Stats).</summary>
+    /// <summary>Mọi agent (nghi phạm, đồng đội, con tin) đang bật trong scene.</summary>
+    public static readonly List<NPCAgentBase> All = new();
+
+    protected virtual void OnEnable() => All.Add(this);
+    protected virtual void OnDisable() => All.Remove(this);
+
+    /// <summary>
+    /// Lấy các tham chiếu chung, hồi đầy máu, ghi tuyến tuần tra đặt lúc sinh (SetSpawnRoute) lên Blackboard. Lớp con gọi
+    /// trong Awake (sau khi chép Stats).
+    /// </summary>
     protected void InitAgent()
     {
         if (_behaviorAgent == null) _behaviorAgent = GetComponent<BehaviorGraphAgent>();
         _animator = GetComponentInChildren<Animator>();
         _body = GetComponent<CapsuleCollider>();
+        if (_voice == null) _voice = GetComponent<CharacterVoice>();
         _health = _maxHealth;
+        if (_hasSpawnRoute) Set(WayPointsVar, new List<GameObject>(_wayPoints));
+    }
+
+    /// <summary>Gắn các component phản xạ mọi NPC đều có (chưa có thì thêm). Lớp con gọi cuối Awake.</summary>
+    protected void EnsureSharedComponents()
+    {
+        NPCWorldListener.Ensure(); // tiếng súng người chơi / tiếng cửa -> NPCHearing
+        NPCFurnitureObstacles.Ensure(); // đồ thấp (bàn trà...): đi vòng, không leo lên
+        NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
+        NPCGrounding.Ensure(gameObject); // chân, gối đặt đúng trên sàn thật ở mọi tư thế
+        NPCIdleVariety.Ensure(gameObject); // đứng im lâu: phát idle ngẫu nhiên (nhìn quanh, đổi chân, kiểm tra súng...)
     }
 
     /// <summary>Chép phần thông số chung (AgentStats) vào agent. Lớp con gọi trong ApplyStats của nó.</summary>
@@ -121,7 +147,19 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     public float ViewAngle => _viewAngle;
     public List<GameObject> WayPoints => _wayPoints;
 
-    /// <summary>Waypoint đang đi tới, do GetNextWayPoint ghi và MoveToWayPoint đọc khi ô chưa nối Blackboard.</summary>
+    /// <summary>Mỗi lượt quét nhìn thấy / chọn mục tiêu cách nhau ngần này (giây).</summary>
+    protected const float PerceptionInterval = 0.1f;
+
+    private bool _hasSpawnRoute;
+
+    /// <summary>Đặt tuyến tuần tra lúc sinh NPC (MainMissionController): được ưu tiên hơn WayPoints trên Blackboard.</summary>
+    public void SetSpawnRoute(IEnumerable<GameObject> route)
+    {
+        _wayPoints = new List<GameObject>(route);
+        _hasSpawnRoute = true;
+    }
+
+    /// <summary>Waypoint đang đi tới, do NPCHasNextWayPoint ghi và NPCMoveToWayPoint đọc khi ô chưa nối Blackboard.</summary>
     public GameObject CurrentWayPoint { get; set; }
 
     /// <summary>Đang nhìn thấy Target (cập nhật mỗi lượt quét của lớp con).</summary>
@@ -133,6 +171,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     /// <summary>
     /// WayPoints: Blackboard của prefab không giữ được object trong scene nên thường là list toàn phần tử None.
     /// Chỉ lấy list Blackboard khi có ít nhất 1 waypoint thật, không thì dùng list gán trong Inspector.
+    /// Đã có tuyến đặt lúc sinh (SetSpawnRoute) thì không lấy list Blackboard.
     /// Luôn bỏ phần tử None và ghi lại Blackboard để graph (ô WayPoints có nối biến) đọc đúng list.
     /// Trả false nếu Blackboard không có biến WayPoints.
     /// </summary>
@@ -140,7 +179,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     {
         _wayPoints.RemoveAll(w => w == null);
         if (!TryGetVariable(WayPointsVar, out BlackboardVariable wayPoints)) return false;
-        if (wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
+        if (!_hasSpawnRoute && wayPoints.ObjectValue is List<GameObject> list && list.Exists(w => w != null))
             _wayPoints = list.FindAll(w => w != null);
         Set(WayPointsVar, new List<GameObject>(_wayPoints));
         return true;
@@ -199,7 +238,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
             ApplyDamage(DamageInfo.Explosion(damage, center, source));
             return;
         }
-        Transform head = Teammate.PlayerHead;
+        Transform head = PlayerRig.Head;
         GameObject fallback = source != null ? source : ShotFallbackOrigin;
         Vector3 from = head != null ? head.position : fallback != null ? fallback.transform.position : hit.point + hit.normal;
 
@@ -435,6 +474,26 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     /// <summary>NPCStun báo vừa bị choáng.</summary>
     public abstract void NotifyStunned();
 
+    /// <summary>NPCStun báo hết choáng (kể cả khi hết vì chết / đầu hàng).</summary>
+    public virtual void NotifyStunEnded() { }
+
+    // ---------- Trả lời cho các component phản xạ chung (lớp con ghi đè phần khác nhau) ----------
+
+    /// <summary>Được quay mặt về hướng tiếng súng lúc này (NPCNoiseAttention).</summary>
+    public virtual bool MayAttendNoise => !IsDead && !IsSurrendered;
+
+    /// <summary>Đang rảnh: được phát idle ngẫu nhiên (NPCIdleVariety).</summary>
+    public virtual bool IsRelaxed => !IsDead && !IsDying && !IsSurrendered;
+
+    /// <summary>Đang giơ súng canh nhưng được tạm hạ súng để phát idle (NPCIdleVariety).</summary>
+    public virtual bool MayLowerGun => false;
+
+    /// <summary>Ai đang giữ sát người này (con tin bị khống chế). Hai bên không chặn nhau, người bị giữ không tự tránh đường.</summary>
+    public virtual GameObject HeldByObject => null;
+
+    /// <summary>Đầu hàng rồi Behavior Graph vẫn chạy (con tin chờ còng). false: NPC tự lo, NPCStun không bật lại graph.</summary>
+    public virtual bool RunsGraphWhenSurrendered => false;
+
     // ---------- Giọng nói ----------
 
     /// <summary>Nói một câu qua CharacterVoice (không có CharacterVoice / chưa có clip thì bỏ qua). CharacterVoice lo ưu tiên, cooldown.</summary>
@@ -443,6 +502,9 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         if (_voice == null && !TryGetComponent(out _voice)) return false;
         return _voice.Play(line);
     }
+
+    /// <summary>Nói theo vai trò đang có (VoiceReactions). Mặc định như Say.</summary>
+    public virtual void Speak(VoiceLine line) => Say(line);
 
     // ---------- Blackboard ----------
 

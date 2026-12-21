@@ -152,7 +152,14 @@ public class NPCWeaponWallAvoid : MonoBehaviour
     private void LateUpdate()
     {
         // Animator bị cull (không camera nào thấy NPC) thì không ghi lại xương mỗi frame: chỉnh xương lúc đó sẽ cộng dồn.
-        if (!AnimatorWritesBones()) return;
+        // Không đo được thì cũng không được giữ mãi trạng thái "đang vướng" (nghi phạm sau lưng người chơi sẽ không bao giờ bắn).
+        if (!AnimatorWritesBones())
+        {
+            Blocked = false;
+            _target = default;
+            Smooth(Time.deltaTime);
+            return;
+        }
         NPCWeapon weapon = _holder != null ? _holder.Weapon : null;
         bool active = weapon != null && !_holder.IsStowed && weapon.Muzzle != null && weapon.transform.IsChildOf(_hand)
                       && (_agent == null || !_agent.IsDead);
@@ -612,11 +619,13 @@ public class NPCWeaponWallAvoid : MonoBehaviour
         if (len < 1e-3f) return false;
         int n = Physics.SphereCastNonAlloc(from, _radius, dir, s_Hits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         bool blocked = false;
+        Transform person = _holder != null ? _holder.HeldAtGunpoint : null;
         for (int i = 0; i < n; i++)
         {
             RaycastHit h = s_Hits[i];
             Collider c = h.collider;
             if (c == null || c.transform.IsChildOf(transform.root)) continue;
+            if (person != null && c.transform.IsChildOf(person)) continue; // cố ý kề súng vào người này
             Rigidbody rb = c.attachedRigidbody;
             if (rb != null && !rb.isKinematic && rb.mass < 2f) continue; // vỏ đạn, đồ vật nhỏ: không cản
             float d = h.distance <= 0f && h.point == Vector3.zero ? 0f : h.distance; // bắt đầu đã chồng lấn

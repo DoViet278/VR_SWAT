@@ -27,7 +27,7 @@ public static class FlashStunPlayModeTests
         {
             Vector3 dir = Quaternion.Euler(0f, k * 30f * (k % 2 == 0 ? 1f : -1f), 0f) * p.transform.forward;
             pos = eye + dir * dist - Vector3.up * 0.6f;
-            if (!NPCMorale.ClearPath(pos, eye, p.transform)) continue;
+            if (!NPCConditionUtils.ClearPath(pos, eye, p.transform)) continue;
             if (!Physics.Raycast(pos, Vector3.down, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
             return true;
         }
@@ -152,7 +152,7 @@ public static class FlashStunPlayModeTests
         temp.Add(table);
         yield return 0.5f;
         Physics.SyncTransforms();
-        bool oldBlocked = !NPCMorale.ClearPath(floorFlash, NPCConditionUtils.EyeOf(back.gameObject), back.transform);
+        bool oldBlocked = !NPCConditionUtils.ClearPath(floorFlash, NPCConditionUtils.EyeOf(back.gameObject), back.transform);
         T.DetonateFlashbang(floorFlash);
         T.Check(NPCStun.IsStunnedObject(front.gameObject), "người đứng trước (flash dưới sàn sau bàn thấp): bị choáng");
         T.Check(NPCStun.IsStunnedObject(back.gameObject), $"người đứng sau lưng người khác: vẫn bị choáng (cách kiểm tra cũ: bị chắn = {oldBlocked})");

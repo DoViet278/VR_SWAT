@@ -43,7 +43,7 @@ public static class CombatAwarenessPlayModeTests
         foreach (Hostage h in Hostage.Active.ToList()) h.gameObject.SetActive(false);
         T.MovePlayerAway(enemy.transform.position, 45f);
         enemy.SetMaxHealth(100000f); // không chết vì đạn của đồng đội trong lúc test
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
         NPCWeaponHolder enemyGun = enemy.GetComponentInChildren<NPCWeaponHolder>();
         if (!T.Check(enemyGun != null && enemyGun.HasWeapon, "Enemy có súng")) yield break;
 
@@ -97,7 +97,7 @@ public static class CombatAwarenessPlayModeTests
         SetGraph(enemy, false);
         NPCActionUtils.Stop(enemy.GetComponent<NavMeshAgent>());
         yield return 1f;
-        if (!T.Check(TryFindBehind(enemy.gameObject, 4f, 7f, out Vector3 spot), "có chỗ cho B trước mặt Enemy")) yield break;
+        if (!T.Check(TryFindBehind(enemy.gameObject, 4f, 7f, out Vector3 spot), $"có chỗ cho B trước mặt Enemy (Enemy ở {enemy.transform.position})")) yield break;
         // B đứng quay lưng về Enemy.
         Warp(b, spot);
         Face(b.gameObject, b.transform.position + (b.transform.position - enemy.transform.position));
@@ -215,7 +215,7 @@ public static class CombatAwarenessPlayModeTests
         foreach (float yaw in new[] { 90f, -90f, 70f, -70f, 110f, -110f, 50f, -50f, 130f, -130f })
         {
             Vector3 p = ear + Quaternion.Euler(0f, yaw, 0f) * go.transform.forward * dist;
-            if (NPCMorale.ClearPath(p, ear, go.transform)) { shot = p; return true; }
+            if (NPCConditionUtils.ClearPath(p, ear, go.transform)) { shot = p; return true; }
         }
         shot = default;
         return false;
@@ -239,7 +239,7 @@ public static class CombatAwarenessPlayModeTests
             for (int k = 0; k < 12; k++)
             {
                 Vector3 dir = Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward;
-                if (!NPCMorale.ClearPath(ear + dir * dist, ear, go.transform)) continue;
+                if (!NPCConditionUtils.ClearPath(ear + dir * dist, ear, go.transform)) continue;
                 if (go.TryGetComponent(out NavMeshAgent agent) && agent.enabled) agent.Warp(hit.position);
                 else go.transform.position = hit.position;
                 go.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(0f, -90f, 0f) * dir);

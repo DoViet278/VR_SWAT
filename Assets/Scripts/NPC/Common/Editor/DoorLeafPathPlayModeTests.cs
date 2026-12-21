@@ -31,6 +31,9 @@ public static class DoorLeafPathPlayModeTests
             if (m.TryGetComponent(out BehaviorGraphAgent g)) g.enabled = false;
             if (m != mate) m.gameObject.SetActive(false);
         }
+        // Nghi phạm trong scene thấy là bắn chết người đang đo.
+        foreach (NPC n in NPC.Active.ToList())
+            if (n != null && n.Team == Team.Suspect) n.gameObject.SetActive(false);
         NavMeshAgent agent = mate.GetComponent<NavMeshAgent>();
         NPCActionUtils.SetupLocomotion(mate.gameObject, null);
         List<DoorController> doors = DoorController.All.Where(d => d != null && d.stackLeft != null && d.clearLeft != null)

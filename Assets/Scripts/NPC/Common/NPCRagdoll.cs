@@ -55,7 +55,7 @@ public class NPCRagdoll : MonoBehaviour
     private readonly Dictionary<Transform, Vector3> _prevPos = new();
     private Transform[] _tracked = System.Array.Empty<Transform>();
 
-    /// <summary>Gọi khi NPC chết (DieAction.Kill / Hostage): chờ anim chết rồi chuyển ragdoll. Gọi lại không có tác dụng.</summary>
+    /// <summary>Gọi khi NPC chết (NPCDieAction.Kill / Hostage): chờ anim chết rồi chuyển ragdoll. Gọi lại không có tác dụng.</summary>
     public static NPCRagdoll Begin(GameObject npc)
     {
         if (npc == null) return null;
@@ -292,8 +292,7 @@ public class NPCRagdoll : MonoBehaviour
         var roots = new HashSet<Transform>();
         if (SwatPlayerHealth.Instance != null) roots.Add(SwatPlayerHealth.Instance.transform.root);
         if (Camera.main != null) roots.Add(Camera.main.transform.root); // XR Origin
-        foreach (NPC n in NPC.Active) if (n != null && !n.IsDead) roots.Add(n.transform);
-        foreach (Hostage h in Hostage.Active) if (h != null && !h.IsDead) roots.Add(h.transform);
+        foreach (NPCAgentBase a in NPCAgentBase.All) if (a != null && !a.IsDead) roots.Add(a.transform);
         roots.Remove(transform);
 
         foreach (Transform root in roots)

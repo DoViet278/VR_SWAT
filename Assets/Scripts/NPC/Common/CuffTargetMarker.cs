@@ -83,15 +83,13 @@ public class CuffTargetMarker : MonoBehaviour
     private void OnEnable()
     {
         Active.Add(this);
-        if (_cuff is NPCCuffable e) e.CuffAnimFinished += OnEnemyCuffFinished;
-        else if (_cuff is HostageCuffable h) h.CuffAnimFinished += OnHostageCuffFinished;
+        if (_cuff != null) _cuff.AnyCuffAnimFinished += Unlock;
     }
 
     private void OnDisable()
     {
         Active.Remove(this);
-        if (_cuff is NPCCuffable e) e.CuffAnimFinished -= OnEnemyCuffFinished;
-        else if (_cuff is HostageCuffable h) h.CuffAnimFinished -= OnHostageCuffFinished;
+        if (_cuff != null) _cuff.AnyCuffAnimFinished -= Unlock;
         SetState(MarkerState.Hidden);
     }
 
@@ -99,9 +97,6 @@ public class CuffTargetMarker : MonoBehaviour
     {
         if (_root != null) Destroy(_root);
     }
-
-    private void OnEnemyCuffFinished(NPCCuffable _) => Unlock();
-    private void OnHostageCuffFinished(HostageCuffable _) => Unlock();
 
     private void Unlock()
     {
@@ -202,8 +197,8 @@ public class CuffTargetMarker : MonoBehaviour
         }
     }
 
-    private static void OnToolCuffed(HandcuffTool tool, HostageCuffable target) => LockFromTool(target);
-    private static void OnToolCuffed(HandcuffTool tool, NPCCuffable target) => LockFromTool(target);
+    // Một hàm cho cả hai event (Cuffed, CuffedEnemy) của HandcuffTool: tham số là lớp cha nên nhận được mọi loại.
+    private static void OnToolCuffed(HandcuffTool tool, CuffableBase target) => LockFromTool(target);
 
     private static void LockFromTool(CuffableBase target)
     {

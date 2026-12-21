@@ -27,7 +27,7 @@ using UnityEngine.AI;
 ///   đạt MinDamageFraction thì vẫn ném phương án an toàn tốt nhất (điểm nổ gần Player nhất). Chỉ không ném khi
 ///   mọi phương án đều đâm tường / nổ trúng mình hoặc đồng đội -> NPC núp, xét lại mỗi ReplanInterval giây.
 ///   Tắt: không đạt MinDamageFraction thì để dành bom, núp chờ Player bước vào chỗ ném tới được.
-/// - Ném xong: trong Cooldown giây không ném nữa nên IsOutOfAmmo đúng -> NPC đi nấp (HideNoAmmo).
+/// - Ném xong: trong Cooldown giây không ném nữa nên IsOutOfAmmo đúng -> NPC đi nấp (EnemyHideWhenOutOfAmmo).
 /// - Lúc bom rời tay: lập kế hoạch lại từ vị trí tay thật và vị trí Player mới nhất; không được thì dùng
 ///   điểm rơi đã chọn lúc quyết định.
 /// - Ném hết bom: IsOutOfAmmo đúng hẳn, NPC núp vào Cover gần nhất để trốn Player.
@@ -286,7 +286,7 @@ public class NPCGrenadeThrower : MonoBehaviour
         return _plan.Valid || Why($"không có đường ném (Player cách {distance:F1}m): {LastPlanReport}");
     }
 
-    /// <summary>Kế hoạch ném hiện tại cần NPC bước tới ThrowPosition trước (ThrowGrenadeAction lo việc di chuyển).</summary>
+    /// <summary>Kế hoạch ném hiện tại cần NPC bước tới ThrowPosition trước (EnemyThrowGrenadeAction lo việc di chuyển).</summary>
     public bool NeedsReposition { get; private set; }
     public Vector3 ThrowPosition { get; private set; }
 

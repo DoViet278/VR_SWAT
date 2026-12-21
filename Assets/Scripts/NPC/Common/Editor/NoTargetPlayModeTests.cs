@@ -61,7 +61,7 @@ public static class NoTargetPlayModeTests
         enemy.WayPoints.AddRange(wps);
         yield return 0.2f;
         graph.SetVariableValue(NPC.WayPointsVar, new List<GameObject>(wps));
-        if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false; // không đầu hàng
+        if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false; // không đầu hàng
         enemy.SetMaxHealth(100000f);
         yield return 1f;
 
@@ -108,7 +108,7 @@ public static class NoTargetPlayModeTests
         float lastShot = enemy.GetComponentInChildren<NPCWeaponHolder>()?.LastFireTime ?? 0f;
         for (float t = 0f; t < 10f; t += 0.2f) { yield return 0.2f; travelled += Flat(go.transform.position - prev); prev = go.transform.position; }
         T.Check(travelled > 2f, $"về hành vi mặc định: đi tuần tra ({travelled:0.0} m trong 10 s)");
-        T.Check(!enemy.IsCrouching && !enemy.IsInCover, "đứng dậy, không ngồi nấp");
+        T.Check(!enemy.IsCrouching && !EnemyCover.Of(enemy).IsInCover, "đứng dậy, không ngồi nấp");
         T.Check((enemy.GetComponentInChildren<NPCWeaponHolder>()?.LastFireTime ?? 0f) <= lastShot, "không bắn nữa");
 
         // Người chơi chết (chỉ khi scene có SwatPlayerHealth).
@@ -168,7 +168,7 @@ public static class NoTargetPlayModeTests
             NPC enemy = go.GetComponent<NPC>();
             yield return 0.1f;
             if (go.TryGetComponent(out BehaviorGraphAgent eg)) eg.enabled = false; // đứng yên cầm súng
-            if (enemy.MoraleComponent != null) enemy.MoraleComponent.enabled = false;
+            if (NPCMorale.Of(enemy) != null) NPCMorale.Of(enemy).enabled = false;
 
             float engaged = -1f;
             for (float t = 0f; t < 6f; t += 0.1f) { yield return 0.1f; if (a.HasEnemyTarget) { engaged = t; break; } }

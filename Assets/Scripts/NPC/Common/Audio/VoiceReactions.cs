@@ -22,8 +22,6 @@ public static class VoiceReactions
         NPC.AnySurrendered += OnSurrendered;
         NPC.AnyDied -= OnDied;
         NPC.AnyDied += OnDied;
-        Teammate.Died -= OnTeammateDied;
-        Teammate.Died += OnTeammateDied;
         SwatPlayerHealth.Died -= OnPlayerDied;
         SwatPlayerHealth.Died += OnPlayerDied;
     }
@@ -39,14 +37,14 @@ public static class VoiceReactions
 
     private static void OnDied(NPC npc)
     {
-        if (npc == null || npc.Team != Team.Suspect) return;
+        if (npc == null) return;
+        if (npc.IsPolice)
+        {
+            CopDown(npc.transform.position);
+            return;
+        }
         Say(VoiceLine.SuspectDown, Team.Police, npc.transform.position, npc, Chance);
         Say(VoiceLine.AllyDown, Team.Suspect, npc.transform.position, npc, Chance);
-    }
-
-    private static void OnTeammateDied(Teammate mate)
-    {
-        if (mate != null) CopDown(mate.transform.position);
     }
 
     private static void OnPlayerDied(SwatPlayerHealth player)
@@ -76,9 +74,7 @@ public static class VoiceReactions
         }
         if (speaker == null) return;
 
-        // Đồng đội nói qua Teammate để có log / OnSay như mọi câu khác.
-        if (speaker.TryGetComponent(out Teammate mate)) mate.Say(line.ToString(), line);
-        else speaker.Say(line);
+        speaker.Speak(line); // đồng đội: nói qua vai trò Teammate để có log / OnSay như mọi câu khác
         NextAllowed[line] = Time.time + Cooldown;
     }
 }

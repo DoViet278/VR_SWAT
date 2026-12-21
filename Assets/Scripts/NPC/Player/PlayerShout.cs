@@ -129,7 +129,7 @@ public class PlayerShout : MonoBehaviour
 
         ObserverManager.InvokeEvent(CONST.PLAYER_SHOUT, mouth.position);
         Shouted?.Invoke(mouth.position, _radius, _throughWallsRadius);
-        NPCHearing.Report(mouth.position, _radius, NoiseType.Shout, transform.root.gameObject);
+        NPCHearing.Report(mouth.position, _radius, NoiseType.Shout, PlayerRig.Player);
         return Compliance.Order(mouth.position, _radius, _throughWallsRadius,
             issuer: GameObject.FindWithTag(NPCTags.Player)); // nghi phạm + con tin
     }

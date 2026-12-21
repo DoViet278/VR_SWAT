@@ -118,9 +118,11 @@ public static class NPCBodies
     private static bool Ignore(NPCLocomotion self, Body other)
     {
         if (other.Npc == null || self == null) return false;
-        if (self.TryGetComponent(out Hostage hs) && hs.IsHeld && hs.HeldBy != null && hs.HeldBy.gameObject == other.Npc.gameObject) return true;
-        return other.Npc.TryGetComponent(out Hostage ho) && ho.IsHeld && ho.HeldBy != null && ho.HeldBy.gameObject == self.gameObject;
+        return IsHeldBy(self, other.Npc) || IsHeldBy(other.Npc, self);
     }
+
+    private static bool IsHeldBy(NPCLocomotion who, NPCLocomotion holder) =>
+        who.TryGetComponent(out NPCAgentBase agent) && agent.HeldByObject == holder.gameObject;
 
     /// <summary>
     /// Điểm đi vòng qua người đang chặn: thử 2 bên (cạnh người đó và nhích lên trước một chút), điểm phải trên NavMesh,

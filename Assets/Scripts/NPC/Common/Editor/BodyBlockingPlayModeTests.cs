@@ -35,7 +35,7 @@ public static class BodyBlockingPlayModeTests
         Teammate lead = Teammate.Active.FirstOrDefault(t => t.Slot == 0);
         Teammate other = Teammate.Active.FirstOrDefault(t => t != lead);
         Hostage hostage = T.FirstHostage();
-        Transform cam = Teammate.PlayerHead;
+        Transform cam = PlayerRig.Head;
         DoorController door = DoorController.All.FirstOrDefault(d => d != null && d.name == DoorName);
         if (!T.Check(lead != null && hostage != null && cam != null && door != null, "scene có đồng đội, con tin, người chơi, cửa Door_Room_1")) yield break;
         squad.Invulnerable = true;

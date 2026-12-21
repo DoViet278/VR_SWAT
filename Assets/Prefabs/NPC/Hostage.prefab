@@ -2449,16 +2449,6 @@ MonoBehaviour:
   OnScared:
     m_PersistentCalls:
       m_Calls: []
-  OnSurrendered:
-    m_PersistentCalls:
-      m_Calls: []
-  OnRestrained:
-    m_PersistentCalls:
-      m_Calls: []
-  OnDied:
-    m_PersistentCalls:
-      m_Calls: []
-  _behaviorAgent: {fileID: 3426576915593216614}
 --- !u!114 &3725954714764272435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2476,6 +2466,7 @@ MonoBehaviour:
   _turnSpeed: 90
   _alwaysFacePlayer: 0
   _turnAwayWhenCuffing: 1
+  _turnAwayTimeout: 4
   _cuffTime: 1
   _maxHandDistance: 0.45
   _cuffsPrefab: {fileID: 2644513676205450714, guid: 4e7e852c557db1e4fb509d48aca31ac2, type: 3}

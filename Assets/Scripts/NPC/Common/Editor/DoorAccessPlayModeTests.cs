@@ -127,13 +127,13 @@ public static class DoorAccessPlayModeTests
             Teammate who = m;
             m.OnSay.AddListener(s =>
             {
-                Transform head = Teammate.PlayerHead;
+                Transform head = PlayerRig.Head;
                 said.Add((who, s, head != null ? Flat(who.transform.position - head.position) : -1f));
             });
         }
         bool lockedEvent = false;
         squad.OnDoorLocked.AddListener(d => lockedEvent |= d == door);
-        Transform ph = Teammate.PlayerHead;
+        Transform ph = PlayerRig.Head;
         if (!T.Check(squad.Issue(SquadCommand.OpenDoor, door, null, ph != null ? ph.position : playerSpot), $"Open Door cửa khóa: ra lệnh được ({squad.LastRejectReason})")) yield break;
 
         Vector3 handleSide = doorway + outward * 0.6f;

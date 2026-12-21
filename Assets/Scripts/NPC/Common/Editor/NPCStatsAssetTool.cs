@@ -10,7 +10,7 @@ using UnityEngine;
 ///
 /// NPC: các biến Blackboard đang ghi đè trên prefab (AttackRange, Damage, ViewDistance...) là giá trị đang có hiệu lực
 /// (cách cũ: Blackboard ưu tiên hơn Inspector), nên được chép vào Stats thay cho giá trị Inspector.
-/// Đồng đội: máu / giáp / hệ số sát thương của NPC lấy từ Teammate (Teammate vẫn ghi đè lúc vào màn), để hai asset khớp nhau.
+/// Đồng đội: máu / giáp / sát thương chỉ nằm trong NPCStats, TeammateStats không có các trường này.
 /// Asset đã có thì giữ nguyên (không ghi đè chỉnh sửa của người dùng), chỉ gán lại.
 /// </summary>
 public static class NPCStatsAssetTool
@@ -140,16 +140,6 @@ public static class NPCStatsAssetTool
             if (vars.TryGetValue(NPC.CoverTagVar, out SerializedProperty tag) && tag.propertyType == SerializedPropertyType.String
                 && !string.IsNullOrEmpty(tag.stringValue))
                 stats.FindProperty("_coverTag").stringValue = tag.stringValue;
-        }
-
-        // Đồng đội: Teammate đặt máu / giáp / hệ số sát thương cho NPC lúc vào màn.
-        if (npc.TryGetComponent(out Teammate teammate))
-        {
-            var t = new SerializedObject(teammate);
-            stats.FindProperty("_maxHealth").floatValue = t.FindProperty("_maxHealth").floatValue;
-            stats.FindProperty("_bodyArmor").floatValue = t.FindProperty("_bodyArmor").floatValue;
-            stats.FindProperty("_helmet").floatValue = t.FindProperty("_helmet").floatValue;
-            stats.FindProperty("_damageTakenScale").floatValue = t.FindProperty("_damageScale").floatValue;
         }
     }
 

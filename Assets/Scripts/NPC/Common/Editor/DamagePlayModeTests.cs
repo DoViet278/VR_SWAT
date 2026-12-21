@@ -29,7 +29,7 @@ public static class DamagePlayModeTests
         T.Check(player != null, $"SwatPlayerHealth tự gắn lên người chơi ({(player != null ? player.name : "-")})");
         T.MovePlayerAway(enemy.transform.position);
 
-        // ---------- 1. Đồng đội: máu 150 + giáp ----------
+        // ---------- 1. Đồng đội: máu 100 + giáp (Teammate_NPCStats) ----------
         SquadController.GetOrCreate(); // nghe Teammate.Died -> "Officer down!"
         List<Teammate> mates = T.ShowTeammates();
         Teammate alpha = mates.FirstOrDefault(m => m.Slot == 0) ?? mates.FirstOrDefault();
@@ -39,9 +39,9 @@ public static class DamagePlayModeTests
         var said = new List<string>();
         alpha.OnSay.AddListener(s => said.Add(s));
         NPC a = alpha.Npc;
-        T.Check(Mathf.Approximately(a.MaxHealth, 150f) && Mathf.Approximately(a.Health, 150f), $"Teammate: máu 150 ({a.Health:0}/{a.MaxHealth:0})");
+        T.Check(Mathf.Approximately(a.MaxHealth, 100f) && Mathf.Approximately(a.Health, 100f), $"Teammate: máu 100 ({a.Health:0}/{a.MaxHealth:0})");
         Damage.Apply(alpha.gameObject, DamageInfo.Bullet(25f, enemy.transform.position).WithZone(HitZone.Torso));
-        T.Check(Near(a.Health, 150f - 12.5f), $"Teammate: đạn 25 trúng thân, giáp 50% -> mất 12.5 (còn {a.Health:0.##})");
+        T.Check(Near(a.Health, 100f - 12.5f), $"Teammate: đạn 25 trúng thân, giáp 50% -> mất 12.5 (còn {a.Health:0.##})");
         float h0 = a.Health;
         Damage.Apply(alpha.gameObject, DamageInfo.Bullet(25f, enemy.transform.position).WithZone(HitZone.Head));
         T.Check(Near(a.Health, h0 - 25f * 3f * 0.65f), $"Teammate: trúng đầu x3, mũ 35% -> mất 48.75 (còn {a.Health:0.##})");

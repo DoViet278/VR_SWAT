@@ -53,7 +53,6 @@ public class NPCStun : MonoBehaviour
     public static event Action<NPCStun, float> AnyStunned;
 
     private NPC _npc;
-    private Hostage _hostage;
     private NPCAgentBase _agentBase; // NPC hoặc Hostage: phần chung (chết, đầu hàng, giật mình, đe dọa)
     private BehaviorGraphAgent _graph;
     private NavMeshAgent _agent;
@@ -72,6 +71,9 @@ public class NPCStun : MonoBehaviour
     /// <summary>Cộng vào ngưỡng đầu hàng lúc đang choáng (0 nếu không choáng).</summary>
     public float ComplyBonus => _stunned ? _complyBonus * Mathf.Max(0.5f, Intensity) : 0f;
 
+    /// <summary>Morale bị trừ khi choáng ở cường độ 1 (NPCMorale đọc khi nghe AnyStunned).</summary>
+    public float MoralePressure => _moralePressure;
+
     public float Resistance
     {
         get => _resistance;
@@ -85,8 +87,7 @@ public class NPCStun : MonoBehaviour
     {
         if (radius <= 0f) return;
         var targets = new List<GameObject>();
-        foreach (NPC npc in NPC.Active) if (npc != null && !npc.IsDead) targets.Add(npc.gameObject);
-        foreach (Hostage h in Hostage.Active) if (h != null && !h.IsDead) targets.Add(h.gameObject);
+        foreach (NPCAgentBase agent in NPCAgentBase.All) if (agent != null && !agent.IsDead) targets.Add(agent.gameObject);
         foreach (GameObject go in targets) For(go).ReceiveFlash(center, radius);
     }
 
@@ -103,7 +104,6 @@ public class NPCStun : MonoBehaviour
     private void Awake()
     {
         _npc = GetComponent<NPC>();
-        _hostage = GetComponent<Hostage>();
         _agentBase = GetComponent<NPCAgentBase>();
         _graph = GetComponent<BehaviorGraphAgent>();
         _agent = GetComponent<NavMeshAgent>();
@@ -130,7 +130,7 @@ public class NPCStun : MonoBehaviour
         }
         HoldStill();
         CoverEyes();
-        // Giữ ngồi thụp suốt lúc choáng: hết báo động giữa chừng thì NPC tự đứng dậy (NPCProperties), ngồi lại ngay.
+        // Giữ ngồi thụp suốt lúc choáng: hết báo động giữa chừng thì NPC tự đứng dậy (NPC.Update), ngồi lại ngay.
         if (_crouchFallback && _npc != null && !_npc.IsCrouching) _npc.CrouchInPlace();
         if (Time.time >= _stunUntil) EndStun();
     }
@@ -198,9 +198,6 @@ public class NPCStun : MonoBehaviour
         _stunUntil = Mathf.Max(_stunUntil, Time.time + duration);
         Intensity = Mathf.Max(_stunned ? Intensity : 0f, intensity);
 
-        if (_npc != null && _npc.TryGetComponent(out NPCMorale morale))
-            morale.Pressure(_moralePressure * intensity, "bị choáng");
-
         if (!_stunned) BeginStun();
         if (_log) Debug.Log($"[Stun] {name}: choáng {intensity:0.00} trong {StunRemaining:0.0} s.", this);
         AnyStunned?.Invoke(this, intensity);
@@ -225,8 +222,6 @@ public class NPCStun : MonoBehaviour
             _crouchFallback = true; // controller chưa có anim che mắt: ngồi thụp tại chỗ
             _npc.CrouchInPlace();
         }
-        if (_hostage != null) _hostage.SetScared(true);
-
         if (_agentBase != null) _agentBase.NotifyStunned();
     }
 
@@ -236,17 +231,16 @@ public class NPCStun : MonoBehaviour
         Intensity = 0f;
         if (_holder != null) _holder.ReleaseLeftHand(); // thôi che mắt, tay trái về súng
         if (_hasStunnedParam && _animator != null) _animator.SetBool(StunnedHash, false);
-        if (_crouchFallback && _npc != null && !_npc.IsSurrendered && !_npc.IsDead) _npc.LeaveCover();
+        if (_crouchFallback && _npc != null && !_npc.IsSurrendered && !_npc.IsDead) _npc.StandUp();
         _crouchFallback = false;
-        if (_hostage != null && !_hostage.IsSurrendered) _hostage.SetScared(false);
+        if (_agentBase != null) _agentBase.NotifyStunEnded();
 
         if (_agent != null && _agent.enabled && _agent.isOnNavMesh) _agent.isStopped = false;
 
         // NPC đầu hàng / chết trong lúc choáng thì graph đã tắt hẳn (NPC tự lo), không bật lại.
         // Con tin thì graph vẫn chạy sau khi đầu hàng (nhánh chờ còng / bị còng), chỉ không bật lại khi đã chết.
-        bool npcDone = _npc != null && (_npc.IsDead || _npc.IsSurrendered);
-        bool hostageDone = _hostage != null && _hostage.IsDead;
-        if (_graph != null && !npcDone && !hostageDone && isActiveAndEnabled)
+        bool graphDone = IsDead || (Surrendered && !_agentBase.RunsGraphWhenSurrendered);
+        if (_graph != null && !graphDone && isActiveAndEnabled)
         {
             _graph.enabled = true;
             _graph.Restart();
@@ -305,7 +299,7 @@ public class NPCStun : MonoBehaviour
         if (c == null) return false;
         Transform t = c.transform;
         if (self != null && t.IsChildOf(self)) return false;
-        if (c.GetComponentInParent<NPCAgentBase>() != null || c.GetComponentInParent<Teammate>() != null) return false; // người
+        if (c.GetComponentInParent<NPCAgentBase>() != null) return false; // người
         if (c.GetComponentInParent<NPCWeapon>() != null || c.GetComponentInParent<VRGrenade>() != null) return false;   // súng, bom
         if (SwatPlayerHealth.Of(c.gameObject) != null) return false;                                                    // người chơi
         Camera cam = Camera.main;

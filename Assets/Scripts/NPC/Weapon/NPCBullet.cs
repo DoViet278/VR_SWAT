@@ -141,7 +141,7 @@ public class NPCBullet : MonoBehaviour
         if (target == null) return Vector3.zero;
         Vector3 jitter = Random.insideUnitSphere * 0.03f;
         SwatPlayerHealth player = SwatPlayerHealth.Of(target);
-        Transform head = player != null ? Teammate.PlayerHead : null;
+        Transform head = player != null ? PlayerRig.Head : null;
         if (head != null)
         {
             Vector3 h = head.position;
@@ -274,7 +274,7 @@ public class NPCBullet : MonoBehaviour
         SwatPlayerHealth player = SwatPlayerHealth.Instance;
         float playerDist = float.MaxValue;
         Vector3 playerPoint = default;
-        Transform head = Teammate.PlayerHead;
+        Transform head = PlayerRig.Head;
         bool shooterIsPlayer = player != null && _ignoreRoot != null && _ignoreRoot.root == player.transform.root;
         if (player != null && !player.IsDead && head != null && !shooterIsPlayer)
         {
@@ -342,7 +342,7 @@ public class NPCBullet : MonoBehaviour
         LastHitCollider = null;
         if (_payload.Damage > 0f)
         {
-            Transform head = Teammate.PlayerHead;
+            Transform head = PlayerRig.Head;
             HitZone zone = HitZone.Torso;
             if (head != null)
             {

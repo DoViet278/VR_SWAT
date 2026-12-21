@@ -12,10 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59a15dab130f3b3419f57e24db537934, type: 3}
   m_Name: Teammate_TeammateStats
   m_EditorClassIdentifier: Assembly-CSharp::TeammateStats
-  _maxHealth: 100
-  _bodyArmor: 0.5
-  _helmet: 0.35
-  _damageScale: 1
   _lowHealthRatio: 0.25
   _followDistance: 1.5
   _fileSpacing: 1.3
@@ -27,7 +23,6 @@ MonoBehaviour:
   _fireInterval: 0.12
   _burstPause: {x: 0.4, y: 0.8}
   _accuracy: 0.85
-  _damage: 50
   _safetyRadius: 0.3
   _sideStep: 1
   _fireAtThreat: 2
