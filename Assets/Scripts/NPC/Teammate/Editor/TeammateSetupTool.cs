@@ -440,6 +440,7 @@ public static class TeammateSetupTool
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+        NPCGearSetupTool.Apply(); // áp còng sát lưng, đặt lại các đồ đeo khác vừa dựng lại từ prefab
     }
 
     /// <summary>z (local của gốc) của mặt lưng ở độ cao height, đo trên mesh thân quanh cột sống.</summary>

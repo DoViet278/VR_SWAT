@@ -119,7 +119,8 @@ public class NPCWeaponHolder : MonoBehaviour
     private NPC _npc;
     private NPCWeaponWallAvoid _wallAvoid;
     private NPCGrenadeThrower _thrower;
-    private Transform _upperArm, _foreArm, _hand;
+    private Transform _clavicle, _upperArm, _foreArm, _hand;
+    private Transform[] _leftFingers;
     private float _ikWeight = 1f;
     private float _aimUntil;
     private GameObject _aimTarget;
@@ -194,6 +195,23 @@ public class NPCWeaponHolder : MonoBehaviour
         ? Vector3.Distance(_upperArm.position, _foreArm.position) + Vector3.Distance(_foreArm.position, _hand.position)
         : 0.6f;
 
+    [Header("Ngón tay trái ôm súng")]
+    [Tooltip("Góc xoay (độ, local) của 15 đốt ngón tay trái khi đỡ dưới ốp súng: cái, trỏ, giữa, áp út, út; mỗi ngón 3 đốt từ gốc ra ngọn. " +
+             "Khớp với điểm LeftHandGrip của NPC_Rifle.")]
+    [SerializeField] private Vector3[] _leftGripFingers =
+    {
+        new(25f, 353f, 340f), new(14f, 0f, 0f), new(10f, 0f, 0f),
+        new(3f, 0f, 3f), new(53f, 0f, 0f), new(29f, 0f, 0f),
+        new(38f, 0f, 3f), new(42f, 0f, 0f), new(23f, 0f, 0f),
+        new(42f, 0f, 4f), new(47f, 0f, 0f), new(25f, 0f, 0f),
+        new(41f, 0f, 6f), new(45f, 0f, 0f), new(25f, 0f, 0f),
+    };
+    [Tooltip("Tay trái chưa với tới súng thì đưa vai trái ra trước tối đa bấy nhiêu độ.")]
+    [SerializeField, Range(0f, 30f)] private float _maxShoulderReach = 25f;
+
+    // Hướng bàn tay (so với súng) lúc rời súng để vươn tới điểm khác: úp xuống, không ngửa như lúc đỡ súng.
+    private static readonly Quaternion ReachHandRotation = Quaternion.Euler(81.3f, 76.3f, 34.5f);
+
     /// <summary>Tay trái đang rời súng để vươn tới điểm khác (hoặc đang quay về súng).</summary>
     public bool IsReaching => _reachWanted || _reachWeight > 0f;
 
@@ -242,6 +260,10 @@ public class NPCWeaponHolder : MonoBehaviour
             _upperArm = _animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             _foreArm = _animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
             _hand = _animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            _clavicle = _animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
+            _leftFingers = new Transform[15];
+            for (int i = 0; i < _leftFingers.Length; i++)
+                _leftFingers[i] = _animator.GetBoneTransform(HumanBodyBones.LeftThumbProximal + i);
             _spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
             _chest = _animator.GetBoneTransform(HumanBodyBones.Chest);
             _upperChest = _animator.GetBoneTransform(HumanBodyBones.UpperChest);
@@ -549,10 +571,15 @@ public class NPCWeaponHolder : MonoBehaviour
         if (_ikWeight > 0f && _weapon != null && _weapon.LeftHandGrip != null)
         {
             Transform grip = _weapon.LeftHandGrip;
-            Vector3 targetPos = Vector3.Lerp(_hand.position, grip.position, _ikWeight * _ikPositionWeight);
-            Quaternion targetRot = Quaternion.Slerp(_hand.rotation, grip.rotation, _ikWeight * _ikRotationWeight);
+            float onGun = 1f - Mathf.SmoothStep(0f, 1f, _reachWeight); // vươn tay đi việc khác: thôi ôm súng
+            ExtendShoulder(grip.position, _ikWeight * _ikPositionWeight * onGun);
+            Vector3 hold = SlideToReach(grip.position);
+            Vector3 targetPos = Vector3.Lerp(_hand.position, hold, _ikWeight * _ikPositionWeight);
+            Quaternion gripRot = Quaternion.Slerp(_weapon.transform.rotation * ReachHandRotation, grip.rotation, onGun);
+            Quaternion targetRot = Quaternion.Slerp(_hand.rotation, gripRot, _ikWeight * _ikRotationWeight);
             SolveTwoBone(_upperArm, _foreArm, _hand, targetPos);
             _hand.rotation = targetRot;
+            WrapFingers(_ikWeight * _ikRotationWeight * onGun);
         }
         if (_reachWeight > 0f)
         {
@@ -560,6 +587,61 @@ public class NPCWeaponHolder : MonoBehaviour
             float w = Mathf.SmoothStep(0f, 1f, _reachWeight);
             SolveTwoBone(_upperArm, _foreArm, _hand, Vector3.Lerp(_hand.position, _reachPos, w));
         }
+    }
+
+    /// <summary>Điểm cầm xa hơn tầm tay: xoay xương đòn trái đưa vai ra trước vừa đủ để với tới (tối đa _maxShoulderReach độ).</summary>
+    private void ExtendShoulder(Vector3 target, float weight)
+    {
+        if (_clavicle == null || weight <= 0f || !AnimatorWritesBones()) return;
+        float reach = LeftArmLength * 0.99f;
+        if (Vector3.Distance(_upperArm.position, target) <= reach) return;
+        Vector3 pivot = _clavicle.position, arm = _upperArm.position - pivot;
+        Vector3 axis = Vector3.Cross(arm, target - pivot);
+        if (axis.sqrMagnitude < 1e-8f) return;
+        axis.Normalize();
+        float low = 0f, high = Mathf.Min(_maxShoulderReach, Vector3.Angle(arm, target - pivot));
+        for (int i = 0; i < 8; i++)
+        {
+            float mid = (low + high) * 0.5f;
+            if (Vector3.Distance(pivot + Quaternion.AngleAxis(mid, axis) * arm, target) > reach) low = mid;
+            else high = mid;
+        }
+        _clavicle.rotation = Quaternion.AngleAxis(high * weight, axis) * _clavicle.rotation;
+    }
+
+    /// <summary>
+    /// Đã đưa vai hết cỡ mà vẫn hụt (súng hạ / kéo lại vì sát tường): trượt tay lùi dọc ốp súng vừa đủ để vẫn nắm được,
+    /// tối đa MaxGripSlide mét.
+    /// </summary>
+    private Vector3 SlideToReach(Vector3 grip)
+    {
+        float reach = LeftArmLength;
+        Vector3 shoulder = _upperArm.position, back = -_weapon.transform.forward;
+        if (Vector3.Distance(shoulder, grip) <= reach) return grip;
+        // Điểm trên đoạn [0, MaxGripSlide] gần vai nhất; với tới trước đó thì dừng ở chỗ vừa với tới.
+        float nearest = Mathf.Clamp(Vector3.Dot(shoulder - grip, back), 0f, MaxGripSlide);
+        if (Vector3.Distance(shoulder, grip + back * nearest) > reach) return grip + back * nearest;
+        float low = 0f, high = nearest;
+        for (int i = 0; i < 8; i++)
+        {
+            float mid = (low + high) * 0.5f;
+            if (Vector3.Distance(shoulder, grip + back * mid) > reach) low = mid;
+            else high = mid;
+        }
+        return grip + back * high;
+    }
+
+    /// <summary>Tay trái được trượt lùi tối đa bấy nhiêu mét khỏi LeftHandGrip dọc theo nòng.</summary>
+    public const float MaxGripSlide = 0.05f;
+
+    /// <summary>Gập các ngón tay trái ôm lấy ốp súng (đè lên anim).</summary>
+    private void WrapFingers(float weight)
+    {
+        if (weight <= 0f || _leftFingers == null || _leftGripFingers == null) return;
+        int count = Mathf.Min(_leftFingers.Length, _leftGripFingers.Length);
+        for (int i = 0; i < count; i++)
+            if (_leftFingers[i] != null)
+                _leftFingers[i].localRotation = Quaternion.Slerp(_leftFingers[i].localRotation, Quaternion.Euler(_leftGripFingers[i]), weight);
     }
 
     private bool HasAimPoint() => _aimTarget != null ? _aimTarget.activeInHierarchy : _hasAimPoint || _aimAheadWhenNoTarget;

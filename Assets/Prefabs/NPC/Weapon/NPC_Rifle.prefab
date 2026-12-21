@@ -410,6 +410,10 @@ MonoBehaviour:
   _hitEffectLifeTime: 10
   _droppedMagazinePrefab: {fileID: 9056676265713661774, guid: e69e8657372828b4895003f55c62f6de, type: 3}
   _droppedMagazineLifeTime: 15
+  _muzzleVelocity: 880
+  _maxBarrelDeviation: 4
+  _bulletMass: 0.004
+  _bulletDrag: 0.0014
   _range: 200
   _missAngle: {x: 1.5, y: 4}
   _hitMask:
@@ -705,8 +709,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7993635139101892017}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.02, y: 0.15, z: 0.27}
+  m_LocalRotation: {x: -0.40557972, y: -0.6408563, z: -0.57922804, w: 0.29883626}
+  m_LocalPosition: {x: -0.0833, y: 0.1543, z: 0.2489}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

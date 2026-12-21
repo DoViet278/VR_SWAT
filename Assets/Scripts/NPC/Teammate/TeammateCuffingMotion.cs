@@ -19,6 +19,9 @@ public class TeammateCuffingMotion : MonoBehaviour
     private const float ReleaseTime = 0.4f;
     private const float MaxLean = 35f;
 
+    /// <summary>Tên điểm đeo súng sau lưng (con của xương Chest trong prefab).</summary>
+    public const string BackRifleName = "BackRifle";
+
     /// <summary>Thời gian tối thiểu (giây) từ lúc bắt đầu tới khi còng đã nằm trên cổ tay.</summary>
     public const float ApplyTime = 2.1f;
 
@@ -37,6 +40,9 @@ public class TeammateCuffingMotion : MonoBehaviour
 
     private CuffableBase _subject;
     private Transform _prop;        // cặp còng ở thắt lưng sau
+    private Transform _backRifle;   // chỗ đeo súng sau lưng
+    // Các mảnh còng khi đeo: hai vòng gập quanh bản lề cho ôm theo lưng. Duỗi phẳng = về gốc (0, 0, 0) của mỗi mảnh.
+    private readonly System.Collections.Generic.List<(Transform part, Vector3 pos, Quaternion rot)> _foldedParts = new();
     private Vector3 _propLocalPos;
     private Quaternion _propLocalRot;
     private float _elapsed;
@@ -83,6 +89,10 @@ public class TeammateCuffingMotion : MonoBehaviour
         _right = new Arm { Upper = Bone(HumanBodyBones.RightUpperArm), Fore = Bone(HumanBodyBones.RightLowerArm), Hand = Bone(HumanBodyBones.RightHand) };
         _palmTip = Bone(HumanBodyBones.RightMiddleProximal);
         _prop = _hips != null ? _hips.Find("BackHandcuff") : null;
+        _backRifle = _chest != null ? _chest.Find(BackRifleName) : null;
+        if (_prop == null) return;
+        foreach (MeshFilter mf in _prop.GetComponentsInChildren<MeshFilter>(true))
+            _foldedParts.Add((mf.transform, mf.transform.localPosition, mf.transform.localRotation));
     }
 
     private Transform Bone(HumanBodyBones bone) => _animator.GetBoneTransform(bone);
@@ -154,7 +164,9 @@ public class TeammateCuffingMotion : MonoBehaviour
         {
             _propLocalPos = _prop.localPosition;
             _propLocalRot = _prop.localRotation;
+            Unfold(1f); // đo lúc duỗi phẳng, đúng dáng khi khoá vào cổ tay
             MeasureProp();
+            Unfold(0f);
         }
         _bringU = 0f;
         _cuffMid = BeltPoint();
@@ -210,6 +222,7 @@ public class TeammateCuffingMotion : MonoBehaviour
         {
             Vector3 palm = _palmTip != null ? Vector3.Lerp(_right.Hand.position, _palmTip.position, 0.8f) : _right.Hand.position;
             // Tay phải nắm GIỮA cặp còng; càng gần cổ tay thì tâm cặp còng càng khớp điểm giữa hai cổ tay, nằm ngang hai cổ tay.
+            Unfold(_bringU);
             _prop.position = Vector3.Lerp(palm, _cuffMid, _bringU);
             _prop.rotation = Quaternion.Slerp(_prop.parent.rotation * _propLocalRot, _cuffAimRot, _bringU);
         }
@@ -277,30 +290,15 @@ public class TeammateCuffingMotion : MonoBehaviour
     private void SlingWeapon()
     {
         _slung = true;
-        if (_holder == null || !_holder.HasWeapon || _holder.Weapon.Muzzle == null) return;
+        if (_holder == null || !_holder.HasWeapon) return;
 
-        Transform weapon = _holder.Weapon.transform, muzzle = _holder.Weapon.Muzzle;
-        Transform t = transform;
-        // Đeo chéo sau lưng theo trục thân người (lưng đang khom, không theo trục đứng): nòng chúc xuống bên trái,
-        // chừa bên phải cho tay lấy còng.
-        Transform neck = Bone(HumanBodyBones.Neck);
-        Vector3 spineUp = neck != null ? (neck.position - _hips.position).normalized : t.up;
-        Vector3 front = Vector3.Cross(t.right, spineUp).normalized;
-        Vector3 barrel = (-spineUp - t.right * 0.45f).normalized;
-        Quaternion wanted = Quaternion.LookRotation(barrel, Vector3.Cross(front, barrel));
-        Quaternion rotation = wanted * Quaternion.Inverse(Quaternion.LookRotation(muzzle.forward, muzzle.up)) * weapon.rotation;
-
-        Bounds bounds = default;
-        bool any = false;
-        foreach (MeshRenderer r in weapon.GetComponentsInChildren<MeshRenderer>())
+        // Điểm đeo căn sẵn trong prefab: súng nằm chéo, áp sát lưng, nòng chúc xuống bên trái, chừa bên phải cho tay lấy còng.
+        if (_backRifle == null)
         {
-            if (!any) { bounds = r.bounds; any = true; }
-            else bounds.Encapsulate(r.bounds);
+            Debug.LogWarning($"[{name}] Thiếu điểm {BackRifleName} trên xương ngực: chạy Tools/VR SWAT/NPC/Place Gear.", this);
+            return;
         }
-        Vector3 centerLocal = any ? weapon.InverseTransformPoint(bounds.center) : Vector3.zero;
-        Vector3 center = _chest.position - front * 0.19f;
-        Vector3 position = center - rotation * Vector3.Scale(weapon.lossyScale, centerLocal);
-        _holder.Stow(_chest, position, rotation);
+        _holder.Stow(_chest, _backRifle.position, _backRifle.rotation);
     }
 
     private void ReturnProp()
@@ -308,6 +306,17 @@ public class TeammateCuffingMotion : MonoBehaviour
         if (_prop == null) return;
         _prop.localPosition = _propLocalPos;
         _prop.localRotation = _propLocalRot;
+        Unfold(0f);
+    }
+
+    /// <summary>0 = gập ôm lưng (đang đeo), 1 = duỗi phẳng (khoá vào cổ tay).</summary>
+    private void Unfold(float t)
+    {
+        foreach ((Transform part, Vector3 pos, Quaternion rot) in _foldedParts)
+        {
+            part.localPosition = Vector3.Lerp(pos, Vector3.zero, t);
+            part.localRotation = Quaternion.Slerp(rot, Quaternion.identity, t);
+        }
     }
 
     private static float Length(in Arm a) =>
