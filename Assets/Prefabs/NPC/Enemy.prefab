@@ -755,8 +755,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1031784927318415011}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.06971398, y: 0.0024344656, z: 0.034814484, w: 0.9969564}
-  m_LocalPosition: {x: -0.20200005, y: 0.035, z: 0.01}
+  m_LocalRotation: {x: 0.06975647, y: 0, z: 0, w: 0.9975641}
+  m_LocalPosition: {x: -0.181, y: 0.1259, z: 0.0002}
   m_LocalScale: {x: 1, y: 1.0000001, z: 1.0000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1692,6 +1692,23 @@ MonoBehaviour:
     - At: 0.82
       ClipStart: 2.25
       ClipEnd: 2.8
+  _leftGripFingers:
+  - {x: 25, y: 353, z: 340}
+  - {x: 14, y: 0, z: 0}
+  - {x: 10, y: 0, z: 0}
+  - {x: 3, y: 0, z: 3}
+  - {x: 53, y: 0, z: 0}
+  - {x: 29, y: 0, z: 0}
+  - {x: 38, y: 0, z: 3}
+  - {x: 42, y: 0, z: 0}
+  - {x: 23, y: 0, z: 0}
+  - {x: 42, y: 0, z: 4}
+  - {x: 47, y: 0, z: 0}
+  - {x: 25, y: 0, z: 0}
+  - {x: 41, y: 0, z: 6}
+  - {x: 45, y: 0, z: 0}
+  - {x: 25, y: 0, z: 0}
+  _maxShoulderReach: 18
   _respectLineOfFire: 1
   _lineOfFireInterval: 0.1
   _aimRetargetSpeed: 360
@@ -3988,8 +4005,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8342773533279566229}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.62837374, y: 0.29543996, z: -0.2074322, w: 0.6890817}
-  m_LocalPosition: {x: -0.060092885, y: 0.14233299, z: 0.23229934}
+  m_LocalRotation: {x: -0.40557972, y: -0.6408563, z: -0.57922804, w: 0.29883626}
+  m_LocalPosition: {x: -0.0833, y: 0.1543, z: 0.2489}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4147,8 +4164,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8920741619226176578}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.18100005, y: -0.01, z: 0.03}
+  m_LocalRotation: {x: 0.05233596, y: 0, z: 0, w: 0.9986295}
+  m_LocalPosition: {x: 0.1865, y: 0.0342, z: 0.0044}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
