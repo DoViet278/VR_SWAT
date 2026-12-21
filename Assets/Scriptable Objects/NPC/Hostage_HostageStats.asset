@@ -12,11 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 065d614896ecc924c9a330bc17964042, type: 3}
   m_Name: Hostage_HostageStats
   m_EditorClassIdentifier: Assembly-CSharp::HostageStats
-  _maxHealth: 50
+  _maxHealth: 100
   _hitBeforeDeathMax: 2.6
   _targetTag: Player
-  _viewDistance: 12
-  _viewAngle: 140
+  _viewDistance: 10
+  _viewAngle: 120
   _kneelColliderHeight: 1.1
   _senseDistance: 3
   _scaredMemory: 6
