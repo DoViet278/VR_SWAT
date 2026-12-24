@@ -209,7 +209,7 @@ public class NPCMorale : MonoBehaviour, IComplianceReceiver
 
     private void Update()
     {
-        if (_npc.IsDead || _npc.IsSurrendered) return;
+        if (_npc.IsDead || _npc.IsSurrendered || _npc.IsComplying) return;
 
         if (!_outOfAmmoApplied && _holder != null && _holder.IsOutOfAmmo)
         {
@@ -267,12 +267,12 @@ public class NPCMorale : MonoBehaviour, IComplianceReceiver
     public void OnHitPlayer() => Boost(_hitPlayer, "bắn trúng người chơi");
 
     /// <summary>
-    /// Người chơi / đồng đội hô hàng ("Police! Drop your weapon!"). Trả true nếu NPC đầu hàng.
+    /// Người chơi / đồng đội hô hàng ("Police! Drop your weapon!"). Trả true nếu NPC chịu đầu hàng (0-1 giây sau mới quỳ).
     /// Không đầu hàng thì NPC phát hiện người hô (issuer, tag Player / Teammate) và tiếp tục giao chiến.
     /// </summary>
     public bool ReceiveComplianceOrder(Vector3 issuerPosition, GameObject issuer = null)
     {
-        if (_npc.IsDead || _npc.IsSurrendered) return false;
+        if (_npc.IsDead || _npc.IsSurrendered || _npc.IsComplying) return false;
 
         bool surprised = !_npc.IsAlerted;
         Pressure(_shout * (surprised ? _surpriseMultiplier : 1f), surprised ? "bị hô bất ngờ" : "bị hô hàng");
@@ -287,7 +287,7 @@ public class NPCMorale : MonoBehaviour, IComplianceReceiver
         bool firing = !stunned && _holder != null && Time.time - _holder.LastFireTime <= _firingIgnoreTime;
 
         float roll = _morale + UnityEngine.Random.Range(-_complyJitter, _complyJitter);
-        if (!firing && roll < _complyBelow + bonus && _npc.Surrender())
+        if (!firing && roll < _complyBelow + bonus && _npc.ComplyAfterDelay())
         {
             if (_logChanges) Debug.Log($"[Morale] {name}: đầu hàng ({_morale:0.00}, cộng {bonus:0.00}).", this);
             return true;

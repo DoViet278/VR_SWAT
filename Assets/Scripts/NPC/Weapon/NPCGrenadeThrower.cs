@@ -254,7 +254,7 @@ public class NPCGrenadeThrower : MonoBehaviour
 
     /// <summary>Đủ điều kiện kỹ thuật để bắt đầu ném (còn bom, rảnh tay, còn sống).</summary>
     public bool CanThrow =>
-        HasGrenade && !IsBusy && (_npc == null || !_npc.IsDead) && (_holder == null || !_holder.IsReloading);
+        HasGrenade && !IsBusy && (_npc == null || !_npc.IsDead && !_npc.IsComplying) && (_holder == null || !_holder.IsReloading);
 
     /// <summary>Súng đã hết sạch đạn: băng trên súng rỗng và đã bắn hết băng dự phòng (không có súng cũng tính là hết).</summary>
     public bool GunOutOfAmmo => _holder == null || !_holder.HasWeapon || _holder.IsOutOfAmmo;

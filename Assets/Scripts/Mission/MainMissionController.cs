@@ -17,6 +17,9 @@ namespace VRSwat.Mission
         const int MaxEnemiesPerRoom = 2;
         const int MaxHostagesPerRoom = 1;
 
+        // Giây: địch vừa đầu hàng chưa quá ngần này mà bị bắn chết thì chưa phạt (người chơi không kịp ngừng bắn).
+        const float SurrenderGrace = 0.5f;
+
         [SerializeField] GameObject npcRoot;
         [SerializeField] GameOverMenu menu;
 
@@ -261,10 +264,14 @@ namespace VRSwat.Mission
         {
             if (!Accepting || Array.IndexOf(enemies, npc) < 0) return;
             if (SwatPlayerHealth.Of(npc.LastDamage.Source) == player)
-                score += npc.IsSurrendered || npc.IsRestrained ? -150 : 50;
+                score += IsProtected(npc) ? -150 : 50;
             resolvedEnemies.Add(npc);
             CheckWin();
         }
+
+        // Giết người này thì bị phạt: đã còng, hoặc đã đầu hàng quá SurrenderGrace giây.
+        static bool IsProtected(NPC npc) =>
+            npc.IsRestrained || (npc.IsSurrendered && Time.time - npc.SurrenderedAt > SurrenderGrace);
 
         void HostageRestrained(Hostage hostage)
         {

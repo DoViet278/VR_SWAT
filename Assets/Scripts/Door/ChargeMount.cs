@@ -43,13 +43,15 @@ namespace VRSwat.Doors
 
         public override bool CanHover(IXRHoverInteractable interactable)
         {
-            return base.CanHover(interactable) && IsCharge(interactable);
+            return base.CanHover(interactable) && IsCharge(interactable) && DoorAllowsCharge;
         }
 
         public override bool CanSelect(IXRSelectInteractable interactable)
         {
-            return base.CanSelect(interactable) && IsCharge(interactable);
+            return base.CanSelect(interactable) && IsCharge(interactable) && DoorAllowsCharge;
         }
+
+        private bool DoorAllowsCharge => door == null || door.AllowBreachCharge;
 
         private static bool IsCharge(IXRInteractable interactable)
         {

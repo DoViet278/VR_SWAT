@@ -18,6 +18,8 @@ public static class CONST
 
         // Phòng 2 (Room02_StaticRange): mỗi súng một bia đèn, thứ tự nào cũng được.
         public const string R2_SHOOT3 = "r2_shoot3";                     // Cầm từng khẩu súng trên bàn, bắn vào bia của nó cho tới khi sáng hết đèn.
+        public const string R2_RELOAD_MAG = "r2_reload_mag";             // Hết đạn. Lắp băng mới rồi kéo khóa nòng (pistol, rifle).
+        public const string R2_RELOAD_SHOTGUN = "r2_reload_shotgun";     // Hết đạn. Nhồi đạn vào cửa nạp rồi kéo pump (shotgun).
 
         // Phòng 3 (Room03_PopUp): bia bật lên.
         public const string R3_SHOOT = "r3_shoot";                       // Bia sẽ bật lên vài giây, bắn trúng trước khi bia hạ xuống.

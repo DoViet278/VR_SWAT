@@ -17,10 +17,14 @@ namespace VRSwat.Mission
         {
             eye = head;
             mainPanel.SetParent(transform, false);
-            leaderboard.SetParent(transform, false);
             mainPanel.localPosition = mainOffset;
-            leaderboard.localPosition = leaderboardOffset;
-            mainPanel.localRotation = leaderboard.localRotation = Quaternion.identity;
+            mainPanel.localRotation = Quaternion.identity;
+            if (leaderboard)
+            {
+                leaderboard.SetParent(transform, false);
+                leaderboard.localPosition = leaderboardOffset;
+                leaderboard.localRotation = Quaternion.identity;
+            }
             yaw = HeadYaw();
             Place();
         }

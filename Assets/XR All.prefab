@@ -2049,6 +2049,10 @@ PrefabInstance:
       propertyPath: m_PhysicsLayerMask.m_Bits
       value: 2177
       objectReference: {fileID: 0}
+    - target: {fileID: 5456733348963664102, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_RaycastMask.m_Bits
+      value: 2147485857
+      objectReference: {fileID: 0}
     - target: {fileID: 5044496585474151999, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: layout
       value: 3
@@ -2208,6 +2212,10 @@ PrefabInstance:
     - target: {fileID: 6436123941575367715, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: m_PhysicsLayerMask.m_Bits
       value: 2177
+      objectReference: {fileID: 0}
+    - target: {fileID: 3074471628601745017, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
+      propertyPath: m_RaycastMask.m_Bits
+      value: 2147485857
       objectReference: {fileID: 0}
     - target: {fileID: 6499980131726797832, guid: f6336ac4ac8b4d34bc5072418cdc62a0, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -2619,7 +2627,7 @@ MonoBehaviour:
   _mouth: {fileID: 0}
   _radius: 15
   _throughWallsRadius: 5
-  _cooldown: 1
+  _cooldown: 1.5
   _haptic: 0.25
   _hapticDuration: 0.06
 --- !u!4 &831771535986095115 stripped

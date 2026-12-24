@@ -246,7 +246,7 @@ public class NPCWeaponHolder : MonoBehaviour
                                        && _weapon.Ammo < _weapon.MagazineSize * _tacticalReloadRatio;
 
     /// <summary>Còn đạn và không đang thay đạn.</summary>
-    public bool CanFire => _weapon != null && !IsStowed && !_reloading && !IsThrowing && !IsReaching && !_weapon.IsEmpty && (_npc == null || !_npc.IsDead);
+    public bool CanFire => _weapon != null && !IsStowed && !_reloading && !IsThrowing && !IsReaching && !_weapon.IsEmpty && (_npc == null || !_npc.IsDead && !_npc.IsComplying);
 
     private void Awake()
     {

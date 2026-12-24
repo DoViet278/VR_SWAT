@@ -5,11 +5,12 @@ using VRSwat.Tutorial;
 using static CONST;
 
 // Phòng 5: dùng LockpickKit mở khóa cửa.
+// Kit thường do menu cửa sinh ra lúc chạy (giữ Y > Use Lockpick) nên không gán trong Inspector được:
+// phòng tìm qua LockpickKit.All, kit nào người chơi đang cầm cũng tính.
 // Chỉ chờ trạng thái cửa / kit (polling), không chờ signal từ ObserverManager nên không thể kẹt vì thiếu người phát.
 public class Room05_Breach1 : TutorialRoomBase
 {
     [SerializeField] DoorController lockedDoor;   // Start Locked, cũng là lối ra (exitDoor để trống hoặc trùng)
-    [SerializeField] LockpickKit lockpickKit;     // kit đặt sẵn trong phòng (trống = bỏ bước "cầm kit")
     [SerializeField] GameObject kitGlow;          // viền sáng chỗ để kit (có thể trống)
     [SerializeField] GameObject lockGlow;         // viền sáng ổ khóa (có thể trống)
 
@@ -24,8 +25,8 @@ public class Room05_Breach1 : TutorialRoomBase
     {
         if (!outlineSteps || !lockedDoor) return;
         GameObject lockGo = lockObject ? lockObject : lockedDoor.LockPoint.gameObject;
-        bool picking = lockpickKit && lockpickKit.IsPicking;
-        bool held = lockpickKit && lockpickKit.IsHeld;
+        bool picking = AnyKitPicking();
+        bool held = AnyKitHeld();
         bool locked = Locked;
         bool doorOn = locked && !held && !picking;
         bool lockOn = locked && held && !picking;
@@ -42,11 +43,11 @@ public class Room05_Breach1 : TutorialRoomBase
     protected override IEnumerator Script()
     {
         outlineSteps = true;
-        if (lockpickKit && !lockpickKit.IsHeld)
+        if (Locked && !AnyKitHeld())
         {
             Highlight(kitGlow);
             Say(TutorialLine.R5_GRAB_LOCKPICK);
-            yield return WaitFor(() => lockpickKit.IsHeld || !Locked);
+            yield return WaitFor(() => AnyKitHeld() || !Locked);
         }
 
         Highlight(lockGlow);
@@ -61,4 +62,19 @@ public class Room05_Breach1 : TutorialRoomBase
 
     bool Locked => lockedDoor.State == DoorState.Locked;
 
+    static bool AnyKitHeld()
+    {
+        var all = LockpickKit.All;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i] && all[i].IsHeldByHand) return true;
+        return false;
+    }
+
+    static bool AnyKitPicking()
+    {
+        var all = LockpickKit.All;
+        for (int i = 0; i < all.Count; i++)
+            if (all[i] && all[i].IsPicking) return true;
+        return false;
+    }
 }

@@ -101,7 +101,11 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     public static readonly List<NPCAgentBase> All = new();
 
     protected virtual void OnEnable() => All.Add(this);
-    protected virtual void OnDisable() => All.Remove(this);
+    protected virtual void OnDisable()
+    {
+        All.Remove(this);
+        _complying = false; // coroutine chờ quỳ đã dừng theo object
+    }
 
     /// <summary>
     /// Lấy các tham chiếu chung, hồi đầy máu, ghi tuyến tuần tra đặt lúc sinh (SetSpawnRoute) lên Blackboard. Lớp con gọi
@@ -408,6 +412,41 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
     public bool IsSurrendered { get; private set; }
     public bool IsRestrained { get; private set; }
 
+    /// <summary>Time.time lúc đầu hàng (chưa đầu hàng: vô cực).</summary>
+    public float SurrenderedAt { get; private set; } = float.PositiveInfinity;
+
+    /// <summary>Giây: chịu hàng rồi thì chờ ngẫu nhiên 0..ngần này mới nói và quỳ (SWAT 4: MaxInitialDelayTime = 1).</summary>
+    public const float MaxComplyDelay = 1f;
+
+    private bool _complying;
+
+    /// <summary>Đã quyết định đầu hàng sau khi bị hô, đang chờ tới lúc nói và quỳ (không bắn, không ném bom nữa).</summary>
+    public bool IsComplying => _complying && !IsDead && !IsSurrendered;
+
+    /// <summary>Chưa quỳ được dù hết thời gian chờ (con tin còn bị giữ).</summary>
+    protected virtual bool ComplyBlocked => false;
+
+    /// <summary>
+    /// Bị hô và chịu hàng: quyết định ngay, sau 0..MaxComplyDelay giây mới Surrender (nói câu Comply và quỳ cùng lúc), để
+    /// nhiều người không quỳ đồng loạt. Trả false nếu đã chết / đã đầu hàng / đang chờ sẵn.
+    /// </summary>
+    public bool ComplyAfterDelay()
+    {
+        if (IsDead || IsSurrendered || _complying) return false;
+        _complying = true;
+        StartCoroutine(ComplyRoutine());
+        return true;
+    }
+
+    private IEnumerator ComplyRoutine()
+    {
+        yield return new WaitForSeconds(Random.Range(0f, MaxComplyDelay));
+        while (ComplyBlocked && !IsDead) yield return null;
+        if (!_complying) yield break;
+        _complying = false;
+        Surrender();
+    }
+
     /// <summary>
     /// Đầu hàng: đứng lại, quỳ giơ tay (trigger Surrender, bool Surrendered), thu collider thân, nói câu Comply.
     /// Trả false nếu đã chết / đã đầu hàng. DeferSurrender trả true thì hoãn (vẫn trả true).
@@ -417,6 +456,7 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         if (IsDead || IsSurrendered) return false;
         if (DeferSurrender()) return true;
         IsSurrendered = true;
+        SurrenderedAt = Time.time;
 
         BeforeSurrender();
         StopMoving();

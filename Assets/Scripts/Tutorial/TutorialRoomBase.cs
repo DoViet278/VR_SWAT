@@ -227,6 +227,7 @@ namespace VRSwat.Tutorial
 
         // Giống OnSignal nhưng nhận tham số của signal (vị trí nổ, NPC...); gọi kiểu OnSignal<Vector3>(...)
         protected void OnSignal<T>(string id, Action<T> action) => Listen(id, action);
+        protected void OnSignal(string id, Action action) => Listen(id, action);
         
 
         protected static bool IsFrom(UnityEngine.Object o, GameObject expected)
