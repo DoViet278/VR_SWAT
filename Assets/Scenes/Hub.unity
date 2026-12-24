@@ -271,6 +271,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 683096286967592408, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 63255057db7a4c94af4c25b342a2be69, type: 2}
     - target: {fileID: 1338837853800955000, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
       propertyPath: m_Name
       value: XR Origin (XR Rig)
@@ -279,6 +283,10 @@ PrefabInstance:
       propertyPath: m_EnableFarCasting
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 4707008960077443330, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 63255057db7a4c94af4c25b342a2be69, type: 2}
     - target: {fileID: 4959120391258080035, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
       propertyPath: m_EnableFarCasting
       value: 1
@@ -293,7 +301,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7062171179839131976, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -1.44
       objectReference: {fileID: 0}
     - target: {fileID: 7062171179839131976, guid: 38217940f7b52f74bb1be8e837505d0f, type: 3}
       propertyPath: m_LocalPosition.z
