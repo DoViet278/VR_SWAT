@@ -29,8 +29,8 @@ public struct HeardNoise
 ///
 /// - NPCHearing.Report(pos, radius, type, source) phát một tiếng động. Ai trong radius nghe được; mỗi lớp tường / cửa
 ///   đóng làm radius ngắn lại (NPCSoundOcclusion: WallFactor, DoorFactor). Nguồn tiếng: NPCWorldListener (súng người chơi, cửa), NPCWeaponHolder
-///   (NPC bắn), NPCGrenade / NPCMorale.ReportExplosion (nổ), PlayerShout (hô), PlayerFootsteps / NPCFootsteps
-///   (bước chân của người chơi / đồng đội).
+///   (NPC bắn), NPCGrenade / NPCMorale.ReportExplosion (nổ), PlayerShout (hô), NPCFootsteps
+///   (bước chân của đồng đội).
 /// - Mỗi người nhớ tiếng đáng chú ý nhất gần đây (LastNoise): tiếng nguy hiểm hơn hoặc mới hơn thì thay.
 /// - Node của graph đọc HasNoise(maxAge) / LastNoise rồi gọi Consume() khi đã xử lý.
 /// - Ai cần phản ứng riêng thì nghe AnyHeard (Hostage: sợ / ôm đầu / bỏ chạy; NPCNoiseAttention: quay nhìn).
