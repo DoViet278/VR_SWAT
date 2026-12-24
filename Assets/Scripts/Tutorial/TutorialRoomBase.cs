@@ -6,8 +6,6 @@ using VRSwat.Doors;
 
 namespace VRSwat.Tutorial
 {
-    public enum DoorGoal { OpenedPastAngle, Rattled, Breached, Unlocked }
-
     // Lớp cha của 10 script phòng. Phòng con chỉ cần viết Script().
     public abstract class TutorialRoomBase : MonoBehaviour
     {
@@ -130,8 +128,7 @@ namespace VRSwat.Tutorial
             lastKey = key;
             Narrator.Instance.SayIntro(key, board);
         }
-
-        protected void Note(string key) => Narrator.Instance.Interject(key, board);
+        
 
         // ===== Gợi ý =====
         protected void Highlight(GameObject go)
@@ -213,19 +210,11 @@ namespace VRSwat.Tutorial
         }
         
 
-        protected IEnumerator WaitDoor(DoorController door, DoorGoal goal, float minAngle = 45f)
+        // Chờ cửa mở: cửa tự chuyển sang Open khi quá openThreshold (5°), cả 2 chiều.
+        // Đọc State thay vì nghe StateChanged để cửa đã mở sẵn từ trước vẫn qua bước.
+        protected IEnumerator WaitDoorOpen(DoorController door)
         {
-            bool rattled = false;
-            Action<DoorController> onRattle = d => rattled = true;
-            door.LockedRattle += onRattle;
-            yield return WaitFor(() => goal switch
-            {
-                DoorGoal.OpenedPastAngle => Mathf.Abs(door.Angle) >= minAngle,   // cửa mở được cả 2 chiều (Angle âm)
-                DoorGoal.Rattled         => rattled,
-                DoorGoal.Breached        => door.State == DoorState.Breached,
-                _                        => door.State != DoorState.Locked
-            });
-            door.LockedRattle -= onRattle;
+            yield return WaitFor(() => door.State == DoorState.Open || door.State == DoorState.Breached);
         }
 
         protected IEnumerator WaitZone(TutorialArea area)

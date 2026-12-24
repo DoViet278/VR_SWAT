@@ -58,11 +58,7 @@ public class LightTarget : MonoBehaviour
 
         // Mọi phát bắn đều phát sự kiện, nên mỗi bia tự lọc xem có phải mình bị trúng không
         if (hitObject != gameObject && !hitObject.transform.IsChildOf(transform)) return;
-
-        // [DEBUG] Bia này bị trúng: in trạng thái để xem dừng ở đâu
-        Debug.Log($"[LightTarget] {name} trúng bởi '{gun.name}' (collider '{hitObject.name}') | armed={IsArmed} completed={IsCompleted} " +
-                  $"loại súng bắn={gun.Type} loại được phép={(allowedType.HasValue ? allowedType.Value.ToString() : "bất kỳ")} hits={Hits}/{HitsRequired}", this);
-
+        
         if (!IsArmed)
         {
             Debug.LogWarning($"[LightTarget] {name}: BỎ QUA vì bia chưa được Arm (Room02 chưa chạy Script hoặc đã Disarm)", this);
@@ -88,7 +84,6 @@ public class LightTarget : MonoBehaviour
         lastCountedFrame = Time.frameCount;
 
         Hits++;
-        Debug.Log($"[LightTarget] {name}: TÍNH phát {Hits}/{HitsRequired}, bật đèn {Hits - 1}", this);
         SetHitLight(Hits - 1, true);   // phát 1 -> đèn 0, phát 2 -> đèn 1...
         onCorrectHit?.Invoke(Hits);
 

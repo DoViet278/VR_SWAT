@@ -21,57 +21,59 @@ MonoBehaviour:
       learn the basics before you become an operator.
     clip: {fileID: 8300000, guid: 2185aa71ac9151249840976e680c87ab, type: 3}
   - key: r1_move
-    text: Use the thumbstick to walk to the line in front of the door.
+    text: 'Push the left thumbstick to walk to the line in front of the door.'
     clip: {fileID: 8300000, guid: c64f44b667688ef4a8483acb34801a90, type: 3}
   - key: r1_open_door
-    text: Grab the handle and pull the door open.
+    text: 'Reach for the handle, hold the Grip button and pull the door open.'
     clip: {fileID: 8300000, guid: c7d21feabd16e2c4ca821a15c720916e, type: 3}
   - key: r2_shoot3
-    text: Pick up a weapon from the table and shoot its target until all the lights
-      turn on. Do this for every weapon.
+    text: 'Hold the Grip button to pick up a weapon from the table, then pull the Trigger to shoot its target until all the lights turn on. Do this for every weapon.'
     clip: {fileID: 8300000, guid: 88db8925cff89f7418147dc5c93b7000, type: 3}
+  - key: r2_reload_mag
+    text: 'Out of ammo. Grab a new magazine with the Grip button and push it into the gun. Then grip the slide or charging handle, pull it back and let go.'
+    clip: {fileID: 8300000, guid: 4556fbeaa3e9487fb6fa99a7102d302f, type: 3}
+  - key: r2_reload_shotgun
+    text: 'Out of ammo. Grab a shell from the ammo box with the Grip button and push it into the loading port under the shotgun. Then grip the pump, pull it back and push it forward.'
+    clip: {fileID: 8300000, guid: 7845274cd2d3427bac24404c5e3b7d83, type: 3}
   - key: r3_shoot
-    text: Targets will pop up for a few seconds. Hit them before they drop back down.
+    text: 'Targets will pop up for a few seconds. Aim and pull the Trigger to hit them before they drop.'
     clip: {fileID: 8300000, guid: d6852836c37dd894bb0123a0a7c74e46, type: 3}
   - key: r4_flash
-    text: Pull the pin and throw the flashbang into its ring.
+    text: 'Hold the flashbang with the Grip button. With your other hand, grip the pin and pull it out, then let go of Grip to throw it into its ring.'
     clip: {fileID: 8300000, guid: 250ec462cda9bfa4687911094e1793f8, type: 3}
   - key: r4_frag
-    text: Pull the pin and throw the frag grenade into its ring.
+    text: 'Hold the frag grenade with the Grip button. With your other hand, grip the pin and pull it out, then let go of Grip to throw it into its ring.'
     clip: {fileID: 8300000, guid: 5b1e7f57567b43e4fb94934e9e52088d, type: 3}
   - key: r5_grab_lockpick
-    text: 'This door is locked. Grab the lockpick kit. Select it from the menu in
-      the lock hole '
+    text: 'This door is locked. Pick up the lockpick kit with the Grip button, or stand at the lock, hold Y, move your hand to "Use Lockpick" and release Y.'
     clip: {fileID: 8300000, guid: f5f0707388b07934eb93d090ea5ebffc, type: 3}
   - key: r5_pick_lock
-    text: Insert the tool into the lock and hold until it opens.
+    text: 'Touch the lock with the tip of the kit and hold the Trigger until the bar fills up.'
     clip: {fileID: 8300000, guid: fd24873bf45abb34d802fc54cf38f4b2, type: 3}
   - key: r6_place_c4
-    text: This door is locked. Grab the C4 charge and stick it onto the door.
+    text: 'This door is locked. Pick up the C4 with the Grip button and release it on the glowing spot on the door. You can also hold Y at the lock and choose "Use Breach Charge".'
     clip: {fileID: 8300000, guid: 25eb18b5a68ff8e4d8cdf17f0b7084bb, type: 3}
   - key: r6_detonate
-    text: Step back, grab the detonator and squeeze the trigger to blow the door.
+    text: 'The detonator is now in your hand. Step back and pull the Trigger to blow the door.'
     clip: {fileID: 8300000, guid: b02eee368152b7447a0b1ad845b69c7c, type: 3}
   - key: r7_shout
-    text: Shout loudly to make the suspect surrender.
+    text: 'Press the B button on your right controller to shout until the suspect surrenders.'
     clip: {fileID: 8300000, guid: 9cb3d0a782347894f95d3a5e6822784e, type: 3}
   - key: r7_cuff
-    text: Handcuff the suspect and the hostage.
+    text: 'Put your hand on the suspect''s wrist, then press and hold the Grip button to cuff them.'
     clip: {fileID: 8300000, guid: 463ee7e9a52040e49a762e30ba29d68f, type: 3}
   - key: r8_open_menu
-    text: Open the command menu to give orders to your teammates.
+    text: 'Hold the X button on your left controller, or A on your right, to open the command menu.'
     clip: {fileID: 8300000, guid: 33495753ca28a2f499ff3f2b96950a08, type: 3}
   - key: r8_fallin
-    text: Select the "Fall in" command so your teammates follow you.
+    text: 'Keep holding, move your hand to FOLLOW ME and release the button. Your teammates will follow you.'
     clip: {fileID: 8300000, guid: 207f87dda97b3574a811531080745a64, type: 3}
   - key: r8_stackup
     text: Order your teammates to stack up at the door.
     clip: {fileID: 8300000, guid: b71fd8bdcdac98d4fa832453b439df96, type: 3}
   - key: r8_open_clear
-    text: Use the "Open and clear" command so the team opens the door and clears
-      the room.
+    text: 'Walk to the door. Hold X, move your hand to OPEN AND CLEAR and release. The team will stack up, open the door and clear the room.'
     clip: {fileID: 8300000, guid: 565f230e8052996429b6b2c6ea70f40e, type: 3}
   - key: r9_bang_clear
-    text: Use the "Open, bang and clear" command so the team opens the door, throws
-      a flashbang and clears the room.
+    text: 'At the door, hold X, move your hand to OPEN, FLASH AND CLEAR and release. The team will open the door, throw a flashbang and clear the room.'
     clip: {fileID: 8300000, guid: 10907624144088b4c9c6c4f309cdea5c, type: 3}

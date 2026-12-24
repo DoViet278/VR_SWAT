@@ -20,9 +20,6 @@ public class Room08_Teammates : TutorialRoomBase
         Say(TutorialLine.R8_FALLIN);
         yield return WaitSignal(CMD_FALL_IN);
 
-        Say(TutorialLine.R8_STACKUP);
-        yield return WaitSignal<GameObject>(SQUAD_STACKED, door => IsFrom(door, stackDoor.gameObject));
-
         Say(TutorialLine.R8_OPEN_CLEAR);
         yield return WaitSignal<GameObject>(SQUAD_ROOM_CLEAR, door => IsFrom(door, stackDoor.gameObject));
     }
