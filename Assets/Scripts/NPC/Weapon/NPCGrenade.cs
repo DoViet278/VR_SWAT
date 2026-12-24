@@ -193,7 +193,7 @@ public class NPCGrenade : MonoBehaviour
     private void ApplyDamage(Vector3 center)
     {
         var damaged = new HashSet<Object>();
-        int count = Physics.OverlapSphereNonAlloc(center, _radius, s_Hits, _damageMask, QueryTriggerInteraction.Collide);
+        int count = Physics.OverlapSphereNonAlloc(center, _radius, s_Hits, _damageMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             Collider col = s_Hits[i];
@@ -258,7 +258,7 @@ public class NPCGrenade : MonoBehaviour
 
     private void ApplyForce(Vector3 center)
     {
-        int count = Physics.OverlapSphereNonAlloc(center, _radius, s_Hits, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        int count = Physics.OverlapSphereNonAlloc(center, _radius, s_Hits, ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         var pushed = new HashSet<Rigidbody>();
         for (int i = 0; i < count; i++)
         {
@@ -322,7 +322,7 @@ public class NPCGrenade : MonoBehaviour
         float length = delta.magnitude;
         if (length < 0.001f) return true;
 
-        int count = Physics.RaycastNonAlloc(from, delta / length, s_Rays, length, _occlusionMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.RaycastNonAlloc(from, delta / length, s_Rays, length, _occlusionMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
         {
             RaycastHit hit = s_Rays[i];

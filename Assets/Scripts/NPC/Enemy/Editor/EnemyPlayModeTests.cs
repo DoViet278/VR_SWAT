@@ -199,7 +199,17 @@ public static class EnemyPlayModeTests
                   $"con tin cách {(hostage != null ? Flat(hostage.transform.position - ep) : -1f):0.0} m");
         }
         float dArrive = Flat(enemy.transform.position - copPos);
-        yield return 4f;
+        float alertedFor = 0f;
+        int footsteps = 0;
+        void OnStep(NPCHearing h, HeardNoise n) { if (h.gameObject == enemy.gameObject && n.Type == NoiseType.Footstep) footsteps++; }
+        NPCHearing.AnyHeard += OnStep;
+        for (float t = 0f; t < 4f; t += 0.1f)
+        {
+            if (enemy.IsAlerted) alertedFor += 0.1f;
+            yield return 0.1f;
+        }
+        NPCHearing.AnyHeard -= OnStep;
+        T.Log($"      (4 s sau: còn cảnh giác {alertedFor:0.0} s, nghe {footsteps} bước chân, cố thủ = {tactics.Barricaded})");
         float dLater = Flat(enemy.transform.position - copPos);
         T.Check(dLater >= dArrive - 1f, $"Flee: không quay lại chỗ cảnh sát ({dArrive:0.0} -> {dLater:0.0} m sau 4 s)");
         tactics.Barricaded = false;

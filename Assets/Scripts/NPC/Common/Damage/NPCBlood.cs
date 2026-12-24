@@ -162,7 +162,7 @@ public static class NPCBlood
     public static bool RaycastWorld(Vector3 from, Vector3 dir, float dist, Transform ignore, out RaycastHit hit)
     {
         hit = default;
-        int n = Physics.RaycastNonAlloc(from, dir, s_Hits, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, dir, s_Hits, dist, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
         bool found = false;
         for (int i = 0; i < n; i++)
@@ -304,7 +304,7 @@ public static class NPCBlood
         c.type = ParticleSystemCollisionType.World;
         c.mode = ParticleSystemCollisionMode.Collision3D;
         c.quality = ParticleSystemCollisionQuality.Medium;
-        c.collidesWith = Physics.DefaultRaycastLayers & ~(1 << 2);
+        c.collidesWith = NPCHitboxes.SolidLayers & ~(1 << 2);
         c.lifetimeLoss = 1f;
         c.dampen = 1f;
         c.bounce = 0f;

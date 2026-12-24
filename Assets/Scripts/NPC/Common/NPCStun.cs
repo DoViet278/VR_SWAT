@@ -288,7 +288,7 @@ public class NPCStun : MonoBehaviour
         Vector3 d = to - from;
         float len = d.magnitude;
         if (len < 1e-3f) return true;
-        int n = Physics.RaycastNonAlloc(from, d / len, s_Hits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, d / len, s_Hits, len, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
             if (BlocksFlash(s_Hits[i].collider, self)) return false;
         return true;

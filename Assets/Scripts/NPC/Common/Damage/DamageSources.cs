@@ -27,6 +27,33 @@ public static class DamageSources
         return found;
     }
 
+    /// <summary>
+    /// Hướng bay thật của phát đạn người chơi vừa trúng hit. Gun không cho biết đầu nòng, nhưng hit.distance đo từ đúng đó:
+    /// tìm Transform thuộc một khẩu Gun cách hit.point đúng quãng ấy và đang chĩa về phía đó.
+    /// false = không phải Gun bắn (tia dò của test, nguồn khác): đừng suy ra trúng / trượt.
+    /// </summary>
+    public static bool TryFindShotDirection(in RaycastHit hit, out Vector3 dir)
+    {
+        const float DistanceTolerance = 0.002f, MaxAngle = 25f; // góc: gồm cả độ tản
+        dir = default;
+        float best = DistanceTolerance;
+        bool found = false;
+        foreach (Gun gun in Object.FindObjectsByType<Gun>(FindObjectsSortMode.None))
+        {
+            if (Mathf.Abs(Vector3.Distance(gun.transform.position, hit.point) - hit.distance) > 1.5f) continue;
+            foreach (Transform t in gun.GetComponentsInChildren<Transform>())
+            {
+                Vector3 to = hit.point - t.position;
+                float error = Mathf.Abs(to.magnitude - hit.distance);
+                if (error > best || Vector3.Angle(t.forward, to) > MaxAngle) continue;
+                best = error;
+                dir = to.normalized;
+                found = true;
+            }
+        }
+        return found;
+    }
+
     private static bool AllCollidersOff(VRGrenade g)
     {
         Collider[] cols = g.GetComponentsInChildren<Collider>();

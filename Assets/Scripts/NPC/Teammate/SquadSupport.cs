@@ -11,6 +11,9 @@ using static CONST;
 /// - một đồng đội đang nhìn thấy nghi phạm chưa đầu hàng, hoặc đang bắn nó.
 /// Ai rảnh (Teammate.MaySupport: đang đi theo, đứng canh, xong lệnh; không canh nghi phạm, không yếu máu) và chưa tự thấy
 /// địch thì được gọi nếu đi bộ tới được (không vướng cửa khoá) (Teammate.Support); TeammateEngageAction lo chạy tới chỗ có đường bắn. Xong thì về lệnh cũ.
+///
+/// Đội BỊ BẮN (nghi phạm nổ súng vào / làm bị thương người chơi hay đồng đội) là ưu tiên cao nhất: mọi đồng đội còn đánh được
+/// bắn trả / tới hỗ trợ ngay (Teammate.ReturnFire), kể cả đang làm lệnh, đang canh nghi phạm hay đang nhắm người khác.
 /// Teammate đầu tiên gọi Ensure.
 /// </summary>
 [DisallowMultipleComponent]
@@ -25,11 +28,16 @@ public class SquadSupport : MonoBehaviour
     private static SquadSupport s_Instance;
 
     private readonly Dictionary<NPC, float> _contacts = new();
+    private readonly Dictionary<NPC, float> _attackers = new(); // nghi phạm -> lần cuối bắn vào đội
     private float _next;
 
     /// <summary>Nghi phạm đang giao chiến với đội (test / debug).</summary>
     public static bool IsContact(NPC suspect) =>
         s_Instance != null && suspect != null && s_Instance._contacts.TryGetValue(suspect, out float t) && Time.time - t <= ContactMemory;
+
+    /// <summary>Nghi phạm vừa bắn vào người chơi / đồng đội.</summary>
+    public static bool IsAttacker(NPC suspect) =>
+        s_Instance != null && suspect != null && s_Instance._attackers.TryGetValue(suspect, out float t) && Time.time - t <= ContactMemory;
 
     public static void Ensure()
     {
@@ -41,6 +49,7 @@ public class SquadSupport : MonoBehaviour
         ObserverManager.Register(PLAYER_SHOOT_TARGET, (Action<Gun, GameObject, RaycastHit>)OnPlayerShoot);
         NPCWeaponHolder.AnyFired += OnNpcFired;
         NPC.AnyDamaged += OnDamaged;
+        SwatPlayerHealth.AnyDamaged += OnPlayerDamaged;
     }
 
     private void OnDisable()
@@ -48,6 +57,7 @@ public class SquadSupport : MonoBehaviour
         ObserverManager.Unregister(PLAYER_SHOOT_TARGET, (Action<Gun, GameObject, RaycastHit>)OnPlayerShoot);
         NPCWeaponHolder.AnyFired -= OnNpcFired;
         NPC.AnyDamaged -= OnDamaged;
+        SwatPlayerHealth.AnyDamaged -= OnPlayerDamaged;
     }
 
     // ---------- Đụng địch ----------
@@ -55,6 +65,15 @@ public class SquadSupport : MonoBehaviour
     private void Contact(NPC suspect)
     {
         if (IsFightable(suspect)) _contacts[suspect] = Time.time;
+    }
+
+    /// <summary>suspect bắn vào đội. Phát đầu tiên: gọi người ngay trong frame này, không chờ lượt quét.</summary>
+    private void Attacked(NPC suspect)
+    {
+        if (!IsFightable(suspect)) return;
+        if (!IsAttacker(suspect)) _next = 0f;
+        _attackers[suspect] = Time.time;
+        Contact(suspect);
     }
 
     private static bool IsFightable(NPC suspect) =>
@@ -79,7 +98,7 @@ public class SquadSupport : MonoBehaviour
         if (shooter == null || target == null) return;
         if (shooter.Team == Team.Suspect)
         {
-            if (NPCTags.IsOfficer(target)) Contact(shooter);
+            if (NPCTags.IsOfficer(target)) Attacked(shooter);
         }
         else if (target.TryGetComponent(out NPC suspect)) Contact(suspect);
     }
@@ -91,7 +110,12 @@ public class SquadSupport : MonoBehaviour
         {
             if (NPCTags.IsOfficer(info.Source)) Contact(victim);
         }
-        else if (info.Source.TryGetComponent(out NPC shooter)) Contact(shooter);
+        else if (info.Source.TryGetComponent(out NPC shooter)) Attacked(shooter);
+    }
+
+    private void OnPlayerDamaged(SwatPlayerHealth player, float amount, DamageInfo info)
+    {
+        if (info.Source != null && info.Source.TryGetComponent(out NPC shooter)) Attacked(shooter);
     }
 
     // ---------- Gọi người rảnh ----------
@@ -104,27 +128,54 @@ public class SquadSupport : MonoBehaviour
         foreach (Teammate t in Teammate.Active)
             if (t != null && t.HasEnemyTarget && t.Npc.CanSeeTarget) Contact(t.EnemyTarget);
 
-        foreach (NPC old in _contacts.Where(c => !IsFightable(c.Key) || Time.time - c.Value > ContactMemory).Select(c => c.Key).ToList())
-            _contacts.Remove(old);
+        Forget(_contacts);
+        Forget(_attackers);
         if (_contacts.Count == 0) return;
 
         foreach (Teammate t in Teammate.Active)
         {
-            if (t == null || !t.MaySupport) continue;
-            NPC nearest = null;
-            float best = MaxDistance;
-            foreach (NPC suspect in _contacts.Keys)
+            if (t == null) continue;
+            if (_attackers.Count > 0 && t.MayReturnFire(out bool canRun))
             {
-                float d = Vector3.Distance(t.transform.position, suspect.transform.position);
-                if (d >= best) continue;
-                // Đang chạy tới nó rồi thì không xét đường lại (cửa đang mở quét ngang làm đường tạm đứt), khỏi bỏ cuộc giữa chừng.
-                bool onTheWay = t.IsSupporting && t.EnemyTarget == suspect;
-                if (!onTheWay && !NPCActionUtils.CanWalkTo(t.gameObject, suspect.transform.position, MaxWalk)) continue;
-                best = d;
-                nearest = suspect;
+                // Đang thấy và đánh một kẻ bắn vào đội: đánh tiếp nó, không đổi qua đổi lại. Chưa thấy thì chọn kẻ gần nhất.
+                bool fighting = t.HasEnemyTarget && t.Npc.CanSeeTarget && _attackers.ContainsKey(t.EnemyTarget);
+                NPC attacker = fighting ? t.EnemyTarget : Nearest(t, _attackers.Keys, canRun, true);
+                if (attacker != null)
+                {
+                    t.ReturnFire(attacker);
+                    continue;
+                }
             }
+            if (!t.MaySupport) continue;
+            NPC nearest = Nearest(t, _contacts.Keys, true, false);
             if (nearest != null) t.Support(nearest);
         }
+    }
+
+    private static void Forget(Dictionary<NPC, float> list)
+    {
+        foreach (NPC old in list.Where(c => !IsFightable(c.Key) || Time.time - c.Value > ContactMemory).Select(c => c.Key).ToList())
+            list.Remove(old);
+    }
+
+    /// <summary>Nghi phạm gần t nhất mà t đi bộ tới được (canRun), hoặc bắn được ngay từ chỗ đang đứng (orVisible).</summary>
+    private static NPC Nearest(Teammate t, IEnumerable<NPC> suspects, bool canRun, bool orVisible)
+    {
+        NPC nearest = null;
+        float best = MaxDistance;
+        foreach (NPC suspect in suspects)
+        {
+            float d = Vector3.Distance(t.transform.position, suspect.transform.position);
+            if (d >= best) continue;
+            // Đang chạy tới nó rồi thì không xét đường lại (cửa đang mở quét ngang làm đường tạm đứt), khỏi bỏ cuộc giữa chừng.
+            bool ok = (canRun && t.IsSupporting && t.EnemyTarget == suspect)
+                      || (orVisible && NPCConditionUtils.HasLineOfSight(t.gameObject, suspect.gameObject))
+                      || (canRun && NPCActionUtils.CanWalkTo(t.gameObject, suspect.transform.position, MaxWalk));
+            if (!ok) continue;
+            best = d;
+            nearest = suspect;
+        }
+        return nearest;
     }
 
     private static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)

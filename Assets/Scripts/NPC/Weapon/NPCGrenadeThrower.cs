@@ -84,6 +84,10 @@ public class NPCGrenadeThrower : MonoBehaviour
              "nên lấy ~nửa chiều dài, không lấy bán kính lựu đạn thường (0.035) - mô phỏng lọt mà bom thật đập khung cửa.")]
     [SerializeField, Min(0.01f)] private float _flashbangRadius = 0.09f;
 
+    [Tooltip("Góc xoay local (độ) của 15 đốt ngón tay phải lúc cầm flashbang, theo thứ tự cái, trỏ, giữa, áp út, út; mỗi ngón " +
+             "gốc -> ngọn. Đo theo model (NPCGearSetupTool). Để trống: ngón tay theo anim.")]
+    [SerializeField] private Vector3[] _flashGripFingers;
+
     [Header("Decision (chỉ ném khi hết sạch đạn)")]
     [Tooltip("Khoảng cách (m) tới Target được phép ném: gần quá thì tự nổ trúng mình, xa quá thì không tới.")]
     [SerializeField] private Vector2 _throwRange = new(5f, 18f);
@@ -158,6 +162,9 @@ public class NPCGrenadeThrower : MonoBehaviour
     private bool _enteredState;
     private NPCGrenade _inHand;
     private VRGrenade _flashInHand;
+    private Transform[] _rightFingers;
+    private float _fingerWeight; // 0 = ngón tay theo anim, 1 = nắm flashbang
+    private const float FingerBlendTime = 0.12f;
     private bool _throwingFlash;
     private Vector3 _flashPoint;
     private bool _flashThroughDoor;
@@ -210,6 +217,9 @@ public class NPCGrenadeThrower : MonoBehaviour
         {
             _hips = _animator.GetBoneTransform(HumanBodyBones.Hips);
             if (_handGrip == null) _handGrip = _animator.GetBoneTransform(HumanBodyBones.RightHand);
+            _rightFingers = new Transform[15];
+            for (int i = 0; i < _rightFingers.Length; i++)
+                _rightFingers[i] = _animator.GetBoneTransform(HumanBodyBones.RightThumbProximal + i);
         }
 
         if (_holder != null && _holder.Weapon != null)
@@ -546,7 +556,7 @@ public class NPCGrenadeThrower : MonoBehaviour
     {
         nearest = default;
         hitTarget = false;
-        int count = Physics.SphereCastNonAlloc(origin, radius, dir, s_Hits, distance, _trajectoryMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.SphereCastNonAlloc(origin, radius, dir, s_Hits, distance, _trajectoryMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
         bool found = false;
         for (int i = 0; i < count; i++)
@@ -596,7 +606,7 @@ public class NPCGrenadeThrower : MonoBehaviour
         foreach (Vector3 d in dirs)
         {
             Vector3 origin = impact + d * ledgeCheckRadius + Vector3.up * 0.2f;
-            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 0.2f + maxDrop + 0.1f, _trajectoryMask, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 0.2f + maxDrop + 0.1f, _trajectoryMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore))
                 return false;
             if (hit.rigidbody != null && !hit.rigidbody.isKinematic) return false;
         }
@@ -606,7 +616,7 @@ public class NPCGrenadeThrower : MonoBehaviour
     /// <summary>Mặt đất ngay dưới point, bỏ qua người (Player, NPC) và vật nhỏ có vật lý.</summary>
     private Vector3 SnapToGround(Vector3 point, Transform ignoreRoot = null)
     {
-        int count = Physics.RaycastNonAlloc(point + Vector3.up * 2f, Vector3.down, s_Hits, 6f, _trajectoryMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.RaycastNonAlloc(point + Vector3.up * 2f, Vector3.down, s_Hits, 6f, _trajectoryMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
         Vector3 ground = point;
         for (int i = 0; i < count; i++)
@@ -735,14 +745,14 @@ public class NPCGrenadeThrower : MonoBehaviour
     private bool IsHandClear(Vector3 body, Vector3 hand)
     {
         float radius = _grenadePrefab != null ? _grenadePrefab.BodyRadius : 0.035f;
-        int count = Physics.OverlapSphereNonAlloc(hand, radius + 0.02f, s_Overlap, _trajectoryMask, QueryTriggerInteraction.Ignore);
+        int count = Physics.OverlapSphereNonAlloc(hand, radius + 0.02f, s_Overlap, _trajectoryMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (!s_Overlap[i].transform.IsChildOf(transform)) return false;
 
         Vector3 delta = hand - body;
         float length = delta.magnitude;
         if (length < 0.01f) return true;
-        int hits = Physics.RaycastNonAlloc(body, delta / length, s_Hits, length, _trajectoryMask, QueryTriggerInteraction.Ignore);
+        int hits = Physics.RaycastNonAlloc(body, delta / length, s_Hits, length, _trajectoryMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < hits; i++)
             if (!s_Hits[i].transform.IsChildOf(transform)) return false;
         return true;
@@ -975,6 +985,20 @@ public class NPCGrenadeThrower : MonoBehaviour
         _flashInHand = Instantiate(_flashbangPrefab, grip.position, grip.rotation, grip);
         if (_flashInHand.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
         foreach (Collider c in _flashInHand.GetComponentsInChildren<Collider>()) c.enabled = false;
+    }
+
+    /// <summary>
+    /// Clip rút / ném để bàn tay xoè: gập ngón tay phải ôm lấy flashbang từ lúc lấy ra tới lúc rời tay. Chạy sau Animator.
+    /// </summary>
+    private void LateUpdate()
+    {
+        if (_flashInHand == null && _fingerWeight <= 0f) return;
+        _fingerWeight = Mathf.MoveTowards(_fingerWeight, _flashInHand != null ? 1f : 0f, Time.deltaTime / FingerBlendTime);
+        if (_rightFingers == null || _flashGripFingers == null) return;
+        int count = Mathf.Min(_rightFingers.Length, _flashGripFingers.Length);
+        for (int i = 0; i < count; i++)
+            if (_rightFingers[i] != null)
+                _rightFingers[i].localRotation = Quaternion.Slerp(_rightFingers[i].localRotation, Quaternion.Euler(_flashGripFingers[i]), _fingerWeight);
     }
 
     private void ReleaseFlashbang()

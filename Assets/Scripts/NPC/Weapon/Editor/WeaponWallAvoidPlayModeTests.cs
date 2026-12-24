@@ -66,6 +66,17 @@ public static class WeaponWallAvoidPlayModeTests
             if (!avoid.BlocksFire) freeAt = t;
         }
         T.Check(freeAt >= 0f, $"không ai nhìn thấy, quay ra chỗ trống: bắn lại được (sau {freeAt:0.0} s, hạ {avoid.LowerAngle:0}°)");
+        // 3. Một lượt giơ / hạ súng sạch (ở trên test tự đổi cullingMode).
+        holder.StopAiming();
+        yield return 1f;
+        foreach (Animator a in anims) a.cullingMode = culling;
+        holder.KeepAiming();
+        yield return 0.3f;
+        AnimatorCullingMode whileAiming = anims[0].cullingMode;
+        holder.StopAiming();
+        yield return 1f;
+        T.Check(whileAiming == AnimatorCullingMode.AlwaysAnimate && anims[0].cullingMode != AnimatorCullingMode.AlwaysAnimate,
+            $"giơ súng thì anim chạy dù khuất camera, hạ súng thì trả lại ({whileAiming} -> {anims[0].cullingMode})");
         Object.Destroy(go);
     }
 

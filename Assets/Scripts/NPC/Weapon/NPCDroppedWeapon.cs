@@ -119,7 +119,7 @@ public class NPCDroppedWeapon : MonoBehaviour
                 if (c == null || !c.enabled || c.isTrigger) continue;
                 Bounds b = c.bounds;
                 int n = Physics.OverlapBoxNonAlloc(b.center, b.extents + Vector3.one * 0.01f, s_Overlap, Quaternion.identity,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < n; i++)
                 {
                     Collider other = s_Overlap[i];
@@ -279,7 +279,7 @@ public class NPCDroppedWeapon : MonoBehaviour
         {
             if (p.y > minY + 0.06f) continue;
             int n = Physics.RaycastNonAlloc(p + Vector3.up * 0.05f, Vector3.down, s_Hits, 0.12f,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
             {
                 RaycastHit h = s_Hits[i];
@@ -349,7 +349,7 @@ public class NPCDroppedWeapon : MonoBehaviour
     private bool RaycastWorld(Vector3 from, Vector3 dir, float dist, out RaycastHit hit)
     {
         hit = default;
-        int n = Physics.RaycastNonAlloc(from, dir, s_Hits, dist, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, dir, s_Hits, dist, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         float best = float.MaxValue;
         bool found = false;
         for (int i = 0; i < n; i++)

@@ -34,7 +34,8 @@ public class NPCWorldListener : MonoBehaviour
     public static void Ensure()
     {
         if (!Application.isPlaying) return;
-        SwatPlayerHealth.EnsureOnPlayer(); // máu người chơi (nhận đạn / lựu đạn của NPC)
+        // Máu người chơi (nhận đạn / lựu đạn của NPC) + tiếng bước chân của người chơi.
+        PlayerFootsteps.Ensure(SwatPlayerHealth.EnsureOnPlayer());
         if (s_Instance != null) return;
         s_Instance = FindAnyObjectByType<NPCWorldListener>();
         if (s_Instance == null) s_Instance = new GameObject(nameof(NPCWorldListener)).AddComponent<NPCWorldListener>();

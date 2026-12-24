@@ -259,7 +259,7 @@ public partial class EnemyAttackAction : Action
             if (!NPCConditionUtils.HasLineOfSight(hit.position + Vector3.up * NPCConditionUtils.EyeHeight, GameObject, target)) continue;
             // Chỗ giơ súng: trước ngực phải trống, không thì tới nơi nòng lại vướng.
             Vector3 chest = hit.position + Vector3.up * 1.35f, aim = NPCConditionUtils.CenterOf(target) - chest;
-            if (!Physics.SphereCast(chest, 0.1f, aim, out RaycastHit wall, GunRoom, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            if (!Physics.SphereCast(chest, 0.1f, aim, out RaycastHit wall, GunRoom, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore)
                 || wall.transform.IsChildOf(GameObject.transform) || wall.transform.IsChildOf(target.transform)) return hit.position;
         }
         return null;

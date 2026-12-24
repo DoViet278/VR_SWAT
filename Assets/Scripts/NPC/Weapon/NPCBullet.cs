@@ -21,7 +21,8 @@ public struct BulletPayload
 /// sau 200 m). Mỗi frame đạn đi một đoạn, raycast đúng đoạn đó (không xuyên qua tường dù bay nhanh). Đạn có thể bị vật
 /// cản (tường, cửa, đồ đạc, người khác) chặn trên đường bay: trúng gì thì gây sát thương / để lại vết trên thứ đó.
 ///
-/// Trúng người: NPC còn sống chỉ có 1 capsule, nên khi chạm capsule đạn dò tiếp theo xương humanoid (đầu, thân, tay,
+/// Trúng người: NPC còn sống có capsule gốc và hitbox theo xương (NPCHitboxes). Chạm hitbox là trúng ngay chỗ đó; chạm
+/// capsule gốc trước thì đạn dò tiếp theo xương humanoid (đầu, thân, tay,
 /// chân xấp xỉ bằng capsule). Đi qua khe giữa các xương (sát mép capsule) thì đạn bay tiếp, trúng xương thì điểm trúng
 /// là bề mặt xương đó: vùng trúng (đầu / thân / tay chân) theo điểm trúng thật. Người chơi VR: thân ảo (capsule từ đầu
 /// xuống ~1.35 m) cộng mọi collider thuộc rig của người chơi.
@@ -308,7 +309,7 @@ public class NPCBullet : MonoBehaviour
             if (agent != null)
             {
                 Vector3 point = h.point;
-                Transform bone = col.transform;
+                Transform bone = NPCHitboxes.BoneOf(col); // trúng thẳng hitbox (tay chân thò ra ngoài capsule): đúng điểm rồi
                 // Capsule của NPC còn sống: dò theo xương, đi qua khe thì bay tiếp.
                 if (!agent.IsDead && col is CapsuleCollider && col.transform == agent.transform)
                 {
@@ -425,28 +426,62 @@ public class NPCBullet : MonoBehaviour
 
     // ---------- Hình học ----------
 
-    /// <summary>Xấp xỉ thân người bằng các capsule theo xương humanoid.</summary>
-    private static readonly (HumanBodyBones a, HumanBodyBones b, float r)[] s_BodyParts =
+    /// <summary>
+    /// Xấp xỉ thân người bằng các capsule theo xương humanoid: từ xương a tới xương b, bán kính r (m), kéo dài stretch lần
+    /// (bàn tay, bàn chân: xương cuối chưa tới đầu ngón). NPCHitboxes dựng hitbox thật từ chính bảng này.
+    /// </summary>
+    public static readonly (HumanBodyBones a, HumanBodyBones b, float r, float stretch)[] BodyParts =
     {
-        (HumanBodyBones.Hips, HumanBodyBones.Spine, 0.15f),
-        (HumanBodyBones.Spine, HumanBodyBones.Chest, 0.15f),
-        (HumanBodyBones.Chest, HumanBodyBones.Neck, 0.16f),
-        (HumanBodyBones.Neck, HumanBodyBones.Head, 0.06f),
-        (HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, 0.055f),
-        (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.045f),
-        (HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, 0.055f),
-        (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.045f),
-        (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, 0.085f),
-        (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, 0.065f),
-        (HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, 0.085f),
-        (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.065f),
+        (HumanBodyBones.Hips, HumanBodyBones.Spine, 0.15f, 1f),
+        (HumanBodyBones.Spine, HumanBodyBones.Chest, 0.15f, 1f),
+        (HumanBodyBones.Chest, HumanBodyBones.UpperChest, 0.16f, 1f), // rig không có UpperChest: tới Neck
+        (HumanBodyBones.UpperChest, HumanBodyBones.Neck, 0.16f, 1f),
+        (HumanBodyBones.Neck, HumanBodyBones.Head, 0.06f, 1f),
+        (HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, 0.055f, 1f),
+        (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.045f, 1f),
+        (HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal, 0.045f, 1.4f),
+        (HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, 0.055f, 1f),
+        (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.045f, 1f),
+        (HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal, 0.045f, 1.4f),
+        (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, 0.085f, 1f),
+        (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, 0.065f, 1f),
+        (HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes, 0.05f, 1.3f),
+        (HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, 0.085f, 1f),
+        (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.065f, 1f),
+        (HumanBodyBones.RightFoot, HumanBodyBones.RightToes, 0.05f, 1.3f),
     };
+    public const float HeadRadius = 0.1f;
+
+    /// <summary>Đoạn [from, to] (world) của một phần thân ở tư thế hiện tại. false = rig thiếu xương.</summary>
+    public static bool TryGetPart(Animator anim, (HumanBodyBones a, HumanBodyBones b, float r, float stretch) part,
+        out Transform bone, out Vector3 from, out Vector3 to)
+    {
+        bone = anim.GetBoneTransform(part.a);
+        Transform end = anim.GetBoneTransform(part.b);
+        if (end == null && part.b == HumanBodyBones.UpperChest) end = anim.GetBoneTransform(HumanBodyBones.Neck);
+        from = to = default;
+        if (bone == null || end == null) return false;
+        from = bone.position;
+        to = from + (end.position - from) * part.stretch;
+        return true;
+    }
+
+    /// <summary>Đoạn [low, high] (world) của đầu, bán kính HeadRadius.</summary>
+    public static bool TryGetHead(Animator anim, out Transform bone, out Vector3 low, out Vector3 high)
+    {
+        bone = anim.GetBoneTransform(HumanBodyBones.Head);
+        low = high = default;
+        if (bone == null) return false;
+        low = bone.position + bone.up * 0.03f;
+        high = bone.position + bone.up * 0.12f;
+        return true;
+    }
 
     /// <summary>
     /// Đạn đi qua capsule của NPC: tìm phần thân (xương) đầu tiên nằm trên đường đạn. Trả điểm trúng trên bề mặt phần
-    /// thân đó và xương gần nhất. Không có Animator humanoid: trúng ngay ở bề mặt capsule.
+    /// thân đó và xương gần nhất. Không có Animator humanoid: trúng ngay ở bề mặt capsule. pad: nới bán kính mọi phần (m).
     /// </summary>
-    public static bool BodyHit(NPCAgentBase agent, Vector3 from, Vector3 dir, float len, out Vector3 point, out Transform bone)
+    public static bool BodyHit(NPCAgentBase agent, Vector3 from, Vector3 dir, float len, out Vector3 point, out Transform bone, float pad = 0f)
     {
         point = from;
         bone = agent.transform;
@@ -454,26 +489,20 @@ public class NPCBullet : MonoBehaviour
         if (anim == null || !anim.isHuman) return true;
 
         float best = float.MaxValue;
-        foreach (var part in s_BodyParts)
+        foreach (var part in BodyParts)
         {
-            Transform a = anim.GetBoneTransform(part.a);
-            Transform b = anim.GetBoneTransform(part.b);
-            if (a == null || b == null) continue;
-            if (RayCapsule(from, dir, len, a.position, b.position, part.r, out float d) && d < best)
+            if (!TryGetPart(anim, part, out Transform a, out Vector3 p, out Vector3 q)) continue;
+            if (RayCapsule(from, dir, len, p, q, part.r + pad, out float d) && d < best)
             {
                 best = d;
                 bone = a;
             }
         }
-        Transform headBone = anim.GetBoneTransform(HumanBodyBones.Head);
-        if (headBone != null)
+        if (TryGetHead(anim, out Transform headBone, out Vector3 low, out Vector3 high)
+            && RayCapsule(from, dir, len, low, high, HeadRadius + pad, out float dh) && dh < best)
         {
-            Vector3 c = headBone.position + headBone.up * 0.08f;
-            if (RayCapsule(from, dir, len, c - headBone.up * 0.05f, c + headBone.up * 0.04f, 0.1f, out float d) && d < best)
-            {
-                best = d;
-                bone = headBone;
-            }
+            best = dh;
+            bone = headBone;
         }
         if (best == float.MaxValue) return false;
         point = from + dir * best;

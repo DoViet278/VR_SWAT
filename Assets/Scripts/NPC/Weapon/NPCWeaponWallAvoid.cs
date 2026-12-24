@@ -17,6 +17,7 @@ using UnityEngine;
 /// 3. Thông số tư thế được làm mượt. Sau khi áp, nếu súng vẫn lấn vào thân (đang chuyển tư thế) thì đẩy súng ra theo
 ///    pháp tuyến chỗ chạm (IK tay phải, giữ hướng cổ tay) — súng không bao giờ nằm trong người.
 /// Súng đang hạ / kéo nhiều thì không bắn (<see cref="BlocksFire"/>).
+/// Đường bắn bị chắn (NPCWeaponHolder.LowReadyPitch) cũng hạ súng bằng tay ở đây, không gập lưng để chúc nòng.
 /// </summary>
 [DefaultExecutionOrder(-20)] // trước NPCWeaponHolder.LateUpdate (IK tay trái)
 [DisallowMultipleComponent]
@@ -100,6 +101,9 @@ public class NPCWeaponWallAvoid : MonoBehaviour
     private float _nextSearch;
     private float _rearBaseline;
     private const float LowReadyPull = 0.1f; // kéo súng sát ngực tối đa ở tư thế low ready (m)
+    private bool _ready;       // súng hạ theo LowReadyPitch của NPCWeaponHolder (giữ tới khi nâng xong)
+    private float _readyAngle; // góc hạ tương ứng (độ, 0 = không hạ), chỉ đổi khi lệch hơn ReadyHysteresis
+    private const float ReadyHysteresis = 4f;
     private float _blockedUntil; // còn giữ súng hạ tới lúc này (sau lần vướng gần nhất)
 
     /// <summary>Góc súng đang bị hạ (độ, đã làm mượt).</summary>
@@ -114,7 +118,13 @@ public class NPCWeaponWallAvoid : MonoBehaviour
     /// Đang tránh tường (vướng, hoặc súng còn hạ / kéo): NPCWeaponHolder không xoay thân trên để nòng chĩa lại vào mục
     /// tiêu lúc này (xoay vậy là bẻ thân trên ngửa ra sau, giành nhau với tư thế hạ súng, gây giật).
     /// </summary>
-    public bool Lowering => Blocked || _current.Angle > 0.5f || _current.Pull > 0.005f;
+    public bool Lowering => Blocked || (!_ready && Lowered);
+    /// <summary>
+    /// Đang hạ súng vì đường bắn bị chắn (kể cả lúc nâng súng lại sau đó), không vướng tường: góc chúc nòng do tay lo,
+    /// NPCWeaponHolder chỉ được xoay ngang thân trên.
+    /// </summary>
+    public bool LowReady => _ready && !Blocked;
+    private bool Lowered => _current.Angle > 0.5f || _current.Pull > 0.005f;
     /// <summary>Súng đang hạ / kéo nhiều, không bắn được.</summary>
     public bool BlocksFire => _current.Angle > _maxFireAngle || _current.Pull > 0.08f;
     /// <summary>(Debug) số lần bước an toàn phải đẩy súng ra khỏi thân.</summary>
@@ -157,6 +167,7 @@ public class NPCWeaponWallAvoid : MonoBehaviour
         {
             Blocked = false;
             _target = default;
+            _readyAngle = 0f;
             Smooth(Time.deltaTime);
             return;
         }
@@ -170,6 +181,7 @@ public class NPCWeaponWallAvoid : MonoBehaviour
         {
             Blocked = false;
             _target = default;
+            _readyAngle = 0f;
             Smooth(dt);
             if (_agent == null || !_agent.IsDead) ApplyTwist(_current.Twist);
             return;
@@ -196,25 +208,28 @@ public class NPCWeaponWallAvoid : MonoBehaviour
         // Tư thế anim: báng súng tì vai bao nhiêu thì đó là mức cho phép.
         GunBodyPenetration(weapon, out _, out _rearBaseline);
         Blocked = WallBlocked(weapon);
-        if (!Blocked)
+        UpdateReadyAngle(weapon);
+        if (!Blocked && _readyAngle <= 0f)
         {
             // Vừa hết vướng: giữ súng hạ thêm một chút rồi mới nâng (tránh nâng / hạ liên tục khi đứng sát ngưỡng).
             if (Time.time >= _blockedUntil) _target = default;
             return;
         }
-        _blockedUntil = Time.time + _releaseDelay;
+        if (Blocked) _blockedUntil = Time.time + _releaseDelay;
 
         // Ưu tiên chỉ hạ súng xuống (low ready): không kéo lùi, không xoay thân trên, thân người giữ nguyên tư thế anim.
         // Không góc nào đạt hẳn: vẫn chỉ hạ, chọn góc ít vi phạm nhất (phần súng còn lấn vào người được KeepOutOfBody
         // đẩy ra); không bao giờ kéo súng lùi / xoay thân trên — đó là thứ làm thân người bị đẩy ra sau và giật.
-        if (_lowerOnly)
+        if (_lowerOnly || !Blocked)
         {
+            // Đường bắn bị chắn: hạ ít nhất bằng góc được yêu cầu. Vướng tường: bắt đầu từ góc đang dùng.
+            float from = Mathf.Max(AngleStep, _readyAngle, Blocked ? _target.Angle - AngleStep : 0f);
             float bestLowerCost = float.MaxValue;
             var bestLower = new Pose { Angle = _maxLowerAngle };
             // Hạ súng xoay quanh tay phải nên tay cầm trước văng xa vai trái: nếu tay trái với không tới thì kéo súng sát
             // ngực một chút (tối đa LowReadyPull), vẫn không xoay thân trên.
             for (float pull = 0f; pull <= LowReadyPull + 1e-4f; pull += LowReadyPull * 0.5f)
-            for (float a = Mathf.Max(AngleStep, _target.Angle - AngleStep); a <= _maxLowerAngle + 0.01f; a += AngleStep)
+            for (float a = from; a <= _maxLowerAngle + 0.01f; a += AngleStep)
             {
                 var pose = new Pose { Angle = a, Pull = pull };
                 RestoreAnimPose();
@@ -277,6 +292,24 @@ public class NPCWeaponWallAvoid : MonoBehaviour
         _target = best;
     }
 
+    /// <summary>
+    /// Góc phải hạ từ tư thế anim để nòng chúc xuống LowReadyPitch. Đo trên tư thế anim (gọi trước khi thử tư thế).
+    /// </summary>
+    private void UpdateReadyAngle(NPCWeapon weapon)
+    {
+        float pitch = _holder.LowReadyPitch;
+        if (pitch <= 0f)
+        {
+            _readyAngle = 0f;
+            return;
+        }
+        float animPitch = Mathf.Asin(Mathf.Clamp(-weapon.Muzzle.forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+        float want = Mathf.Clamp(pitch - animPitch, 0f, _maxLowerAngle);
+        if (want < AngleStep) want = 0f;
+        if (want == 0f || _readyAngle == 0f || Mathf.Abs(want - _readyAngle) > ReadyHysteresis) _readyAngle = want;
+        if (_readyAngle > 0f) _ready = true;
+    }
+
     /// <summary>Kéo lùi (m) cần để thân súng hết chạm vật cản ở tư thế (góc, xoay thân) đã cho.</summary>
     private float PullNeeded(NPCWeapon weapon, Pose pose)
     {
@@ -326,9 +359,12 @@ public class NPCWeaponWallAvoid : MonoBehaviour
 
     private void Smooth(float dt)
     {
-        // Nâng súng / đẩy súng ra chậm hơn hạ / thu vào (tránh rung khi đứng ngay ngưỡng).
-        _current.Angle = Mathf.MoveTowards(_current.Angle, _target.Angle, _angleSpeed * (_target.Angle < _current.Angle ? 0.5f : 1f) * dt);
-        _current.Pull = Mathf.MoveTowards(_current.Pull, _target.Pull, _pullSpeed * (_target.Pull < _current.Pull ? 0.5f : 1f) * dt);
+        // Nâng súng / đẩy súng ra chậm hơn hạ / thu vào (tránh rung khi đứng ngay ngưỡng). Đường bắn vừa trống lại thì
+        // nâng nhanh như lúc hạ để kịp bắn.
+        float raise = LowReady ? 1f : 0.5f;
+        _current.Angle = Mathf.MoveTowards(_current.Angle, _target.Angle, _angleSpeed * (_target.Angle < _current.Angle ? raise : 1f) * dt);
+        _current.Pull = Mathf.MoveTowards(_current.Pull, _target.Pull, _pullSpeed * (_target.Pull < _current.Pull ? raise : 1f) * dt);
+        if (_ready && _readyAngle <= 0f && !Lowered) _ready = false;
         _current.Twist = Mathf.MoveTowards(_current.Twist, _target.Twist, _twistSpeed * dt);
         _current.Center = Mathf.MoveTowards(_current.Center, _target.Center, 3f * dt);
     }
@@ -617,7 +653,7 @@ public class NPCWeaponWallAvoid : MonoBehaviour
     {
         free = len;
         if (len < 1e-3f) return false;
-        int n = Physics.SphereCastNonAlloc(from, _radius, dir, s_Hits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.SphereCastNonAlloc(from, _radius, dir, s_Hits, len, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         bool blocked = false;
         Transform person = _holder != null ? _holder.HeldAtGunpoint : null;
         for (int i = 0; i < n; i++)

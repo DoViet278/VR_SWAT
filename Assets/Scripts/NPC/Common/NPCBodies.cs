@@ -21,6 +21,16 @@ public static class NPCBodies
     /// <summary>Kiểm tra đường đi cho phép lướt sát hơn tổng bán kính ngần này (m).</summary>
     private const float PathSlack = 0.03f;
 
+    /// <summary>
+    /// Nghiêng vai lách qua người chơi (NPCLocomotion.SqueezePastPlayer): được sát thêm ngần này (m). Người chơi đứng giữa hành
+    /// lang trước cửa của Main Scene chỉ chừa 0.47 m tới mép NavMesh, phải nhỏ hơn thế mới có người qua được.
+    /// </summary>
+    private const float SqueezeSlack = 0.15f;
+
+    /// <summary>Khoảng cách tâm - tâm tối thiểu giữa self và b.</summary>
+    public static float Limit(NPCLocomotion self, Body b) =>
+        (self != null ? self.BodyRadius : DefaultRadius) + b.Radius + Margin - (b.IsPlayer && self != null && self.SqueezePastPlayer ? SqueezeSlack : 0f);
+
     public struct Body
     {
         public Vector3 Position;
@@ -91,7 +101,7 @@ public static class NPCBodies
                 if (b.Npc == self || Ignore(self, b)) continue;
                 if (Mathf.Abs(b.Position.y - from.y) > 2.2f) continue; // tầng khác
                 Vector3 to = Flat(b.Position - from);
-                float limit = self.BodyRadius + b.Radius + Margin;
+                float limit = Limit(self, b);
                 float dist = to.magnitude;
                 if (dist > limit + delta.magnitude + 0.01f) continue;
                 Vector3 next = Flat(from + delta - b.Position);
@@ -138,7 +148,7 @@ public static class NPCBodies
         if (fwd.sqrMagnitude < 0.0001f) return false;
         fwd.Normalize();
         Vector3 right = Vector3.Cross(Vector3.up, fwd);
-        float side = self.BodyRadius + blocker.Radius + Margin + 0.2f;
+        float side = Limit(self, blocker) + 0.2f;
         float best = float.PositiveInfinity;
         Vector3 blockerFeet = new(blocker.Position.x, me.y, blocker.Position.z);
         foreach (float s in new[] { 1f, -1f })
@@ -178,7 +188,7 @@ public static class NPCBodies
             Vector3 to = Flat(b.Position - from);
             float along = Vector3.Dot(to, dir);
             if (along <= 0f) continue;
-            float rs = self.BodyRadius + b.Radius + Margin;
+            float rs = Limit(self, b);
             float lateral = (to - dir * along).magnitude;
             if (lateral >= rs) continue;
             float gap = along - Mathf.Sqrt(Mathf.Max(0f, rs * rs - lateral * lateral));
@@ -201,7 +211,7 @@ public static class NPCBodies
     {
         corners.Clear();
         Vector3 me = self.transform.position;
-        float ring = self.BodyRadius + blocker.Radius + Margin;
+        float ring = Limit(self, blocker);
         Vector3 blockerFeet = new(blocker.Position.x, me.y, blocker.Position.z);
         float best = float.PositiveInfinity;
         Vector3[] bestCorners = null;
@@ -236,12 +246,11 @@ public static class NPCBodies
     /// <summary>Chỗ point không có ai đứng (cách mọi thân khác ít nhất tổng bán kính). self null = bán kính mặc định.</summary>
     public static bool IsSpotFree(NPCLocomotion self, Vector3 point, GameObject ignore = null)
     {
-        float mine = self != null ? self.BodyRadius : DefaultRadius;
         foreach (Body b in All)
         {
             if (b.Npc == self || (self != null && Ignore(self, b)) || (ignore != null && b.Npc != null && b.Npc.gameObject == ignore)) continue;
             if (Mathf.Abs(b.Position.y - point.y) > 2.2f) continue;
-            if (Flat(b.Position - point).magnitude < mine + b.Radius + Margin) return false;
+            if (Flat(b.Position - point).magnitude < Limit(self, b)) return false;
         }
         return true;
     }
@@ -266,7 +275,7 @@ public static class NPCBodies
             float t = len2 > 0.0001f ? Mathf.Clamp01(Vector3.Dot(ap, ab) / len2) : 0f;
             float d = (ap - ab * t).magnitude;
             // Lướt qua sát hơn tổng bán kính một chút vẫn được: Constrain tự trượt ngang lúc đi qua.
-            if (d < self.BodyRadius + body.Radius + Margin - PathSlack) return false;
+            if (d < Limit(self, body) - PathSlack) return false;
         }
         return true;
     }

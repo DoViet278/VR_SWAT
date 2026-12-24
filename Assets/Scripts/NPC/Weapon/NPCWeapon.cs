@@ -364,7 +364,7 @@ public class NPCWeapon : MonoBehaviour
     private void LaunchBullet(Vector3 origin, Vector3 dir, in BulletPayload payload)
     {
         Transform ignore = _owner != null ? _owner : transform.root;
-        NPCBullet.Fire(origin, dir, _muzzleVelocity, _bulletMass, _bulletDrag, _hitMask, ignore, payload, _hitEffectPrefab, _hitEffectLifeTime, _range);
+        NPCBullet.Fire(origin, dir, _muzzleVelocity, _bulletMass, _bulletDrag, _hitMask | NPCHitboxes.LayerBit, ignore, payload, _hitEffectPrefab, _hitEffectLifeTime, _range);
     }
 
     private static Vector3 Deviate(Vector3 dir, float angle)

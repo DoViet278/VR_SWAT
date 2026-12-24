@@ -34,6 +34,7 @@ public partial class TeammatePickLockAction : Action
     private NPCWeaponHolder _holder;
     private Transform _handle;
     private float _side;
+    private float _blocked;
 
     protected override Status OnStart()
     {
@@ -61,6 +62,7 @@ public partial class TeammatePickLockAction : Action
             _t.PickProgress = 0f;
         }
 
+        _blocked = 0f;
         if (_door.State != DoorState.Locked) BeginReturn();
         else if (TryGetPickSpot(out Vector3 spot))
         {
@@ -84,14 +86,15 @@ public partial class TeammatePickLockAction : Action
         switch (_phase)
         {
             case Phase.Approach:
-                if (NPCActionUtils.PathFailed(_agent) || Time.time > _deadline)
+                bool here = TeammateNodeUtils.BlockedAtDoor(_t, _agent, _door, _side, LockPos(), WantedSpot, ref _blocked);
+                if (!here && (NPCActionUtils.PathFailed(_agent) || Time.time > _deadline))
                 {
                     Debug.LogWarning($"[{_t.CallSign}] Không tới được ổ khóa cửa {_door.name}, quay về chỗ stack.", _t);
                     _t.ReportDone(_id, false);
                     BeginReturn();
                     return Status.Running;
                 }
-                if (!NPCActionUtils.HasArrived(_agent)) return Status.Running;
+                if (!here && !NPCActionUtils.HasArrived(_agent)) return Status.Running;
                 NPCActionUtils.Stop(_agent);
                 _t.LookAt(LockPos());
                 if (_t.Npc != null) _t.Npc.CrouchInPlace();
@@ -143,10 +146,21 @@ public partial class TeammatePickLockAction : Action
     /// <summary>Điểm trên NavMesh ngay trước ổ khóa, cùng phía cửa với chỗ stack (OrderPos).</summary>
     private bool TryGetPickSpot(out Vector3 spot)
     {
-        Vector3 wanted = LockPos() + _door.transform.forward * (_side * LockStandOff);
-        bool ok = NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1.5f, NavMesh.AllAreas);
-        spot = ok ? hit.position : wanted;
+        bool ok = NavMesh.SamplePosition(WantedSpot, out NavMeshHit hit, 1.5f, NavMesh.AllAreas);
+        spot = ok ? hit.position : WantedSpot;
+        // Người chơi đứng ngay trước ổ khóa: chọn chỗ khác mà tay vẫn với tới.
+        if (ok) TeammateNodeUtils.FindDoorWorkSpot(_t, _agent, _door, _side, LockPos(), spot, out spot);
         return ok;
+    }
+
+    private Vector3 WantedSpot
+    {
+        get
+        {
+            Vector3 p = LockPos() + _door.transform.forward * (_side * LockStandOff);
+            p.y = _t.transform.position.y;
+            return p;
+        }
     }
 
     /// <summary>

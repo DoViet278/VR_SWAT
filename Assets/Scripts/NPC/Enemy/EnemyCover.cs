@@ -142,7 +142,7 @@ public class EnemyCover : MonoBehaviour
         float selfToThreat = Flat(threat - pos).magnitude;
         float bestSqr = float.MaxValue;
 
-        int count = Physics.OverlapSphereNonAlloc(pos, radius, s_Hits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        int count = Physics.OverlapSphereNonAlloc(pos, radius, s_Hits, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             Collider cover = s_Hits[i];
@@ -186,7 +186,7 @@ public class EnemyCover : MonoBehaviour
         for (int pass = 0; pass < 3 && best.Cover == null; pass++, radius *= 2f)
         {
             float bestSqr = float.MaxValue;
-            int count = Physics.OverlapSphereNonAlloc(pos, radius, s_Hits, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+            int count = Physics.OverlapSphereNonAlloc(pos, radius, s_Hits, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 Collider cover = s_Hits[i];
@@ -230,7 +230,7 @@ public class EnemyCover : MonoBehaviour
     private static bool CanSeeCover(GameObject self, Collider cover)
     {
         Vector3 eye = NPCConditionUtils.EyeOf(self);
-        if (!Physics.Linecast(eye, cover.bounds.center, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        if (!Physics.Linecast(eye, cover.bounds.center, out RaycastHit hit, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore))
             return true;
         return hit.collider == cover || hit.transform.IsChildOf(cover.transform) || hit.transform.IsChildOf(self.transform);
     }

@@ -63,6 +63,15 @@ public static class NPCDoorUtils
         return w;
     }
 
+    /// <summary>Giữa ô cửa (không đổi khi cánh quay), cao ngang ngực: chỗ tiếng động lọt qua cửa.</summary>
+    public static Vector3 DoorwayCenter(DoorController door)
+    {
+        Vector3 local = door.HingeLocalPosition + Vector3.right * (0.5f * LeafWidth(door) * door.LeafAxisSign);
+        Vector3 center = door.transform.TransformPoint(local);
+        center.y = door.transform.position.y + 1.3f;
+        return center;
+    }
+
     /// <summary>Điểm p nằm trong khung cửa (cách mặt cửa dưới clearance m, trong bề ngang ô cửa): đứng đây là chắn lối người khác.</summary>
     public static bool InDoorway(Vector3 p, float clearance)
     {

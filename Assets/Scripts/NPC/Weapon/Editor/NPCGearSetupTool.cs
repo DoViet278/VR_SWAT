@@ -34,8 +34,7 @@ public static class NPCGearSetupTool
             Transform flash = hips.Find("HipGrenade");
             Set(flash, new Vector3(0.1838f, 0.1071f, 0.0009f), new Vector3(6f, 0f, 0f));
             UseFlashModel(flash);
-            // Cầm flashbang nằm ngang lòng bàn tay, mỏ vịt về phía ngón cái.
-            Set(animator.GetBoneTransform(HumanBodyBones.RightHand).Find("GrenadeGrip"), new Vector3(0f, 0.087f, 0.043f), new Vector3(0f, 0f, 90f));
+            SetFlashGrip(root);
 
             Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
             Transform back = chest.Find(TeammateCuffingMotion.BackRifleName);
@@ -53,6 +52,33 @@ public static class NPCGearSetupTool
             thrower.ApplyModifiedPropertiesWithoutUndo();
         });
         Debug.Log("[NPC] Place Gear xong.");
+    }
+
+    /// <summary>Chỉ đặt lại tay cầm flashbang của Teammate, không đụng đồ đeo khác.</summary>
+    [MenuItem("Tools/VR SWAT/NPC/Place Flash Grip")]
+    public static void ApplyFlashGrip() => Edit(TeammatePath, SetFlashGrip);
+
+    /// <summary>
+    /// Tay phải nắm flashbang: thân nằm chéo lòng bàn tay (theo hàng khớp ngón), đầu ngòi + chốt nhô ra phía ngón trỏ, mỏ vịt
+    /// quay về gốc ngón cái để ngón cái đè lên. Góc ngón tay tính cho các đốt chạm vừa mặt thân (bán kính 2.35 cm).
+    /// </summary>
+    private static void SetFlashGrip(GameObject root)
+    {
+        Transform hand = root.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
+        Set(hand.Find("GrenadeGrip"), new Vector3(-0.0272f, 0.1033f, 0.0372f), new Vector3(293.2f, 150.26f, 301.86f));
+        Vector3[] fingers =
+        {
+            new(-58f, 89f, 70f), new(29f, 0f, 0f), new(55f, 0f, 0f),  // cái
+            new(45f, 0f, 5f), new(45f, 0f, 0f), new(40f, 0f, 0f),     // trỏ
+            new(70f, 0f, 1f), new(35f, 0f, 0f), new(25f, 0f, 0f),     // giữa
+            new(85f, 0f, -4f), new(20f, 0f, 0f), new(10f, 0f, 0f),    // áp út
+            new(45f, -1f, -10f), new(35f, 0f, 0f), new(30f, 0f, 0f),  // út
+        };
+        var thrower = new SerializedObject(root.GetComponentInChildren<NPCGrenadeThrower>(true));
+        SerializedProperty list = thrower.FindProperty("_flashGripFingers");
+        list.arraySize = fingers.Length;
+        for (int i = 0; i < fingers.Length; i++) list.GetArrayElementAtIndex(i).vector3Value = fingers[i];
+        thrower.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void Edit(string path, System.Action<GameObject> edit)
