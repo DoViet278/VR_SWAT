@@ -1265,8 +1265,11 @@ MonoBehaviour:
   _aimAheadDistance: 10
   _readyAimError: 3
   _maxAimSettleTime: 0.8
+  _maxFireAimError: 10
   _maxAimCorrection: 80
   _maxAimYaw: 60
+  _maxSpinePitch: 15
+  _maxLean: 20
   _aimCorrectionBlend: 0.2
   _keepHead: 0.7
   _tacticalReloadRatio: 0.4
@@ -1587,7 +1590,7 @@ MonoBehaviour:
   _spatial: 1
   _configureSource: 1
   _minDistance: 3
-  _maxDistance: 25
+  _maxDistance: 20
   _spatialize: 1
   OnLine:
     m_PersistentCalls:

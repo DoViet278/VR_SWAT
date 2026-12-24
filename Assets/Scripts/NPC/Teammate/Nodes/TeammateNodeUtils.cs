@@ -173,10 +173,10 @@ public static class TeammateNodeUtils
 
     /// <summary>
     /// Chỗ cách đây một hai bước mà mắt thấy, đường đạn tới target trống VÀ đủ khoảng trống để chĩa súng (nòng không vướng tường,
-    /// khung cửa, đồ vật). Dùng khi đang bị bắn mà đứng sát tường / sau con tin không bắn được. Ưu tiên chỗ gần nhất, bỏ qua
-    /// chỗ trong except (đã thử mà không bước tới được).
+    /// khung cửa, đồ vật). Dùng khi đang bị bắn mà đứng sát tường / sau con tin không bắn được, hoặc bị địch áp sát (minDistance:
+    /// chỗ mới phải cách target ít nhất ngần này). Ưu tiên chỗ gần nhất, bỏ qua chỗ trong except (đã thử mà không bước tới được).
     /// </summary>
-    public static bool FindStepToFire(Teammate t, NavMeshAgent agent, GameObject target, List<Vector3> except, out Vector3 spot)
+    public static bool FindStepToFire(Teammate t, NavMeshAgent agent, GameObject target, List<Vector3> except, out Vector3 spot, float minDistance = 0f)
     {
         spot = default;
         if (t == null || agent == null || target == null) return false;
@@ -188,6 +188,7 @@ public static class TeammateNodeUtils
                 Vector3 wanted = self + Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward * r;
                 if (!NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.15f, agent.areaMask)) continue;
                 Vector3 c = hit.position;
+                if (FlatDistance(c, target.transform.position) < minDistance) continue;
                 if (except.Exists(e => Vector3.Distance(e, c) < 0.3f)) continue;
                 if (NavMesh.Raycast(self, c, out _, agent.areaMask)) continue; // phải bước thẳng tới được
                 if (loco != null && !NPCBodies.IsSpotFree(loco, c)) continue;

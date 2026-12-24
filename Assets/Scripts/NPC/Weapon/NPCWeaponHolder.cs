@@ -86,13 +86,20 @@ public class NPCWeaponHolder : MonoBehaviour
     [SerializeField] private float _aimAheadDistance = 10f;
     [Tooltip("AI chỉ bóp cò khi nòng đã chĩa vào mục tiêu, lệch không quá bấy nhiêu độ (IsAimSettledOn).")]
     [SerializeField] private float _readyAimError = 3f;
-    [Tooltip("Chờ nòng vào mục tiêu tối đa bấy nhiêu giây kể từ lúc giơ súng (mục tiêu ngoài giới hạn xoay thân...), quá thì cho bắn.")]
+    [Tooltip("Chờ nòng vào hẳn mục tiêu tối đa bấy nhiêu giây kể từ lúc giơ súng, quá thì cho bắn khi lệch không quá Max Fire Aim Error.")]
     [SerializeField] private float _maxAimSettleTime = 0.8f;
-    [Tooltip("Góc (độ) tối đa thân trên được xoay thêm để nòng chĩa vào mục tiêu.")]
+    [Tooltip("Nòng còn lệch mục tiêu quá bấy nhiêu độ thì không bao giờ bắn (địch sát quá nòng, súng đang hạ dở...): AI tự đổi chỗ.")]
+    [SerializeField] private float _maxFireAimError = 10f;
+    [Tooltip("Góc (độ) tối đa thân trên và tay được xoay thêm để nòng chĩa vào mục tiêu.")]
     [SerializeField, Range(0f, 120f)] private float _maxAimCorrection = 80f;
     [Tooltip("Trong giới hạn trên, phần xoay NGANG (quanh trục đứng) của thân trên tối đa bấy nhiêu độ so với anim. " +
              "Mục tiêu lệch xa hơn thì cả người (chân) quay theo (LookAt), thân trên không vặn lệch khỏi thân dưới.")]
     [SerializeField, Range(0f, 90f)] private float _maxAimYaw = 60f;
+    [Tooltip("Cột sống chỉ cúi / ngả thêm tối đa bấy nhiêu độ so với anim để đưa nòng lên xuống; phần còn lại do tay phải xoay " +
+             "quanh vai, để không gập lưng khi mục tiêu ở sát hoặc ở thấp.")]
+    [SerializeField, Range(0f, 45f)] private float _maxSpinePitch = 15f;
+    [Tooltip("Lưng (hông -> cổ) đã cúi / ngả tới bấy nhiêu độ, tính cả độ nghiêng sẵn có của anim, thì cột sống không cúi / ngả thêm.")]
+    [SerializeField, Range(0f, 60f)] private float _maxLean = 20f;
     [Tooltip("Thời gian (giây) đưa nòng từ tư thế anim sang chĩa vào mục tiêu và ngược lại.")]
     [SerializeField] private float _aimCorrectionBlend = 0.2f;
     [Tooltip("Tỉ lệ giữ nguyên hướng đầu của anim khi xoay thân trên (1 = đầu không bị kéo theo).")]
@@ -133,7 +140,7 @@ public class NPCWeaponHolder : MonoBehaviour
     private bool _wasAiming;
     private float _aimStart;
     private int _aimErrorFrame = -10;
-    private Transform _spine, _chest, _upperChest, _head;
+    private Transform _hips, _spine, _chest, _upperChest, _neck, _head, _gunArm;
     private Renderer[] _renderers;
     private bool _hasAimingParam;
 
@@ -265,10 +272,13 @@ public class NPCWeaponHolder : MonoBehaviour
             _leftFingers = new Transform[15];
             for (int i = 0; i < _leftFingers.Length; i++)
                 _leftFingers[i] = _animator.GetBoneTransform(HumanBodyBones.LeftThumbProximal + i);
+            _hips = _animator.GetBoneTransform(HumanBodyBones.Hips);
             _spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
             _chest = _animator.GetBoneTransform(HumanBodyBones.Chest);
             _upperChest = _animator.GetBoneTransform(HumanBodyBones.UpperChest);
+            _neck = _animator.GetBoneTransform(HumanBodyBones.Neck);
             _head = _animator.GetBoneTransform(HumanBodyBones.Head);
+            _gunArm = _animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
         }
         _renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
         if (_weapon != null) _weapon.SetOwner(transform);
@@ -341,6 +351,12 @@ public class NPCWeaponHolder : MonoBehaviour
     /// <summary>Người đang bị kề súng vào đầu (KeepAimingAtHead), null nếu không.</summary>
     public Transform HeldAtGunpoint => _aimThrough && Time.time < _aimUntil ? _heldAtGunpoint : null;
 
+    /// <summary>
+    /// Địch gần hơn ngần này (m, ngang, tâm tới tâm) thì phải lùi / lách ra: súng giơ lên thì đầu nòng cách mình gần 1 m, đã
+    /// chạm hoặc vượt qua người đứng sát, không chĩa vào ngực nó được.
+    /// </summary>
+    public const float MinEngageDistance = 1.4f;
+
     /// <summary>Hạ súng ngay (ngồi nấp, di chuyển...).</summary>
     public void StopAiming()
     {
@@ -356,6 +372,9 @@ public class NPCWeaponHolder : MonoBehaviour
     public float AimError { get; private set; }
     public float AimTotal { get; private set; }
 
+    /// <summary>Góc (độ) cột sống đang cúi (+) / ngả (-) thêm so với anim để đưa nòng lên xuống (chẩn đoán / test).</summary>
+    public float AimSpinePitch { get; private set; }
+
     /// <summary>Đang giơ súng ngắm (KeepAiming còn hiệu lực). Đồng đội dùng để đánh giá mức đe dọa.</summary>
     public bool IsAiming => _weapon != null && Time.time < _aimUntil;
 
@@ -365,7 +384,7 @@ public class NPCWeaponHolder : MonoBehaviour
     /// <summary>
     /// Súng đã giơ hẳn (state Aim / Fire trên thân trên) và nòng đã chĩa vào target (lệch <= _readyAimError) — AI gọi
     /// KeepAiming(target) mỗi frame và chỉ bóp cò khi hàm này true, để phát đầu không bay lệch lúc súng còn đang giơ lên.
-    /// Quá _maxAimSettleTime kể từ lúc giơ súng thì cho bắn (mục tiêu ngoài giới hạn xoay thân...).
+    /// Quá _maxAimSettleTime kể từ lúc giơ súng thì chấp nhận lệch tới _maxFireAimError; lệch hơn nữa thì không bắn.
     /// </summary>
     public bool IsAimSettledOn(GameObject target)
     {
@@ -373,10 +392,14 @@ public class NPCWeaponHolder : MonoBehaviour
         // Đường bắn tới target đang bị tường / đồ vật / người chắn: không bắn (nòng đang chĩa góc khuất hoặc hạ xuống).
         if (_aimTarget == target && IsLineOfFireBlocked) return false;
         float since = Time.time - _aimStart;
-        if (since >= _maxAimSettleTime) return true;
-        if (!IsUpperAimPose()) return false;
-        if (!_aimAtTarget || _spine == null || !AnimatorWritesBones()) return since >= 0.25f; // không chỉnh nòng / không ai thấy
-        return _aimTarget == target && _aimWeight >= 0.999f && _aimErrorFrame >= Time.frameCount - 1 && AimError <= _readyAimError;
+        bool waited = since >= _maxAimSettleTime;
+        if (!waited && !IsUpperAimPose()) return false;
+        if (!_aimAtTarget || _spine == null || !AnimatorWritesBones()) return waited || since >= 0.25f; // không chỉnh nòng / không ai thấy
+        if (_aimTarget != target || _aimErrorFrame < Time.frameCount - 1) return false;
+        // Đo lại nòng thật với người thật ngay lúc này: AimError là của cuối frame trước và theo điểm ngắm đã làm mượt, từ đó
+        // tới giờ người bắn có thể đã xoay thân, mục tiêu có thể đã đi chỗ khác.
+        if (BarrelErrorTo(RawAimPoint()) > _maxFireAimError) return false;
+        return waited ? AimError <= _maxFireAimError : _aimWeight >= 0.999f && AimError <= _readyAimError;
     }
 
     /// <summary>Thân trên đang ở tư thế ngắm / bắn (không còn đang chuyển từ tư thế hạ súng).</summary>
@@ -579,6 +602,7 @@ public class NPCWeaponHolder : MonoBehaviour
     {
         if (_hand == null) return;
         if (AimCorrectionWeightNow > 0f) AimBarrelAtTarget();
+        else if (_wasAiming) MeasureAimError(); // súng đang hạ vì vướng tường: vẫn phải biết nòng lệch bao nhiêu
         if (_ikWeight > 0f && _weapon != null && _weapon.LeftHandGrip != null)
         {
             Transform grip = _weapon.LeftHandGrip;
@@ -986,67 +1010,131 @@ public class NPCWeaponHolder : MonoBehaviour
     }
 
     /// <summary>
-    /// Xoay thân trên (Spine, Chest, UpperChest chia nhau) để trục nòng chĩa vào điểm ngắm. Chạy sau Animator, trước IK
-    /// tay trái (tay trái bám lại súng ở vị trí mới). Đầu giữ gần như hướng của anim (_keepHead).
+    /// Đưa trục nòng vào điểm ngắm. Ngang: xoay thân trên (Spine, Chest, UpperChest chia nhau). Dọc: thân trên cúi / ngả tối đa
+    /// _maxSpinePitch, phần còn lại tay phải xoay quanh vai. Chạy sau Animator, trước IK tay trái (tay trái bám lại súng ở vị
+    /// trí mới). Đầu giữ gần như hướng của anim (_keepHead).
     /// </summary>
     private void AimBarrelAtTarget()
     {
         if (_weapon == null || _weapon.Muzzle == null || IsStowed || !AnimatorWritesBones()) return;
         Transform muzzle = _weapon.Muzzle;
         Vector3 aim = AimPointNow();
-        // Súng hạ bằng tay thì điểm ngắm trên sàn được phép sát đầu nòng: chỉ dùng hướng ngang của nó.
-        if (_pitchWeight >= 1f && (aim - muzzle.position).sqrMagnitude < 0.25f) return; // quá sát: hướng không xác định
-
         Quaternion headRot = _head != null ? _head.rotation : Quaternion.identity;
         Vector3 animForward = muzzle.forward;
-        // Lặp: đầu nòng nằm xa trục xoay (cột sống), xoay xong thì hướng từ đầu nòng tới điểm ngắm đổi theo (mục tiêu gần
-        // đổi nhiều, có thể vọt qua). Lần nào sai số không giảm thì giảm bước. Giới hạn theo góc xoay THỰC so với anim.
-        float weight = AimCorrectionWeightNow;
+        // Luôn giải trọn tư thế từ anim rồi mới trộn theo mức đang giơ súng: giơ / hạ dở thì tư thế vẫn nằm giữa anim và ngắm.
+        SaveAimPose(s_AnimPose);
         if (_pitchWeight < 1f)
         {
-            // Hướng ngang lấy từ ngực: điểm trên sàn có thể nằm lùi sau đầu nòng.
+            // Súng hạ bằng tay: thân trên chỉ xoay ngang. Hướng lấy từ ngực vì điểm trên sàn có thể nằm lùi sau đầu nòng.
             Vector3 flatAim = Flat(aim - LineOfFireOrigin()), flatGun = Flat(muzzle.forward);
             if (flatAim.sqrMagnitude > 1e-4f && flatGun.sqrMagnitude > 1e-4f)
-                ApplySpineRotation(Vector3.SignedAngle(flatGun, flatAim, Vector3.up) * weight, Vector3.up);
-            weight *= _pitchWeight;
+                ApplySpineRotation(Mathf.Clamp(Vector3.SignedAngle(flatGun, flatAim, Vector3.up), -_maxAimYaw, _maxAimYaw), Vector3.up);
+            if (_pitchWeight > 0f)
+            {
+                SaveAimPose(s_YawPose);
+                BlendAimPose(s_AnimPose, 0f);
+                SolveAim(aim);
+                BlendAimPose(s_YawPose, _pitchWeight);
+            }
         }
-        float gain = 1f, lastError = float.MaxValue;
-        for (int iter = 0; iter < 12 && weight > 0f; iter++)
+        else SolveAim(aim);
+        BlendAimPose(s_AnimPose, AimCorrectionWeightNow);
+        if (_head != null) _head.rotation = Quaternion.Slerp(_head.rotation, headRot, _keepHead);
+        MeasureAimError();
+        AimTotal = Vector3.Angle(animForward, muzzle.forward);
+    }
+
+    /// <summary>
+    /// Xoay thân trên và tay phải từ tư thế anim cho tới khi đường thẳng qua vai và nòng đi qua điểm ngắm. Tính từ vai chứ không
+    /// từ đầu nòng: nòng dài gần 1 m, mục tiêu đứng sát thì đầu nòng đã ngang hoặc vượt qua nó, hướng tính từ đó quay ngược lại
+    /// và cả thân trên cúi gập theo. Lặp vì xoay thân thì vai cũng dời; lần nào sai số không giảm thì giảm bước.
+    /// </summary>
+    private void SolveAim(Vector3 aim)
+    {
+        Transform muzzle = _weapon.Muzzle;
+        float yaw = 0f, spinePitch = 0f, armPitch = 0f, gain = 1f, lastError = float.MaxValue;
+        float spineLimit = _gunArm != null ? _maxSpinePitch : _maxAimCorrection;
+        Vector3 back = _hips != null && _neck != null ? _neck.position - _hips.position : Vector3.up; // độ nghiêng sẵn có của anim
+        for (int iter = 0; iter < 12; iter++)
         {
-            Vector3 want = aim - muzzle.position;
+            Vector3 want = aim - BarrelRear();
+            if (want.sqrMagnitude < MinAimReach * MinAimReach) break; // điểm ngắm ngay sát vai: hướng không xác định
             float error = Vector3.Angle(muzzle.forward, want);
             if (error < 0.05f) break;
             if (error > lastError * 0.95f) gain *= 0.5f;
             lastError = error;
-            Quaternion full = Quaternion.FromToRotation(muzzle.forward, want);
-            full.ToAngleAxis(out float angle, out Vector3 axis);
-            if (angle > 180f) angle -= 360f;
-            if (axis.sqrMagnitude < 0.5f) break;
-            float signed = angle * gain * (iter == 0 ? weight : 1f);
-            ApplySpineRotation(signed, axis);
-            // Vượt giới hạn: kéo lùi về đúng giới hạn rồi thôi.
-            float net = Vector3.Angle(animForward, muzzle.forward);
-            if (net > _maxAimCorrection)
+
+            // Thân trên không vặn ngang quá _maxAimYaw so với anim (thân dưới): phần lệch còn lại để cả người quay theo.
+            Vector3 flatGun = Flat(muzzle.forward), flatWant = Flat(want);
+            if (flatGun.sqrMagnitude > 1e-4f && flatWant.sqrMagnitude > 1e-4f)
             {
-                Quaternion back = Quaternion.FromToRotation(muzzle.forward, Vector3.Slerp(animForward, muzzle.forward, _maxAimCorrection / net));
-                back.ToAngleAxis(out float backAngle, out Vector3 backAxis);
-                if (backAngle > 180f) backAngle -= 360f;
-                ApplySpineRotation(backAngle, backAxis);
-                break;
+                float next = Mathf.Clamp(yaw + Vector3.SignedAngle(flatGun, flatWant, Vector3.up) * gain, -_maxAimYaw, _maxAimYaw);
+                ApplySpineRotation(next - yaw, Vector3.up);
+                yaw = next;
             }
-            if (weight < 0.999f) break; // đang chuyển tư thế: chỉ xoay một phần
+
+            Vector3 side = Vector3.Cross(Vector3.up, Flat(muzzle.forward));
+            if (side.sqrMagnitude < 1e-4f) continue;
+            side.Normalize();
+            float total = Mathf.Clamp(spinePitch + armPitch + (DownAngle(want) - DownAngle(muzzle.forward)) * gain, -_maxAimCorrection, _maxAimCorrection);
+            // Anim đã nghiêng sẵn về phía nào thì cột sống chỉ được thêm phần còn lại tới _maxLean.
+            float lean = Vector3.SignedAngle(Vector3.up, Vector3.ProjectOnPlane(Quaternion.AngleAxis(yaw, Vector3.up) * back, side), side);
+            float spine = Mathf.Clamp(total, Mathf.Min(0f, Mathf.Max(-spineLimit, -_maxLean - lean)), Mathf.Max(0f, Mathf.Min(spineLimit, _maxLean - lean)));
+            float arm = total - spine;
+            ApplySpineRotation(spine - spinePitch, side);
+            RotateBone(_gunArm, arm - armPitch, side, 1f);
+            AimSpinePitch = spinePitch = spine;
+            armPitch = arm;
         }
-        // Thân trên không vặn ngang quá MaxAimYaw so với anim (thân dưới): phần lệch còn lại để cả người quay theo.
-        Vector3 animFlat = Vector3.ProjectOnPlane(animForward, Vector3.up), nowFlat = Vector3.ProjectOnPlane(muzzle.forward, Vector3.up);
-        if (animFlat.sqrMagnitude > 1e-4f && nowFlat.sqrMagnitude > 1e-4f)
-        {
-            float yaw = Vector3.SignedAngle(animFlat, nowFlat, Vector3.up);
-            if (Mathf.Abs(yaw) > _maxAimYaw) ApplySpineRotation(-(yaw - Mathf.Sign(yaw) * _maxAimYaw), Vector3.up);
-        }
-        if (_head != null) _head.rotation = Quaternion.Slerp(_head.rotation, headRot, _keepHead);
-        AimError = Vector3.Angle(muzzle.forward, aim - muzzle.position);
+    }
+
+    private const float MinAimReach = 0.2f;
+
+    /// <summary>Điểm trên trục nòng ngang vai phải (chỗ báng súng tì vào).</summary>
+    private Vector3 BarrelRear()
+    {
+        Transform muzzle = _weapon.Muzzle;
+        Vector3 shoulder = _gunArm != null ? _gunArm.position : LineOfFireOrigin();
+        return muzzle.position - muzzle.forward * Mathf.Clamp(Vector3.Dot(muzzle.position - shoulder, muzzle.forward), 0.3f, 1f);
+    }
+
+    /// <summary>Góc chúc xuống của hướng d so với phương ngang (độ, âm = ngẩng lên).</summary>
+    private static float DownAngle(Vector3 d) => Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+
+    /// <summary>
+    /// Nòng (tính từ đầu nòng) còn lệch điểm ngắm bao nhiêu độ; đầu nòng đã vượt qua người thì lệch hơn 90°. Đầu nòng gần như
+    /// chạm điểm ngắm (đã nằm trong người mục tiêu) thì góc không còn nghĩa, đạn cũng xuyên ra sau: coi như lệch hẳn.
+    /// </summary>
+    private void MeasureAimError()
+    {
+        if (_weapon == null || _weapon.Muzzle == null || IsStowed) return;
+        AimError = BarrelErrorTo(AimPointNow());
         _aimErrorFrame = Time.frameCount;
-        AimTotal = Vector3.Angle(animForward, muzzle.forward);
+    }
+
+    private float BarrelErrorTo(Vector3 point)
+    {
+        Transform muzzle = _weapon.Muzzle;
+        Vector3 to = point - muzzle.position;
+        return to.sqrMagnitude < MinAimReach * MinAimReach ? 180f : Vector3.Angle(muzzle.forward, to);
+    }
+
+    private static readonly Quaternion[] s_AnimPose = new Quaternion[4], s_YawPose = new Quaternion[4];
+
+    private Transform AimBone(int i) => i == 0 ? _spine : i == 1 ? _chest : i == 2 ? _upperChest : _gunArm;
+
+    private void SaveAimPose(Quaternion[] pose)
+    {
+        for (int i = 0; i < pose.Length; i++)
+            if (AimBone(i) != null) pose[i] = AimBone(i).localRotation;
+    }
+
+    /// <summary>Trộn từ tư thế đã lưu sang tư thế đang có trên xương (0 = tư thế đã lưu, 1 = giữ nguyên).</summary>
+    private void BlendAimPose(Quaternion[] from, float weight)
+    {
+        if (weight >= 1f) return;
+        for (int i = 0; i < from.Length; i++)
+            if (AimBone(i) != null) AimBone(i).localRotation = Quaternion.Slerp(from[i], AimBone(i).localRotation, weight);
     }
 
     /// <summary>Xoay thân trên một góc quanh trục (thế giới), chia cho Spine / Chest / UpperChest.</summary>
