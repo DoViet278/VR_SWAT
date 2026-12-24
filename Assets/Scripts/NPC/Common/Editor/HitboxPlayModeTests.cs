@@ -78,6 +78,12 @@ public static class HitboxPlayModeTests
             // 2. Vươn tay phải sang ngang (sau khi Animator tính pose), bắn vào cẳng tay ngoài capsule gốc.
             anim.enabled = false;
             foreach (var off in npc.GetComponentsInChildren<MonoBehaviour>().Where(m => m is NPCWeaponHolder or NPCWeaponWallAvoid or NPCGrounding or NPCLocomotion or NPCIdleVariety)) off.enabled = false;
+            // Trong lúc chờ NPC có thể đã xoay người: tay sẽ khuất sau thân, đạn trúng ngực là đúng. Đặt lại hướng.
+            float turned = Vector3.Angle(npc.transform.forward, dir);
+            float lateral = Mathf.Abs(Vector3.Dot(npc.transform.right, side)) * 0.55f;
+            T.Log($"   (thông tin) {who}: tự xoay {turned:0}° trong lúc chờ, tay vươn ra lệch đường bắn ~{lateral:0.00} m nếu không đặt lại");
+            if (npc.TryGetComponent(out NPCStepTurn step)) step.enabled = false;
+            npc.transform.rotation = Quaternion.LookRotation(dir);
             Transform upper = anim.GetBoneTransform(HumanBodyBones.RightUpperArm), lower = anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
             Transform hand = anim.GetBoneTransform(HumanBodyBones.RightHand);
             upper.rotation = Quaternion.FromToRotation(lower.position - upper.position, npc.transform.right) * upper.rotation;

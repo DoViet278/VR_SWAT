@@ -30,5 +30,4 @@ MonoBehaviour:
     HearingRadius: 9
   _minDistance: 1.5
   _maxDistance: 14
-  _playerVolume: 0.5
   _pitchJitter: 0.08

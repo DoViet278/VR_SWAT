@@ -3,14 +3,14 @@ using UnityEngine;
 /// <summary>Kiểu đi, quyết định tiếng bước chân to hay nhỏ và nghi phạm nghe được bao xa.</summary>
 public enum FootstepGait
 {
-    /// <summary>Đi khom, hoặc người chơi đẩy cần nhẹ để rón rén.</summary>
+    /// <summary>Đi khom.</summary>
     Quiet,
     Walk,
     Run,
 }
 
 /// <summary>
-/// Tiếng bước chân dùng chung cho NPC (NPCFootsteps) và người chơi (PlayerFootsteps): clip, âm lượng, khoảng nghe.
+/// Tiếng bước chân dùng chung cho mọi NPC (NPCFootsteps): clip, âm lượng, khoảng nghe.
 /// Đặt trong Resources (Assets/Audios/NPC/Resources/Footsteps) để không phải kéo tham chiếu vào từng prefab.
 /// Thay tiếng: kéo clip khác vào Clips. Tạo lại asset: menu Tools > VR SWAT > NPC > Setup Footsteps.
 /// </summary>
@@ -23,7 +23,7 @@ public class NPCFootstepSet : ScriptableObject
     public struct GaitSettings
     {
         [Range(0f, 1f)] public float Volume;
-        [Tooltip("Nghi phạm nghe được bước chân của người chơi / đồng đội trong ngần này mét (tường, cửa làm ngắn lại). 0 = không nghe.")]
+        [Tooltip("Nghi phạm nghe được bước chân của đồng đội trong ngần này mét (tường, cửa làm ngắn lại). 0 = không nghe.")]
         public float HearingRadius;
     }
 
@@ -38,8 +38,6 @@ public class NPCFootstepSet : ScriptableObject
     [SerializeField] private float _minDistance = 1.5f;
     [Tooltip("Xa hơn khoảng này thì không nghe thấy (m).")]
     [SerializeField] private float _maxDistance = 14f;
-    [Tooltip("Nhân âm lượng bước chân của chính người chơi.")]
-    [SerializeField, Range(0f, 1f)] private float _playerVolume = 0.5f;
     [Tooltip("Pitch ngẫu nhiên quanh 1.")]
     [SerializeField, Range(0f, 0.3f)] private float _pitchJitter = 0.08f;
 
@@ -60,7 +58,6 @@ public class NPCFootstepSet : ScriptableObject
     }
 
     public int ClipCount => _clips != null ? _clips.Length : 0;
-    public float PlayerVolume => _playerVolume;
     public float MaxDistance => _maxDistance;
 
     public GaitSettings Of(FootstepGait gait) => gait switch
@@ -84,7 +81,7 @@ public class NPCFootstepSet : ScriptableObject
     }
 
     /// <summary>Phát một bước chân tại point. Ngoài khoảng nghe thì bỏ qua; sau tường / cửa đóng thì nhỏ lại. Trả true nếu có phát.</summary>
-    public bool Play(AudioSource source, Vector3 point, FootstepGait gait, float volumeScale = 1f)
+    public bool Play(AudioSource source, Vector3 point, FootstepGait gait)
     {
         if (source == null || ClipCount == 0) return false;
         Transform ear = PlayerRig.Head;
@@ -100,7 +97,7 @@ public class NPCFootstepSet : ScriptableObject
             player != null ? player.transform : null, source.transform.parent);
         source.transform.position = point;
         source.pitch = 1f + Random.Range(-_pitchJitter, _pitchJitter);
-        source.PlayOneShot(_clips[i], Of(gait).Volume * volumeScale * through);
+        source.PlayOneShot(_clips[i], Of(gait).Volume * through);
         return true;
     }
 }
