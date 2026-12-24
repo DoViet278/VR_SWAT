@@ -39,6 +39,9 @@ public partial class TeammateEngageAction : Action
     private readonly List<Vector3> _badSteps = new(); // chỗ định bước ra mà có người / đồ chặn, không nhúc nhích được
     private Vector3? _step;
     private Vector3 _stepFrom;
+    private const float StepBackTime = 2.5f;    // bị địch áp sát: lùi / lách tối đa ngần này giây (gồm cả lúc xoay người)
+    private const float StepBackMargin = 0.15f; // chỗ lùi phải xa hơn MinEngageDistance ngần này (m)
+    private float _nextStepBack;
     private const float StalledTime = 1.5f;     // đang chạy tới mà đứng một chỗ ngần này giây (bị người khác chắn): đổi đích
     private Vector3 _progressFrom;
     private float _progressAt;
@@ -172,6 +175,14 @@ public partial class TeammateEngageAction : Action
         _t.TryGetEngageTime(enemy, out float engagedAt);
         if (enemy.IsSurrendered) return Status.Success;
 
+        // Địch sát hơn tầm giơ súng: lùi / lách ra ngay, không đứng đó cố chĩa nòng.
+        if (Time.time >= _nextStepBack && FlatDistance(_t.transform.position, enemy.transform.position) < NPCWeaponHolder.MinEngageDistance)
+        {
+            bool stepping = StepToFire(enemy, StepBackTime, NPCWeaponHolder.MinEngageDistance + StepBackMargin);
+            _nextStepBack = Time.time + (stepping ? StepBackTime + 1f : 0.5f);
+            if (stepping) return Status.Running;
+        }
+
         // Luật nổ súng: nghi phạm chưa đủ đe dọa (không súng / không chĩa súng vào ai) thì chỉ chĩa súng, chờ người chơi hô.
         if (!_t.MayFireAt(enemy))
         {
@@ -192,17 +203,7 @@ public partial class TeammateEngageAction : Action
         else if (Time.time - _obstructedSince > ObstructedTime)
         {
             _obstructedSince = Time.time; // chưa có chỗ thì lát nữa thử lại
-            if (_step.HasValue && Vector3.Distance(_t.transform.position, _stepFrom) < 0.2f) _badSteps.Add(_step.Value); // lần trước không bước nổi
-            _step = null;
-            if (TeammateNodeUtils.FindStepToFire(_t, _agent, enemy.gameObject, _badSteps, out Vector3 step))
-            {
-                _step = step;
-                _stepFrom = _t.transform.position;
-                TeammateNodeUtils.MoveTo(_t, _agent, step, 0f);
-                _sideStepUntil = Time.time + 1.5f;
-                _mustArrive = true;
-                return Status.Running;
-            }
+            if (StepToFire(enemy, 1.5f)) return Status.Running;
             // Quanh đây không có chỗ: đi hẳn sang chỗ khác bắn được.
             if (Relocate(enemy)) return Status.Running;
         }
@@ -249,6 +250,22 @@ public partial class TeammateEngageAction : Action
         if (--_shotsLeft <= 0) _nextBurst = Time.time + Random.Range(_t.BurstPause.x, Mathf.Max(_t.BurstPause.x, _t.BurstPause.y));
         return Status.Running;
     }
+
+    /// <summary>Bước tới chỗ gần đây bắn được enemy, cách nó ít nhất minDistance (m), trong tối đa duration giây. Không có chỗ: false.</summary>
+    private bool StepToFire(NPC enemy, float duration, float minDistance = 0f)
+    {
+        if (_step.HasValue && Vector3.Distance(_t.transform.position, _stepFrom) < 0.2f) _badSteps.Add(_step.Value); // lần trước không bước nổi
+        _step = null;
+        if (!TeammateNodeUtils.FindStepToFire(_t, _agent, enemy.gameObject, _badSteps, out Vector3 step, minDistance)) return false;
+        _step = step;
+        _stepFrom = _t.transform.position;
+        TeammateNodeUtils.MoveTo(_t, _agent, step, 0f);
+        _sideStepUntil = Time.time + duration;
+        _mustArrive = true;
+        return true;
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
     /// <summary>Đang đứng bắn mà chắn hết lối của đồng đội phía sau: dời sang chỗ khác vẫn bắn được, ngoài đường đi của người đó.</summary>
     private bool MakeWay(NPC enemy)

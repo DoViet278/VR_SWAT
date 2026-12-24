@@ -1653,8 +1653,11 @@ MonoBehaviour:
   _aimAheadDistance: 10
   _readyAimError: 3
   _maxAimSettleTime: 0.8
+  _maxFireAimError: 10
   _maxAimCorrection: 80
   _maxAimYaw: 60
+  _maxSpinePitch: 15
+  _maxLean: 20
   _aimCorrectionBlend: 0.2
   _keepHead: 0.7
   _tacticalReloadRatio: 0.4
@@ -1743,6 +1746,7 @@ MonoBehaviour:
   - 0.6
   _flashMinDepth: 1
   _flashbangRadius: 0.09
+  _flashGripFingers: []
   _throwRange: {x: 5, y: 18}
   _replanInterval: 0.5
   _cooldown: 4
@@ -1956,7 +1960,7 @@ MonoBehaviour:
   _guardHostage: 0
   _guardRadius: 4
   _canSupport: 1
-  _supportRadius: 15
+  _supportRadius: 10
   _supportDelay: {x: 0.3, y: 0.9}
 --- !u!114 &760966077599509210
 MonoBehaviour:

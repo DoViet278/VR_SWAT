@@ -49,6 +49,10 @@ public partial class EnemyAttackAction : Action
     private const float GunRoom = 0.9f;  // khoảng trống trước ngực để giơ súng (m)
     private const float TooClose = 2.5f;  // sát hơn ngần này (m) thì đổi chỗ bằng cách lùi / lách, không tiến thêm
     private const float RepositionTime = 3.5f; // gồm cả lúc xoay người tại chỗ trước khi bước
+    private const float StepBackRetry = 0.5f;  // đang bị áp sát mà chưa có chỗ lùi: tìm lại sau ngần này giây
+    private const float StepBackMargin = 0.2f; // chỗ lùi phải xa hơn MinEngageDistance ngần này (m)
+    private static readonly float[] s_StepBackDistances = { 1.5f, 1f, 0.7f };
+    private float _nextStepBack;
     private Vector3? _stepAway;
     private bool _facingTarget;
     private const float RepathInterval = 0.25f;
@@ -153,9 +157,22 @@ public partial class EnemyAttackAction : Action
         if (_stepAway.HasValue && NPCConditionUtils.IsWithin(GameObject.transform.position, _stepAway.Value, 0.3f)) _repositionUntil = 0f; // tới chỗ mới
         if (Time.time >= _repositionUntil) _stepAway = null;
 
+        // Mục tiêu sát hơn tầm giơ súng: lùi / lách ra ngay. Hết chỗ lùi thì đứng lại đó, không đi bộ tiếp về phía nó.
+        if (!_fromCover && FlatDistance(GameObject.transform.position, BodyOf(target)) < NPCWeaponHolder.MinEngageDistance)
+        {
+            if (!_stepAway.HasValue && Time.time >= _nextStepBack)
+            {
+                _stepAway = FindStepAway(target);
+                if (_stepAway.HasValue) _repositionUntil = Time.time + RepositionTime;
+                _nextStepBack = Time.time + (_stepAway.HasValue ? RepositionTime : StepBackRetry);
+            }
+            if (!_stepAway.HasValue) _repositionUntil = 0f;
+        }
+
         // Bị chắn: đi bộ lại gần cho tới khi thấy mục tiêu (rời chỗ nấp nếu đang nấp).
         if (!CanStandHere(target) || Time.time < _repositionUntil)
         {
+            _tryingSince = -1f; // tới chỗ mới rồi mới tính lại từ đầu là có kẹt không
             // Mất dấu quá lâu (hết AlertMemory): thôi giao chiến, không mò tiếp tới chỗ mục tiêu.
             if (_npc != null && !_npc.IsAlerted) return Status.Failure;
             if (_holder != null) _holder.StopAiming(); // đi bộ thì hạ súng, không giữ tư thế ngắm
@@ -245,17 +262,30 @@ public partial class EnemyAttackAction : Action
         return true;
     }
 
-    /// <summary>Đứng quá sát mục tiêu mà không bắn được: chỗ lùi / lách sang bên vẫn thấy mục tiêu. Còn xa thì null (tiến lại gần).</summary>
+    private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    /// <summary>Chỗ thân mục tiêu đang đứng: người chơi VR bước trong phòng thật thì gốc rig đứng yên, lấy theo đầu.</summary>
+    private static Vector3 BodyOf(GameObject target) =>
+        PlayerRig.Head != null && SwatPlayerHealth.Of(target) != null ? PlayerRig.Head.position : target.transform.position;
+
+    /// <summary>
+    /// Đứng quá sát mục tiêu: chỗ lùi / lách sang bên vẫn thấy mục tiêu, đủ xa để giơ súng, không có ai đứng. Ưu tiên lùi xa, chật
+    /// thì lùi ngắn hơn. Còn xa mục tiêu hoặc không có chỗ thì null.
+    /// </summary>
     private Vector3? FindStepAway(GameObject target)
     {
-        Vector3 self = GameObject.transform.position, away = self - target.transform.position;
+        Vector3 self = GameObject.transform.position, body = BodyOf(target), away = self - body;
         away.y = 0f;
         if (away.magnitude > TooClose || !NPCActionUtils.TryGetAgent(GameObject, out NavMeshAgent agent)) return null;
         away = away.sqrMagnitude > 0.01f ? away.normalized : -GameObject.transform.forward;
+        NPCLocomotion loco = GameObject.GetComponent<NPCLocomotion>();
+        foreach (float distance in s_StepBackDistances)
         foreach (float yaw in new[] { 0f, 45f, -45f, 90f, -90f })
         {
-            Vector3 p = self + Quaternion.Euler(0f, yaw, 0f) * away * 1.5f;
+            Vector3 p = self + Quaternion.Euler(0f, yaw, 0f) * away * distance;
             if (!NavMesh.SamplePosition(p, out NavMeshHit hit, 0.3f, agent.areaMask) || NavMesh.Raycast(self, hit.position, out _, agent.areaMask)) continue;
+            if (FlatDistance(hit.position, body) < NPCWeaponHolder.MinEngageDistance + StepBackMargin) continue;
+            if (loco != null && !NPCBodies.IsSpotFree(loco, hit.position)) continue;
             if (!NPCConditionUtils.HasLineOfSight(hit.position + Vector3.up * NPCConditionUtils.EyeHeight, GameObject, target)) continue;
             // Chỗ giơ súng: trước ngực phải trống, không thì tới nơi nòng lại vướng.
             Vector3 chest = hit.position + Vector3.up * 1.35f, aim = NPCConditionUtils.CenterOf(target) - chest;
