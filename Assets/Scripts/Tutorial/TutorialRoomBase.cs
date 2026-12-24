@@ -27,7 +27,6 @@ namespace VRSwat.Tutorial
         readonly List<Action> releasers = new List<Action>();
         string lastKey;
         GameObject highlighted;
-        bool skipWait;
         bool running;
 
         // ===== Mũi tên dẫn đường (TutorialPathGuide), phòng con override khi cần =====
@@ -77,8 +76,6 @@ namespace VRSwat.Tutorial
             StopAllCoroutines();
             Finish(false);
         }
-
-        public void SkipCurrentWait() => skipWait = true;   // phím N
 
         IEnumerator Run()
         {
@@ -160,10 +157,8 @@ namespace VRSwat.Tutorial
         {
             float idle = 0f;
             int shown = -1;
-            skipWait = false;
             while (!done())
             {
-                if (skipWait) { skipWait = false; break; }
                 OnWaitTick();
                 if (count != null)
                 {
@@ -193,17 +188,6 @@ namespace VRSwat.Tutorial
         {
             int got = 0;
             Action h = () => got++;
-            var release = Listen(id, h);
-            yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
-            release();
-        }
-
-        // Chờ signal có 1 tham số kiểu T; match lọc (null = nhận hết), ví dụ d => IsFrom(d, door.gameObject)
-        protected IEnumerator WaitSignal<T>(string id, Func<T, bool> match = null, int count = 1,
-                                            string label = "Progress")
-        {
-            int got = 0;
-            Action<T> h = v => { if (match == null || match(v)) got++; };
             var release = Listen(id, h);
             yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
             release();

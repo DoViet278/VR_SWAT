@@ -4,9 +4,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using VRSwat.Audio;
 using VRSwat.Mission;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace VRSwat.Tutorial
 {
@@ -154,16 +151,5 @@ namespace VRSwat.Tutorial
                 if (rooms[i].content)
                     rooms[i].content.SetActive(Mathf.Abs(i - index) <= keepActiveRadius);
         }
-
-        #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                void Update()
-                {
-        #if ENABLE_INPUT_SYSTEM
-                    var kb = Keyboard.current;
-                    if (kb == null) return;
-                    if (kb.nKey.wasPressedThisFrame && CurrentRoom) CurrentRoom.SkipCurrentWait(); // N = bỏ qua đoạn đang chờ
-        #endif
-                }
-        #endif
-            }
+    }
 }
