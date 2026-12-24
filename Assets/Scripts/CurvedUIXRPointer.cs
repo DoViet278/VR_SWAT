@@ -175,6 +175,7 @@ namespace VRSwat.UI
             if (forceCustomRayMode)
                 CurvedUIInputModule.ControlMethod = CurvedUIInputModule.CUIControlMethod.CUSTOM_RAY;
 
+            ForceModuleActive();
             AssignEventCamera();
 
             Debug.Log("[CurvedUIXRPointer] Đã chạy. Control method = " + CurvedUIInputModule.ControlMethod +
@@ -214,6 +215,21 @@ namespace VRSwat.UI
 
             if (debugLog && Time.unscaledTime >= nextReport)
                 Report(ray, pressed);
+        }
+
+        /// <summary>
+        /// CurvedUIInputModule kế thừa StandaloneInputModule, nên ShouldActivateModule() của nó chỉ trả về true
+        /// khi có chuột di chuyển / chạm màn hình / trục Horizontal-Vertical khác 0. Trên kính thì không có cái nào,
+        /// nên module chỉ còn sống nhờ nhánh dự phòng "chưa có module nào" của EventSystem - hễ có thêm một input
+        /// module khác được bật (ví dụ XRUIInputModule) là CurvedUI mất quyền xử lý và menu lại chết.
+        /// Bật Force Module Active để module luôn được chọn.
+        /// </summary>
+        private static void ForceModuleActive()
+        {
+            CurvedUIInputModule module = CurvedUIInputModule.Instance;
+
+            if (module != null && !module.forceModuleActive)
+                module.forceModuleActive = true;
         }
 
         // ===== camera =====

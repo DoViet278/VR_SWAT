@@ -305,7 +305,25 @@ public class CurvedUIInputModule : StandaloneInputModule {
     #region EVENT PROCESSING - CUSTOM RAY
     protected virtual void ProcessCustomRayController() {
 
-        base.Process();
+        // KHONG goi base.Process(): StandaloneInputModule.Process() chi xu ly con tro khi
+        //     if (!ProcessTouchEvents() && input.mousePresent) ProcessMouseEvent();
+        // Tren kinh VR (Android/Quest) khong co chuot va khong co touch, nen Input.mousePresent == false
+        // -> ProcessMouseEvent() khong bao gio chay -> GetMousePointerEventData() khong duoc goi
+        // -> tia CUSTOM_RAY khong tao ra hover/click nao. Trong Editor thi mousePresent luon true nen
+        // menu van bam duoc, chi build len kinh moi chet.
+        // Goi thang ProcessMouseEvent() nhu nhanh GAZE van lam (xem ProcessGaze).
+        bool usedEvent = SendUpdateEventToSelectedObject();
+
+        if (eventSystem.sendNavigationEvents)
+        {
+            if (!usedEvent)
+                usedEvent |= SendMoveEventToSelectedObject();
+
+            if (!usedEvent)
+                SendSubmitEventToSelectedObject();
+        }
+
+        ProcessMouseEvent();
     }
 
     protected override MouseState GetMousePointerEventData(int id)
