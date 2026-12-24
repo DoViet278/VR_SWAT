@@ -27,9 +27,10 @@ public struct HeardNoise
 /// <summary>
 /// Thính giác của NPC / con tin (SWAT 4: nghi phạm nghe tiếng súng / phá cửa thì đi xem, con tin hoảng sợ).
 ///
-/// - NPCHearing.Report(pos, radius, type, source) phát một tiếng động. Ai trong radius nghe được; bị tường chắn thì
-///   chỉ nghe trong radius * ThroughWallFactor. Nguồn tiếng: NPCWorldListener (súng người chơi, cửa), NPCWeaponHolder
-///   (NPC bắn), NPCGrenade / NPCMorale.ReportExplosion (nổ), PlayerShout (hô).
+/// - NPCHearing.Report(pos, radius, type, source) phát một tiếng động. Ai trong radius nghe được; mỗi lớp tường / cửa
+///   đóng làm radius ngắn lại (NPCSoundOcclusion: WallFactor, DoorFactor). Nguồn tiếng: NPCWorldListener (súng người chơi, cửa), NPCWeaponHolder
+///   (NPC bắn), NPCGrenade / NPCMorale.ReportExplosion (nổ), PlayerShout (hô), PlayerFootsteps / NPCFootsteps
+///   (bước chân của người chơi / đồng đội).
 /// - Mỗi người nhớ tiếng đáng chú ý nhất gần đây (LastNoise): tiếng nguy hiểm hơn hoặc mới hơn thì thay.
 /// - Node của graph đọc HasNoise(maxAge) / LastNoise rồi gọi Consume() khi đã xử lý.
 /// - Ai cần phản ứng riêng thì nghe AnyHeard (Hostage: sợ / ôm đầu / bỏ chạy; NPCNoiseAttention: quay nhìn).
@@ -38,9 +39,6 @@ public struct HeardNoise
 [DisallowMultipleComponent]
 public class NPCHearing : MonoBehaviour
 {
-    /// <summary>Qua tường chỉ nghe được trong ngần này phần bán kính.</summary>
-    public const float ThroughWallFactor = 0.5f;
-
     [Tooltip("Nhân bán kính nghe (nghe kém < 1, thính > 1).")]
     [SerializeField, Range(0f, 2f)] private float _sensitivity = 1f;
     [SerializeField] private bool _log;
@@ -67,8 +65,7 @@ public class NPCHearing : MonoBehaviour
             float r = radius * (hearing != null ? hearing._sensitivity : 1f);
             Vector3 ear = NPCConditionUtils.EyeOf(go);
             float dist = Vector3.Distance(ear, pos);
-            if (dist > r) continue;
-            if (dist > r * ThroughWallFactor && !NPCConditionUtils.ClearPath(pos, ear, go.transform)) continue;
+            if (!NPCSoundOcclusion.Reaches(pos, ear, r, go.transform, source)) continue;
             if (hearing == null) hearing = go.AddComponent<NPCHearing>();
             hearing.Hear(new HeardNoise { Position = pos, Type = type, Time = Time.time, Source = source }, dist);
         }

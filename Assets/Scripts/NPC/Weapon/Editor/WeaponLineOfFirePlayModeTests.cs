@@ -187,7 +187,7 @@ public static class WeaponLineOfFirePlayModeTests
         T.Log($"   (thông tin) {what}: {s.Frames} frame, bị chắn {s.Blocked} ({string.Join("/", s.Kinds)}; {string.Join(", ", s.Blockers)}), " +
               $"đường ngắm trống {s.ClearAimLine}, trục nòng trống {s.ClearBarrel}, nòng chúc xuống {s.LowMuzzle}, nòng vào người {s.MuzzleAtPerson}, sẵn sàng bắn {s.Settled}, lệch khi trống {s.MaxErr:0.0}°" + (s.BarrelHits.Count > 0 ? "; nòng chạm: " + string.Join(" | ", s.BarrelHits.OrderByDescending(x => x.Value).Take(4).Select(x => $"{x.Key} ×{x.Value}")) : ""));
 
-    private static Vector3 Chest(GameObject go)
+    internal static Vector3 Chest(GameObject go)
     {
         if (SwatPlayerHealth.Of(go) != null && PlayerRig.Head != null) return PlayerRig.Head.position - Vector3.up * 0.45f;
         Animator a = go.GetComponentInChildren<Animator>();
@@ -226,7 +226,7 @@ public static class WeaponLineOfFirePlayModeTests
     }
 
     /// <summary>Hai chỗ cách 5 m, đường giữa trống và rộng (đủ đặt con tin / người chơi đứng giữa).</summary>
-    private static bool FindOpenPair(out Vector3 a, out Vector3 b)
+    internal static bool FindOpenPair(out Vector3 a, out Vector3 b)
     {
         a = b = default;
         NavMeshTriangulation tri = NavMesh.CalculateTriangulation();
@@ -277,14 +277,14 @@ public static class WeaponLineOfFirePlayModeTests
         return false;
     }
 
-    private static void Place(GameObject go, Vector3 at, bool anywhere = false)
+    internal static void Place(GameObject go, Vector3 at, bool anywhere = false)
     {
         if (go.TryGetComponent(out NavMeshAgent ag) && ag.enabled && !anywhere && ag.Warp(at)) { ag.ResetPath(); return; }
         if (ag != null && ag.enabled && anywhere && NavMesh.SamplePosition(at, out NavMeshHit h, 30f, NavMesh.AllAreas)) { ag.Warp(h.position); return; }
         go.transform.position = at;
     }
 
-    private static void Freeze(GameObject go)
+    internal static void Freeze(GameObject go)
     {
         if (go.TryGetComponent(out Unity.Behavior.BehaviorGraphAgent g)) g.enabled = false;
         if (go.TryGetComponent(out NavMeshAgent ag) && ag.enabled && ag.isOnNavMesh) ag.ResetPath();

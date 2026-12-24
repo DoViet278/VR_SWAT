@@ -296,6 +296,8 @@ public class Teammate : MonoBehaviour, INPCRole
         OrderDoor = door;
         OrderTarget = target;
         OrderId++;
+        // Đang đi làm lệnh: được lách sát qua người chơi đứng giữa hành lang. Đi theo / đứng giữ chỗ thì giữ khoảng cách bình thường.
+        if (_locomotion != null) _locomotion.SqueezePastPlayer = order != TeammateOrder.Follow && order != TeammateOrder.HoldAim;
         Set(OrderTypeVar, order);
         Set(OrderPosVar, pos);
         Set(OrderLookVar, look);
@@ -356,6 +358,25 @@ public class Teammate : MonoBehaviour, INPCRole
     /// <summary>Chạy tới hỗ trợ được: rảnh, không canh nghi phạm, không yếu máu / choáng, chưa tự nhìn thấy địch.</summary>
     public bool MaySupport => !IsDead && IsFree && !IsLowHealth && !HasGuardTarget && !NPCStun.IsStunnedObject(gameObject)
                               && !(HasEnemyTarget && _npc.CanSeeTarget);
+
+    /// <summary>
+    /// Đội đang bị bắn: bỏ việc đang làm (lệnh, canh nghi phạm) để bắn trả. Yếu máu thì chỉ bắn trả tại chỗ (canRun = false).
+    /// </summary>
+    public bool MayReturnFire(out bool canRun)
+    {
+        canRun = !IsLowHealth;
+        return !IsDead && !NPCStun.IsStunnedObject(gameObject);
+    }
+
+    /// <summary>
+    /// suspect đang nổ súng vào mình / người chơi / đồng đội: ưu tiên cao nhất, nhắm nó ngay dù đang dở lệnh. Lệnh cũ giữ nguyên,
+    /// xong trận thì graph làm tiếp.
+    /// </summary>
+    public void ReturnFire(NPC suspect)
+    {
+        if (suspect == null || !_npc.JoinFight(suspect.gameObject, true)) return;
+        _supportUntil = Time.time + SupportMemory;
+    }
 
     /// <summary>Đang chạy tới hỗ trợ bắn EnemyTarget (TeammateEngageAction tìm chỗ có đường bắn).</summary>
     public bool IsSupporting => HasEnemyTarget && Time.time < _supportUntil;

@@ -301,6 +301,12 @@ public class NPCLocomotion : MonoBehaviour
     /// <summary>Đứng yên mà lệch góc nhỏ thì xoay bằng bước chân (NPCStepTurn). Đồng đội tắt (giữ cách xoay cũ).</summary>
     public bool UseStepTurn { get; set; } = true;
 
+    /// <summary>
+    /// Được nghiêng vai lách sát người chơi thêm một chút (NPCBodies.Limit): hành lang hẹp mà người chơi đứng giữa thì giữ đủ
+    /// khoảng cách bình thường là không ai qua được. Đồng đội bật khi đang làm lệnh.
+    /// </summary>
+    public bool SqueezePastPlayer { get; set; }
+
     /// <summary>Lúc đứng / quay tại chỗ / dừng lại thì ghim bàn chân đang chạm đất (NPCFootPin). Đồng đội tắt (giữ cách cũ).</summary>
     public bool UseFootPin { get; set; } = true;
     private NPCFootPin _footPin;
@@ -633,7 +639,8 @@ public class NPCLocomotion : MonoBehaviour
 
         Vector3 dest = _agent.destination;
         float onDest = new Vector2(_lastBlocker.Position.x - dest.x, _lastBlocker.Position.z - dest.z).magnitude;
-        if (onDest > BodyRadius + _lastBlocker.Radius)
+        // Lách sát người chơi được (SqueezePastPlayer) thì đích cạnh người chơi vẫn là chỗ trống, đi vòng tới được.
+        if (onDest > Mathf.Min(BodyRadius + _lastBlocker.Radius, NPCBodies.Limit(this, _lastBlocker)))
         {
             if (NPCBodies.TryFindDetour(this, _lastBlocker, _agent.steeringTarget, out Vector3 detour))
             {
@@ -745,6 +752,7 @@ public class NPCLocomotion : MonoBehaviour
 
     private void LateUpdate()
     {
+        KeepAgentOnBody();
         if (!UsesFootPlant) return;
 
         bool measured = MeasureFootSpeed(out float footSpeed);
@@ -1060,7 +1068,7 @@ public class NPCLocomotion : MonoBehaviour
         {
             Vector3 p0 = pos + Vector3.up * (SolidFootClearance + radius);
             Vector3 p1 = pos + Vector3.up * top;
-            int n = Physics.OverlapCapsuleNonAlloc(p0, p1, radius, s_solidBuffer, ~0, QueryTriggerInteraction.Ignore);
+            int n = Physics.OverlapCapsuleNonAlloc(p0, p1, radius, s_solidBuffer, ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
             Vector3 push = Vector3.zero;
             for (int i = 0; i < n; i++)
             {
@@ -1158,6 +1166,19 @@ public class NPCLocomotion : MonoBehaviour
     }
 
     private int _lastBodyMoveFrame = -10;
+
+    /// <summary>
+    /// Agent tự mô phỏng (updatePosition = false) nên lúc thân đứng yên (đang xoay người trước khi bước, chờ clip...) nó vẫn
+    /// trượt trước tới đích: node tưởng đã tới nơi (HasArrived) trong khi thân còn cách cả mét. Thân không đi thì kéo agent
+    /// về lại chỗ thân. Lúc đang đi MoveBody đã đồng bộ mỗi frame. Gọi đầu LateUpdate, ngay sau khi agent mô phỏng: node chạy
+    /// ở Update frame sau không bao giờ đọc phải khoảng cách đã trượt (frame khựng 0.1 s là trượt hơn 20 cm).
+    /// </summary>
+    private void KeepAgentOnBody()
+    {
+        if (!UsingAgent || _agent.updatePosition) return;
+        Vector3 drift = _agent.nextPosition - transform.position;
+        if (new Vector2(drift.x, drift.z).sqrMagnitude > 0.0001f) _agent.nextPosition = transform.position;
+    }
 
     /// <summary>
     /// NPC đứng yên (chờ mở cửa, canh gác...) mà cánh cửa quét vào người: MoveBody không chạy nên không ai đẩy ra.

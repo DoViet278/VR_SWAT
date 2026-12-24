@@ -217,7 +217,7 @@ public static class NPCGearPlayModeTests
 
     private static Transform Bone(GameObject go, HumanBodyBones b) => go.GetComponentInChildren<Animator>().GetBoneTransform(b);
 
-    private static void Capture(string name, Vector3 point, Vector3 direction, float distance, bool fromAbove = true)
+    internal static void Capture(string name, Vector3 point, Vector3 direction, float distance, bool fromAbove = true)
     {
         var go = new GameObject("NPCTest_Camera");
         var camera = go.AddComponent<Camera>();

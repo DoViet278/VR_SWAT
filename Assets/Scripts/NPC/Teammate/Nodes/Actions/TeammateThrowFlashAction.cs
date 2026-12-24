@@ -24,7 +24,8 @@ public partial class TeammateThrowFlashAction : Action
 
     private const float FacingTolerance = 10f;
     private const float TurnTime = 0.8f;
-    private static readonly float[] SpotDepths = { 1.0f, 1.4f, 1.8f, 2.3f };   // lùi khỏi mặt cửa (m)
+    // Lùi khỏi mặt cửa (m). 0.5 = nép sát tường cạnh ô cửa, chỉ dùng khi khoảng trống trước cửa bị người chơi choán hết.
+    private static readonly float[] SpotDepths = { 1.0f, 1.4f, 1.8f, 2.3f, 0.5f };
     private static readonly float[] SpotSides = { 0.6f, 0.35f, 0f, -0.35f };   // lệch về phía mình (m)
 
     private enum Phase { Reposition, Turn, Throw, Return }

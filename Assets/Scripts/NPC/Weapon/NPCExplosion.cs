@@ -53,7 +53,7 @@ public class NPCExplosion : MonoBehaviour
     {
         if (_decal == null) return;
         Vector3 origin = transform.position + Vector3.up * 0.5f;
-        if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, _groundSearch + 0.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+        if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, _groundSearch + 0.5f, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore)
             || (hit.rigidbody != null && !hit.rigidbody.isKinematic))
         {
             _decal.gameObject.SetActive(false);

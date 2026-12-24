@@ -811,15 +811,10 @@ public abstract class CuffableBase : MonoBehaviour
         // nằm đúng tư thế bị còng, nên offset đã căn trong Inspector mới khớp với cổ tay thật.
         // Không camera nào nhìn thấy thì Animator không ghi xương (CullUpdateTransforms), còng sẽ gắn theo tư thế cũ
         // (đồng đội còng lúc người chơi nhìn chỗ khác): cho chạy đủ tới khi gắn xong.
-        AnimatorCullingMode culling = default;
-        if (_animator != null)
-        {
-            culling = _animator.cullingMode;
-            _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        }
+        NPCAnimatorAwake.Hold(_animator, this);
 
         if (!_attachCuffsAfterAnim) AttachCuffs(cuffs);
-        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null, culling));
+        StartCoroutine(WatchCuffAnim(_attachCuffsAfterAnim ? cuffs : null));
     }
 
     /// <summary>
@@ -832,7 +827,7 @@ public abstract class CuffableBase : MonoBehaviour
     /// Có hạn chót (<see cref="_cuffAnimTimeout"/>): chết giữa chừng, Animator bị đổi, hay
     /// state đặt tên khác thì vẫn phải bắn tín hiệu, nếu không cặp còng kẹt lại trên tay vĩnh viễn.
     /// </summary>
-    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach, AnimatorCullingMode cullingAfter)
+    private IEnumerator WatchCuffAnim(GameObject cuffsToAttach)
     {
         float deadline = Time.time + Mathf.Max(0.1f, _cuffAnimTimeout);
 
@@ -869,7 +864,7 @@ public abstract class CuffableBase : MonoBehaviour
             yield return null;
             AttachCuffs(cuffsToAttach);
         }
-        if (_animator != null && !_agent.IsDead) _animator.cullingMode = cullingAfter; // chết: NPCRagdoll tự lo
+        NPCAnimatorAwake.Release(_animator, this); // chết: NPCRagdoll còn giữ
 
         IsCuffSettling = false;
         NotifyCuffAnimFinished();

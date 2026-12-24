@@ -236,7 +236,7 @@ public class NPCGrounding : MonoBehaviour
     private static bool TryFloor(Vector3 p, float near, float range, out float y)
     {
         y = float.MinValue;
-        int n = Physics.RaycastNonAlloc(new Vector3(p.x, near + range, p.z), Vector3.down, s_Hits, range * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(new Vector3(p.x, near + range, p.z), Vector3.down, s_Hits, range * 2f, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {
             RaycastHit h = s_Hits[i];

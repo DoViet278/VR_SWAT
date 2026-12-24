@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f6a6b6d9efaf52c41a0e95636512eb70, type: 3}
+  m_Name: Footsteps
+  m_EditorClassIdentifier: Assembly-CSharp::NPCFootstepSet
+  _clips:
+  - {fileID: 8300000, guid: b9d3c84aa3168b84da77e563c97af0ef, type: 3}
+  - {fileID: 8300000, guid: 031e7dcec980b184983a24a219652e6c, type: 3}
+  - {fileID: 8300000, guid: e009b433c2e1d6f48acdf841fa88e41d, type: 3}
+  - {fileID: 8300000, guid: 5e76411283a060148ac9b59a373f6df4, type: 3}
+  - {fileID: 8300000, guid: 7889df35d65b55f4baaf80c959c1a224, type: 3}
+  - {fileID: 8300000, guid: cfaac90ec94ccbf4a9f841338bb07f97, type: 3}
+  _quiet:
+    Volume: 0.12
+    HearingRadius: 1.5
+  _walk:
+    Volume: 0.4
+    HearingRadius: 5
+  _run:
+    Volume: 0.75
+    HearingRadius: 9
+  _minDistance: 1.5
+  _maxDistance: 14
+  _playerVolume: 0.5
+  _pitchJitter: 0.08

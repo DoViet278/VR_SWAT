@@ -104,6 +104,118 @@ public static class TeammateNodeUtils
         return best < float.MaxValue;
     }
 
+    /// <summary>Đứng cách tay nắm / ổ khóa tối đa ngần này (m, mặt phẳng ngang) thì tay vẫn với tới.</summary>
+    private const float DoorReach = 0.75f;
+    private static readonly float[] s_WorkDepths = { 0.6f, 0.45f, 0.35f };
+    private static readonly float[] s_WorkSides = { 0f, 0.2f, -0.2f, 0.35f, -0.35f, 0.5f, -0.5f };
+
+    /// <summary>
+    /// Chỗ đứng để mở / phá khóa cửa: wanted nếu còn trống, không thì (người chơi đứng ngay đó) chỗ trống khác cùng phía cửa
+    /// mà tay vẫn với tới handle, gần wanted nhất. Không có chỗ nào: false (spot = wanted).
+    /// </summary>
+    public static bool FindDoorWorkSpot(Teammate t, NavMeshAgent agent, DoorController door, float side, Vector3 handle, Vector3 wanted, out Vector3 spot)
+    {
+        spot = wanted;
+        NPCLocomotion loco = t.GetComponent<NPCLocomotion>();
+        if (loco == null) return true;
+        Vector3 self = t.transform.position;
+        Vector3 outward = Vector3.ProjectOnPlane(door.transform.forward * side, Vector3.up).normalized, lateral = Vector3.Cross(Vector3.up, outward);
+        Vector3 foot = new(handle.x, self.y, handle.z);
+        var path = new NavMeshPath();
+        float best = float.MaxValue;
+        Vector3 found = wanted;
+
+        void Consider(Vector3 c, float slack)
+        {
+            if (!NavMesh.SamplePosition(c, out NavMeshHit hit, slack, agent.areaMask)) return;
+            Vector3 p = hit.position;
+            if (NPCDoorUtils.DoorSide(door, p) != side || FlatDistance(p, foot) > DoorReach || !NPCBodies.IsSpotFree(loco, p)) return;
+            float cost = FlatDistance(p, wanted) + 0.3f * FlatDistance(p, self);
+            if (cost >= best) return;
+            if (!NavMesh.CalculatePath(self, p, agent.areaMask, path) || path.status != NavMeshPathStatus.PathComplete) return;
+            if (!NPCBodies.PathClear(loco, path.corners)) cost += 1f; // phải lách qua người khác mới tới
+            if (cost >= best) return;
+            best = cost;
+            found = p;
+        }
+
+        Consider(wanted, 0.1f);
+        if (best < 1f) { spot = found; return true; }
+        foreach (float d in s_WorkDepths)
+            foreach (float s in s_WorkSides)
+                Consider(foot + outward * d + lateral * s, 0.15f);
+        spot = found;
+        return best < float.MaxValue;
+    }
+
+    /// <summary>
+    /// Đang tới tay nắm / ổ khóa mà bị người khác (người chơi) chắn: đã với tới handle rồi thì làm luôn từ chỗ đang đứng (true).
+    /// Chưa với tới: cứ 1 s tìm lại chỗ đứng khác (người chơi có thể đã dời). blocked: giữ giữa các frame.
+    /// </summary>
+    public static bool BlockedAtDoor(Teammate t, NavMeshAgent agent, DoorController door, float side, Vector3 handle, Vector3 wanted, ref float blocked)
+    {
+        if (!t.TryGetComponent(out NPCLocomotion loco) || loco.Blocking is NPCLocomotion.BlockState.Free or NPCLocomotion.BlockState.Detouring)
+        {
+            blocked = 0f;
+            return false;
+        }
+        blocked += Time.deltaTime;
+        if (blocked > 0.4f && FlatDistance(t.transform.position, handle) <= DoorReach) return true;
+        if (blocked < 1f) return false;
+        blocked = 0f;
+        if (FindDoorWorkSpot(t, agent, door, side, handle, wanted, out Vector3 spot)) NPCActionUtils.MoveTo(agent, spot, TacticalSpeed(t), 0.1f);
+        return false;
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+    private static readonly float[] s_StepRadii = { 0.4f, 0.7f, 1f, 1.4f };
+
+    /// <summary>
+    /// Chỗ cách đây một hai bước mà mắt thấy, đường đạn tới target trống VÀ đủ khoảng trống để chĩa súng (nòng không vướng tường,
+    /// khung cửa, đồ vật). Dùng khi đang bị bắn mà đứng sát tường / sau con tin không bắn được. Ưu tiên chỗ gần nhất, bỏ qua
+    /// chỗ trong except (đã thử mà không bước tới được).
+    /// </summary>
+    public static bool FindStepToFire(Teammate t, NavMeshAgent agent, GameObject target, List<Vector3> except, out Vector3 spot)
+    {
+        spot = default;
+        if (t == null || agent == null || target == null) return false;
+        Vector3 center = NPCConditionUtils.CenterOf(target), self = agent.nextPosition;
+        NPCLocomotion loco = t.GetComponent<NPCLocomotion>();
+        foreach (float r in s_StepRadii)
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 wanted = self + Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward * r;
+                if (!NavMesh.SamplePosition(wanted, out NavMeshHit hit, 0.15f, agent.areaMask)) continue;
+                Vector3 c = hit.position;
+                if (except.Exists(e => Vector3.Distance(e, c) < 0.3f)) continue;
+                if (NavMesh.Raycast(self, c, out _, agent.areaMask)) continue; // phải bước thẳng tới được
+                if (loco != null && !NPCBodies.IsSpotFree(loco, c)) continue;
+                Vector3 chest = c + Vector3.up * 1.35f;
+                if (!ClearShot(chest, center, t.transform, target.transform) || !GunFits(chest, center, t.transform, target.transform)) continue;
+                if (t.BlocksOthersFire(c, center)) continue;
+                if (!NPCConditionUtils.HasLineOfSight(c + Vector3.up * NPCConditionUtils.EyeHeight, t.gameObject, target)) continue;
+                spot = c;
+                return true;
+            }
+        return false;
+    }
+
+    /// <summary>Súng (bên vai phải, dài ~1 m) chĩa từ chest về aim không chạm gì.</summary>
+    private static bool GunFits(Vector3 chest, Vector3 aim, Transform self, Transform target)
+    {
+        const float length = 1.1f, radius = 0.1f;
+        Vector3 dir = (aim - chest).normalized;
+        Vector3 shoulder = chest + Vector3.Cross(Vector3.up, dir).normalized * 0.15f;
+        int n = Physics.SphereCastNonAlloc(shoulder, radius, dir, s_ShotHits, length, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            Transform hit = s_ShotHits[i].transform;
+            if (hit != null && !hit.IsChildOf(self) && !hit.IsChildOf(target)) return false;
+        }
+        return true;
+    }
+
     /// <summary>Đứng bắn thì cách mặt cửa (ngay trước ô cửa) ít nhất ngần này (m): người sau còn đi qua được.</summary>
     public const float DoorClearance = 1.2f;
 
@@ -115,7 +227,7 @@ public static class TeammateNodeUtils
         Vector3 d = to - from;
         float len = d.magnitude;
         if (len < 0.05f) return true;
-        int n = Physics.RaycastNonAlloc(from, d / len, s_ShotHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, d / len, s_ShotHits, len, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)
         {
             Collider c = s_ShotHits[i].collider;

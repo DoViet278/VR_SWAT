@@ -622,7 +622,7 @@ namespace VRSwat.Squad
         private bool RaycastIgnoringSquad(Ray ray, out RaycastHit nearest)
         {
             nearest = default;
-            int count = Physics.RaycastNonAlloc(ray, aimHits, aimRange, aimMask, QueryTriggerInteraction.Ignore);
+            int count = Physics.RaycastNonAlloc(ray, aimHits, aimRange, aimMask & ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore);
             float best = float.PositiveInfinity;
 
             for (int i = 0; i < count; i++)

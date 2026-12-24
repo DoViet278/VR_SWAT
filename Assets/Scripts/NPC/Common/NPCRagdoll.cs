@@ -59,6 +59,7 @@ public class NPCRagdoll : MonoBehaviour
     public static NPCRagdoll Begin(GameObject npc)
     {
         if (npc == null) return null;
+        NPCHitboxes.Remove(npc);
         if (!npc.TryGetComponent(out NPCRagdoll r)) r = npc.AddComponent<NPCRagdoll>();
         r.StartDeath();
         return r;
@@ -74,7 +75,7 @@ public class NPCRagdoll : MonoBehaviour
             return;
         }
         // Ngoài camera vẫn phải chạy anim chết (Culling = Cull Completely sẽ đứng hình ở tư thế đứng).
-        _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        NPCAnimatorAwake.Hold(_animator, this);
         _deathTime = Time.time;
         _tracked = new[]
         {
@@ -256,7 +257,7 @@ public class NPCRagdoll : MonoBehaviour
     private void IgnoreLooseProps()
     {
         Transform hips = _animator.GetBoneTransform(HumanBodyBones.Hips);
-        foreach (Collider other in Physics.OverlapSphere(hips.position, 2.5f, ~0, QueryTriggerInteraction.Ignore))
+        foreach (Collider other in Physics.OverlapSphere(hips.position, 2.5f, ~NPCHitboxes.LayerBit, QueryTriggerInteraction.Ignore))
         {
             Rigidbody rb = other.attachedRigidbody;
             if (rb == null || rb.isKinematic || _bodies.Contains(rb)) continue;

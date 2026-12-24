@@ -90,7 +90,7 @@ public static class NPCConditionUtils
         Vector3 d = to - from;
         float len = d.magnitude;
         if (len < 1e-3f) return true;
-        int n = Physics.RaycastNonAlloc(from, d / len, s_LosHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, d / len, s_LosHits, len, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         float nearest = float.MaxValue;
         Transform blocker = null;
         for (int i = 0; i < n; i++)
@@ -109,7 +109,7 @@ public static class NPCConditionUtils
     /// <summary>Không có vật cản giữa hai điểm (vật chắn thuộc ignore thì bỏ qua). Dùng cho tiếng động, tiếng hô, vụ nổ.</summary>
     public static bool ClearPath(Vector3 from, Vector3 to, Transform ignore)
     {
-        if (!Physics.Linecast(from, to, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        if (!Physics.Linecast(from, to, out RaycastHit hit, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore))
             return true;
         return hit.transform.IsChildOf(ignore);
     }

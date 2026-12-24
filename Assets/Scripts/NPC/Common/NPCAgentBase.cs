@@ -124,6 +124,8 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
         NPCFurnitureObstacles.Ensure(); // đồ thấp (bàn trà...): đi vòng, không leo lên
         NPCNoiseAttention.Ensure(gameObject); // nghe tiếng súng: quay về hướng tiếng súng
         NPCGrounding.Ensure(gameObject); // chân, gối đặt đúng trên sàn thật ở mọi tư thế
+        NPCFootsteps.Ensure(gameObject); // tiếng bước chân khi đi, chạy
+        NPCHitboxes.Ensure(gameObject); // hitbox theo xương: bắn trúng tay chân thò ra ngoài capsule
         NPCIdleVariety.Ensure(gameObject); // đứng im lâu: phát idle ngẫu nhiên (nhìn quanh, đổi chân, kiểm tra súng...)
     }
 
@@ -223,30 +225,40 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
 
     // ---------- Nhận sát thương ----------
 
+    // m: capsule theo xương nhỏ hơn model (mũ, giáp, giày rộng hơn tới 8 cm). Đạn người chơi đi sát trong khoảng này vẫn trúng.
+    private const float MissMargin = 0.08f;
+
     /// <summary>Hệ thống cũ: SendMessage("TakeDamage", float) khi không biết hướng bắn (coi như đạn, vùng random).</summary>
     public void TakeDamage(float amount) => ApplyDamage(new DamageInfo { Amount = amount, Type = DamageType.Bullet });
 
     /// <summary>
     /// Súng / lựu đạn của người chơi (IDamageable, Gun.cs / VRGrenade.cs không sửa). Phân biệt: có quả VRGrenade vừa nổ
     /// gần đó = nổ; không thì đạn, vùng trúng tính từ điểm trúng thật (headshot của người chơi x3).
+    /// Đạn chỉ sượt capsule gốc, đường đạn không qua phần thân nào (cách quá MissMargin): không trúng, không tính gì.
     /// </summary>
     void IDamageable.ApplyDamage(float damage, RaycastHit hit)
     {
-        GameObject source = OnPlayerWeaponHit();
         if (DamageSources.TryFindExplodingGrenade(hit.point, out Vector3 center))
         {
-            ApplyDamage(DamageInfo.Explosion(damage, center, source));
+            ApplyDamage(DamageInfo.Explosion(damage, center, OnPlayerWeaponHit()));
             return;
         }
+        bool onRoot = !IsDead && hit.collider is CapsuleCollider && hit.collider.transform == transform;
+        Vector3 shot = default;
+        bool shotKnown = onRoot && DamageSources.TryFindShotDirection(hit, out shot);
+        if (shotKnown && !NPCBullet.BodyHit(this, hit.point - shot * 0.05f, shot, 1.2f, out _, out _, MissMargin)) return;
+
+        GameObject source = OnPlayerWeaponHit();
         Transform head = PlayerRig.Head;
         GameObject fallback = source != null ? source : ShotFallbackOrigin;
         Vector3 from = head != null ? head.position : fallback != null ? fallback.transform.position : hit.point + hit.normal;
 
         // Máu chảy từ chỗ trúng: capsule của NPC còn sống thì dò theo xương để lấy điểm trúng thật trên người.
-        Vector3 dir = (hit.point - from).sqrMagnitude > 1e-6f ? (hit.point - from).normalized : -hit.normal;
+        // Trúng thẳng hitbox (tay chân thò ra ngoài capsule): điểm trúng đã đúng, chỉ cần lấy xương.
+        Vector3 dir = shotKnown ? shot : (hit.point - from).sqrMagnitude > 1e-6f ? (hit.point - from).normalized : -hit.normal;
         Vector3 point = hit.point;
-        Transform bone = hit.collider != null ? hit.collider.transform : transform;
-        if (!IsDead && hit.collider is CapsuleCollider && hit.collider.transform == transform &&
+        Transform bone = hit.collider != null ? NPCHitboxes.BoneOf(hit.collider) : transform;
+        if (onRoot &&
             NPCBullet.BodyHit(this, hit.point - dir * 0.05f, dir, 1.2f, out Vector3 bodyPoint, out Transform bodyBone))
         {
             point = bodyPoint;
@@ -487,6 +499,9 @@ public abstract class NPCAgentBase : MonoBehaviour, IDamageable
 
     /// <summary>Đang giơ súng canh nhưng được tạm hạ súng để phát idle (NPCIdleVariety).</summary>
     public virtual bool MayLowerGun => false;
+
+    /// <summary>Nghi phạm nghe bước chân của người này thì đi xem (NPCFootsteps). Đồng bọn và con tin thì không.</summary>
+    public virtual bool FootstepsAlertSuspects => false;
 
     /// <summary>Ai đang giữ sát người này (con tin bị khống chế). Hai bên không chặn nhau, người bị giữ không tự tránh đường.</summary>
     public virtual GameObject HeldByObject => null;

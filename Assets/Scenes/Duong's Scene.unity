@@ -10339,6 +10339,10 @@ PrefabInstance:
       value: -0.011000559
       objectReference: {fileID: 0}
     - target: {fileID: 6562117246299623213, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
+      propertyPath: _slot
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6562117246299623213, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: _callSign
       value: Bravo
       objectReference: {fileID: 0}
@@ -15265,7 +15269,7 @@ MonoBehaviour:
   - {fileID: 1631492098}
   - {fileID: 1024231565}
   xrOrigin: {fileID: 0}
-  startRoom: 3
+  startRoom: 1
   keepActiveRadius: 1
 --- !u!114 &949728410
 MonoBehaviour:

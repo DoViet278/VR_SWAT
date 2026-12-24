@@ -28106,15 +28106,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6611234140048047220, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 5.9940042
+      value: 1.2
       objectReference: {fileID: 0}
     - target: {fileID: 6611234140048047220, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 6.818
+      value: 0.043999888
       objectReference: {fileID: 0}
     - target: {fileID: 6611234140048047220, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -4.057
+      value: -5.2
       objectReference: {fileID: 0}
     - target: {fileID: 6611234140048047220, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_LocalRotation.w
@@ -29619,6 +29619,10 @@ PrefabInstance:
     - target: {fileID: 1439265955848960901, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: m_Name
       value: Teammate 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6562117246299623213, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
+      propertyPath: _slot
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6562117246299623213, guid: b1e3621246f28c0479c7609f65611a20, type: 3}
       propertyPath: _callSign

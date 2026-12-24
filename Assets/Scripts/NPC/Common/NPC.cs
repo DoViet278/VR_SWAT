@@ -255,11 +255,14 @@ public class NPC : NPCAgentBase
     /// <summary>
     /// Được gọi tới hỗ trợ bắn enemy (đồng bọn bị bắn, đồng đội đang đụng địch): nhắm nó và vào giao chiến dù chưa nhìn thấy,
     /// biết nó đang ở đâu. Đang thấy mục tiêu của mình thì đánh tiếp. Trả true nếu nhận lời.
+    /// urgent (enemy đang nổ súng vào phe mình): ưu tiên hơn mục tiêu khác đang thấy, miễn là không có gì chắn tới enemy.
     /// </summary>
-    public bool JoinFight(GameObject enemy)
+    public bool JoinFight(GameObject enemy, bool urgent = false)
     {
         if (IsDead || IsSurrendered || enemy == gameObject || !IsValidTarget(enemy)) return false;
-        if (CanSeeTarget && HasLiveTarget) return false;
+        if (urgent) NotifyAttackedBy(enemy); // lượt chọn mục tiêu sau cũng ưu tiên nó
+        if (CanSeeTarget && HasLiveTarget
+            && (!urgent || _target == enemy || !NPCConditionUtils.HasLineOfSight(gameObject, enemy))) return false;
         if (_target != enemy) SwitchTarget(enemy);
         _targetChosenTime = Time.time;
         Alert();
@@ -280,6 +283,8 @@ public class NPC : NPCAgentBase
     public override bool MayAttendNoise => base.MayAttendNoise && (_role != null ? _role.MayAttendNoise : !CanSeeTarget);
 
     public override bool IsRelaxed => base.IsRelaxed && !IsAlerted && !CanSeeTarget && (_role == null || _role.IsRelaxed);
+
+    public override bool FootstepsAlertSuspects => IsPolice;
 
     public override bool MayLowerGun => _role != null && _role.MayLowerGun;
 

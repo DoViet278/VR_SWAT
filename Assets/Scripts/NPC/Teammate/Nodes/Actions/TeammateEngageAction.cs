@@ -12,7 +12,8 @@ using Random = UnityEngine.Random;
 /// vẫn chưa đầu hàng VÀ mức đe dọa đủ cao (Teammate.MayFireAt: đang chĩa súng vào cảnh sát / vừa nổ súng / ném bom)
 /// thì bắn loạt 2-3 viên. Chưa đủ đe dọa: chỉ chĩa súng, không bắn. Nghi phạm đang nổ súng: bắn trả không chờ. Trước mỗi viên kiểm tra đường đạn: người chơi / đồng đội chắn thì
 /// bỏ viên đó và bước ngang 1 m. Được gọi tới hỗ trợ (Teammate.IsSupporting) mà chưa thấy địch: chạy tới chỗ gần nhất có đường
-/// bắn, không đứng trước nòng người khác. Máu thấp: lùi về sau lưng người chơi. Hết địch / địch đầu hàng: Success.
+/// bắn, không đứng trước nòng người khác. Máu thấp: lùi về sau lưng người chơi, trừ khi đang thấy kẻ bắn vào đội (bắn trả đã).
+/// Hết địch / địch đầu hàng: Success.
 /// </summary>
 [Serializable, GeneratePropertyBag]
 [NodeDescription(name: "Teammate Engage", story: "[Self] engages the enemy target", category: "Teammate", id: "663ec615284a436b8118762d47b65c1a")]
@@ -31,7 +32,16 @@ public partial class TeammateEngageAction : Action
     private float _nextShot;
     private float _nextBurst;
     private float _sideStepUntil;
+    private bool _mustArrive; // đang dời chỗ: phải tới hẳn nơi (nhường lối, bước ra chỗ đủ khoảng trống cho nòng), không dừng giữa chừng
     private const float StuckTime = 2f;   // được bắn mà ngần này giây không bắn nổi (nòng vướng tường / đồ) thì đổi chỗ
+    private const float ObstructedTime = 0.35f; // địch đang bắn mà nòng vướng / đường đạn bị chắn ngần này giây: bước ra chỗ bắn được
+    private float _obstructedSince = -1f;
+    private readonly List<Vector3> _badSteps = new(); // chỗ định bước ra mà có người / đồ chặn, không nhúc nhích được
+    private Vector3? _step;
+    private Vector3 _stepFrom;
+    private const float StalledTime = 1.5f;     // đang chạy tới mà đứng một chỗ ngần này giây (bị người khác chắn): đổi đích
+    private Vector3 _progressFrom;
+    private float _progressAt;
     private float _tryingSince = -1f;
 
     // Chạy tới hỗ trợ.
@@ -65,9 +75,11 @@ public partial class TeammateEngageAction : Action
         _tryingSince = -1f;
         _hasSpot = false;
         _badSpots.Clear();
+        _badSteps.Clear();
+        _step = null;
         _nextSpotSearch = 0f;
         _arrivedAt = -1f;
-        _seenSince = _settledAt = _blockingSince = -1f;
+        _seenSince = _settledAt = _blockingSince = _obstructedSince = -1f;
         _goAllTheWay = false;
         return Status.Running;
     }
@@ -85,12 +97,21 @@ public partial class TeammateEngageAction : Action
             _nextBurst = 0f;
         }
 
-        bool canSee = _npc.CanSeeTarget;
+        bool underFire = _t.IsUnderFireFrom(enemy);
+        bool attacker = underFire || SquadSupport.IsAttacker(enemy); // đang / vừa bắn vào đội: bắn trả trước mọi việc khác
+        // Không có gì chắn giữa mình và địch (nó có thể đang ở sau lưng / bên hông).
+        bool visible = NPCConditionUtils.IsWithin(_t.transform.position, enemy.transform.position, _npc.ViewDistance)
+                       && NPCConditionUtils.HasLineOfSight(_t.gameObject, enemy.gameObject);
+        // Kẻ bắn vào đội mà không có gì chắn: coi như thấy, quay về nó, nòng bám nó luôn (không ngắm "chỗ thấy lần cuối"
+        // rồi tự coi nó là người chắn đường mà hạ súng). Bắn vẫn phải chờ quay mặt tới và nòng vào người.
+        bool canSee = _npc.CanSeeTarget || (attacker && visible);
+        // Mắt thấy VÀ từ ngực bắn tới được. Mắt vừa ló khỏi vật che đã dừng thì nòng còn vướng, lại chắn lối người sau.
+        bool shootable = canSee && TeammateNodeUtils.ClearShot(_t.transform.position + Vector3.up * 1.35f, NPCConditionUtils.CenterOf(enemy.gameObject), _t.transform, enemy.transform);
         Vector3 aim = canSee ? NPCConditionUtils.CenterOf(enemy.gameObject) : _npc.ThreatPosition + Vector3.up * 1.2f;
         if (canSee) enemy.NotifyAttackedBy(_t.gameObject); // đang chĩa súng vào nó: địch ưu tiên nhắm lại mình
 
-        // Máu thấp: lùi về sau lưng người chơi, không đứng bắn.
-        if (_t.IsLowHealth && _agent != null
+        // Máu thấp: lùi về sau lưng người chơi, không đứng bắn (đang thấy kẻ nổ súng thì bắn trả trước).
+        if (_t.IsLowHealth && !(canSee && underFire) && _agent != null
             && _t.TryGetBehindPlayer(2f, _t.Slot == 0 ? -0.8f : 0.8f, out Vector3 safe)
             && Vector3.Distance(_t.transform.position, safe) > 0.8f)
         {
@@ -101,14 +122,25 @@ public partial class TeammateEngageAction : Action
         }
 
         // Đang bước ngang tránh người chơi / đồng đội.
-        if (Time.time < _sideStepUntil && _agent != null && !NPCActionUtils.HasArrived(_agent)) return Status.Running;
+        if (Time.time < _sideStepUntil && _agent != null && !NPCActionUtils.HasArrived(_agent))
+        {
+            _tryingSince = Time.time; // đang dời chỗ thì chưa tính là kẹt, không thì vừa tới nơi đã bỏ đi tiếp
+            _obstructedSince = -1f;
+            bool aiming = canSee && attacker && _holder != null && _holder.HasWeapon;
+            if (aiming) _holder.KeepAiming(enemy.gameObject);
+            // Kẻ đang bắn vào đội: đi giữa chừng đã bắn được thì dừng lại bắn luôn.
+            if (_mustArrive || !aiming || !shootable || _holder.IsFireObstructed || !_holder.IsAimSettledOn(enemy.gameObject)) return Status.Running;
+            _sideStepUntil = 0f;
+        }
 
         // Chạy tới hỗ trợ, vừa tới khung cửa đã thấy địch: bước hẳn qua cửa rồi mới đứng bắn, không chắn lối người sau.
-        if (!canSee) _seenSince = -1f;
+        // Kẻ đang bắn vào đội: bắn tới được nó là đứng lại bắn, kể cả ở cửa (người sau bị chắn thì MakeWay lo).
+        if (attacker ? !shootable : !canSee) _seenSince = -1f;
         else if (_seenSince < 0f) _seenSince = Time.time;
         if (canSee && _hasSpot && _t.IsSupporting && _agent != null && !NPCActionUtils.HasArrived(_agent)
-            && (_goAllTheWay || Time.time - _seenSince < SeenBeforeStop
-                || NPCDoorUtils.InDoorway(_t.transform.position, TeammateNodeUtils.DoorClearance))) return Status.Running;
+            && (_goAllTheWay || _seenSince < 0f || Time.time - _seenSince < SeenBeforeStop
+                || (!attacker && NPCDoorUtils.InDoorway(_t.transform.position, TeammateNodeUtils.DoorClearance)))
+            && !(attacker && IsStalled())) return Status.Running;
         if (canSee)
         {
             _hasSpot = _goAllTheWay = false; // thấy rồi: lần sau mất dấu thì tìm chỗ mới
@@ -120,7 +152,9 @@ public partial class TeammateEngageAction : Action
             if (_settledAt > 0f && Time.time - _settledAt < 2f) _goAllTheWay = true;
             _settledAt = -1f;
         }
-        if (!canSee && _t.IsSupporting && _agent != null && MoveToSupport(enemy)) return Status.Running;
+        // Địch ở sau lưng / bên hông mà không có gì chắn: đứng quay lại luôn, không chạy đi tìm chỗ.
+        bool justTurn = visible && !_hasSpot;
+        if (!canSee && !justTurn && _t.IsSupporting && _agent != null && MoveToSupport(enemy)) return Status.Running;
 
         NPCActionUtils.Stop(_agent);
         _t.LookAt(_holder != null ? _holder.LookPointFor(aim) : aim); // đường bắn bị che: quay về góc khuất nòng đang chĩa
@@ -134,7 +168,6 @@ public partial class TeammateEngageAction : Action
         if (!canSee) return Status.Running; // mất dấu: chĩa súng về chỗ thấy lần cuối, không bắn mù
 
         // Đồng đội KHÔNG hô đầu hàng (chỉ người chơi hô): chĩa súng yểm trợ, ghi lúc bắt đầu chĩa để tính phản xạ.
-        bool underFire = _t.IsUnderFireFrom(enemy);
         _t.MarkEngaged(enemy);
         _t.TryGetEngageTime(enemy, out float engagedAt);
         if (enemy.IsSurrendered) return Status.Success;
@@ -152,6 +185,27 @@ public partial class TeammateEngageAction : Action
         // Thấy địch, được phép bắn mà mãi không bắn được từ chỗ này: đổi sang chỗ khác có đường bắn.
         if (_tryingSince < 0f || (_holder != null && _holder.IsReloading)) _tryingSince = Time.time;
         if (Time.time - _tryingSince > StuckTime && Relocate(enemy)) return Status.Running;
+
+        // Đang bị bắn mà nòng vướng tường / khung cửa hay có người (con tin) chắn: không chờ, bước ngay ra chỗ bắn được.
+        if (!attacker || _holder == null || !_holder.IsFireObstructed) _obstructedSince = -1f;
+        else if (_obstructedSince < 0f) _obstructedSince = Time.time;
+        else if (Time.time - _obstructedSince > ObstructedTime)
+        {
+            _obstructedSince = Time.time; // chưa có chỗ thì lát nữa thử lại
+            if (_step.HasValue && Vector3.Distance(_t.transform.position, _stepFrom) < 0.2f) _badSteps.Add(_step.Value); // lần trước không bước nổi
+            _step = null;
+            if (TeammateNodeUtils.FindStepToFire(_t, _agent, enemy.gameObject, _badSteps, out Vector3 step))
+            {
+                _step = step;
+                _stepFrom = _t.transform.position;
+                TeammateNodeUtils.MoveTo(_t, _agent, step, 0f);
+                _sideStepUntil = Time.time + 1.5f;
+                _mustArrive = true;
+                return Status.Running;
+            }
+            // Quanh đây không có chỗ: đi hẳn sang chỗ khác bắn được.
+            if (Relocate(enemy)) return Status.Running;
+        }
 
         if (_holder != null)
         {
@@ -209,7 +263,9 @@ public partial class TeammateEngageAction : Action
         _nextMakeWay = Time.time + 2f;
         _badSpots.Clear();
         AddPathOf(stuck);
-        return Relocate(enemy);
+        if (!Relocate(enemy)) return false;
+        _mustArrive = true;
+        return true;
     }
 
     /// <summary>Không đứng lên đường đi của đồng đội: cứ 0.6 m trên đường là một chỗ cấm.</summary>
@@ -230,10 +286,11 @@ public partial class TeammateEngageAction : Action
         _tryingSince = Time.time;
         if (_agent == null) return false;
         _badSpots.Add(_t.transform.position);
-        if (!TeammateNodeUtils.FindClearAimSpot(_t, _agent, enemy.gameObject, SupportRange, out Vector3 spot, true, _badSpots)) return false;
+        if (!TeammateNodeUtils.FindClearAimSpot(_t, _agent, enemy.gameObject, SupportRange, out Vector3 spot, true, Avoid())) return false;
         _t.ClearLook();
         TeammateNodeUtils.MoveTo(_t, _agent, spot, 0.15f);
         _sideStepUntil = Time.time + 4f; // nhánh "đang bước ngang" chờ tới nơi
+        _mustArrive = false;
         return true;
     }
 
@@ -246,18 +303,20 @@ public partial class TeammateEngageAction : Action
         Vector3 at = enemy.transform.position;
         bool moved = _hasSpot && Vector3.Distance(at, _spotFor) > 1.5f;
         // Tới rồi mà không thấy, hoặc có người đứng chắn lối không qua được: tìm chỗ khác.
-        bool useless = _hasSpot && ((_arrivedAt > 0f && Time.time - _arrivedAt > 1f)
+        bool useless = _hasSpot && ((_arrivedAt > 0f && Time.time - _arrivedAt > 1f) || IsStalled()
                                     || (_t.TryGetComponent(out NPCLocomotion loco) && loco.Blocking == NPCLocomotion.BlockState.NoRoute));
         if ((!_hasSpot || moved || useless) && Time.time >= _nextSpotSearch)
         {
             _nextSpotSearch = Time.time + 0.6f;
             if (moved) _badSpots.Clear();
             if (useless) _badSpots.Add(_spot);
-            bool clear = TeammateNodeUtils.FindClearAimSpot(_t, _agent, enemy.gameObject, SupportRange, out _spot, true, _badSpots);
+            bool clear = TeammateNodeUtils.FindClearAimSpot(_t, _agent, enemy.gameObject, SupportRange, out _spot, true, Avoid());
             // Không có chỗ nào thoáng (phòng chật, cửa đóng): tiến thẳng về phía địch, thấy là dừng lại bắn.
             if (!clear) _spot = at;
             NPCActionUtils.MoveTo(_agent, _spot, NPCActionUtils.SpeedFor(_t.gameObject, 2f), clear ? 0.2f : 2.5f);
             _hasSpot = true;
+            _progressAt = Time.time;
+            _progressFrom = _t.transform.position;
             _spotFor = at;
             _arrivedAt = -1f;
             return true;
@@ -282,6 +341,31 @@ public partial class TeammateEngageAction : Action
         return true;
     }
 
+    /// <summary>Chỗ đã thử mà không được, và chỗ đồng đội khác đang đứng / đang chạy tới (hai người không giành một chỗ).</summary>
+    private List<Vector3> Avoid()
+    {
+        var list = new List<Vector3>(_badSpots);
+        foreach (Teammate other in Teammate.Active)
+        {
+            if (other == _t || other.IsDead) continue;
+            list.Add(other.transform.position);
+            if (NPCActionUtils.TryGetAgent(other.gameObject, out NavMeshAgent agent) && agent.hasPath) list.Add(agent.destination);
+        }
+        return list;
+    }
+
+    /// <summary>Đang chạy tới chỗ đứng mà StalledTime giây không nhích được (trừ lúc chờ mở cửa).</summary>
+    private bool IsStalled()
+    {
+        bool opening = _t.TryGetComponent(out NPCDoorPassage door) && door.WaitingDoor != null;
+        if (opening || Vector3.Distance(_t.transform.position, _progressFrom) > 0.4f)
+        {
+            _progressFrom = _t.transform.position;
+            _progressAt = Time.time;
+        }
+        return _arrivedAt < 0f && Time.time - _progressAt > StalledTime;
+    }
+
     /// <summary>Bước ngang (vuông góc hướng bắn) về phía xa người chắn.</summary>
     private void SideStep(Vector3 aim, Vector3 blocker)
     {
@@ -296,6 +380,7 @@ public partial class TeammateEngageAction : Action
             if (!NavMesh.SamplePosition(self + dir * _t.SideStep, out NavMeshHit hit, 0.5f, _agent.areaMask)) continue;
             TeammateNodeUtils.MoveTo(_t, _agent, hit.position, 0.1f);
             _sideStepUntil = Time.time + 1.2f;
+            _mustArrive = true;
             return;
         }
     }

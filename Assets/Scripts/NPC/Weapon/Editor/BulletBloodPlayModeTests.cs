@@ -101,6 +101,13 @@ public static class BulletBloodPlayModeTests
         for (int i = 0; i < 3; i++)
         {
             Face(shooter.gameObject, target.transform.position);
+            // Bóp cò theo đúng điều kiện của AI. Không camera nào thấy (người chơi đã dời đi) thì nòng vẫn phải chĩa đúng.
+            for (float t = 0f; t < 1.5f && !holder.IsAimSettledOn(target.gameObject); t += 0.05f)
+            {
+                holder.KeepAiming(target.gameObject);
+                yield return 0.05f;
+            }
+            T.Log($"   (thông tin) phát {i + 1}: camera thấy = {shooter.GetComponentsInChildren<SkinnedMeshRenderer>().Any(r => r.isVisible)}, nòng lệch {holder.AimError:0.0}°");
             holder.Fire(target.gameObject, true, new BulletPayload
             {
                 Damage = 10f, Accuracy = 1f, Shooter = shooter.gameObject, OnHitPerson = _ => personHits++,

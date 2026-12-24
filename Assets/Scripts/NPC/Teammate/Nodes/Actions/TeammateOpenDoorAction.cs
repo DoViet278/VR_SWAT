@@ -41,6 +41,7 @@ public partial class TeammateOpenDoorAction : Action
     private int _id;
     private Phase _phase;
     private float _side;
+    private float _blocked;
     private float _phaseEnd;
     private bool _requested;
     private bool _failed;
@@ -64,6 +65,7 @@ public partial class TeammateOpenDoorAction : Action
         TeammateFollowPlayerAction.StopAiming(_t);
         _requested = false;
         _failed = false;
+        _blocked = 0f;
 
         // Phía cửa của đội: theo chỗ stack (OrderPos), trùng mặt cửa thì theo chỗ đang đứng.
         Vector3 local = _door.transform.InverseTransformPoint(_t.OrderPos);
@@ -95,6 +97,12 @@ public partial class TeammateOpenDoorAction : Action
         switch (_phase)
         {
             case Phase.Approach:
+                // Người chơi chắn chỗ đứng mà tay đã với tới tay nắm: mở luôn từ đây.
+                if (TeammateNodeUtils.BlockedAtDoor(_t, _agent, _door, _side, handle, WantedSpot(handle), ref _blocked))
+                {
+                    BeginTurn();
+                    return Status.Running;
+                }
                 if (NPCActionUtils.PathFailed(_agent) || Time.time > _phaseEnd)
                 {
                     // Không tới sát được: thử mở từ chỗ đang đứng (tay với không tới thì cửa vẫn mở, như bản cũ).
@@ -236,11 +244,18 @@ public partial class TeammateOpenDoorAction : Action
     private bool TryGetHandleSpot(out Vector3 spot)
     {
         Vector3 handle = NPCDoorUtils.DoorHandlePoint(_door, _handle, _side);
-        Vector3 wanted = handle + _door.transform.forward * (_side * HandleStandOff);
-        wanted.y = _t.transform.position.y;
-        bool ok = NavMesh.SamplePosition(wanted, out NavMeshHit hit, 1f, NavMesh.AllAreas);
+        bool ok = NavMesh.SamplePosition(WantedSpot(handle), out NavMeshHit hit, 1f, NavMesh.AllAreas);
         spot = ok ? hit.position : _t.transform.position;
+        // Người chơi đứng ngay trước tay nắm: chọn chỗ khác mà tay vẫn với tới.
+        if (ok) TeammateNodeUtils.FindDoorWorkSpot(_t, _agent, _door, _side, handle, spot, out spot);
         return ok;
+    }
+
+    private Vector3 WantedSpot(Vector3 handle)
+    {
+        Vector3 p = handle + _door.transform.forward * (_side * HandleStandOff);
+        p.y = _t.transform.position.y;
+        return p;
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

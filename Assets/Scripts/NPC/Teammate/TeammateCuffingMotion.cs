@@ -54,7 +54,6 @@ public class TeammateCuffingMotion : MonoBehaviour
     private Quaternion _cuffAimRot; // hướng cặp còng khi đã vào cổ tay
     private bool _releasing;
     private bool _slung;
-    private AnimatorCullingMode _culling;
 
     public bool IsActive { get; private set; }
 
@@ -172,8 +171,7 @@ public class TeammateCuffingMotion : MonoBehaviour
         _cuffMid = BeltPoint();
         _cuffAimRot = _prop != null ? _prop.rotation : Quaternion.identity;
         // Không camera nào nhìn thì Animator không ghi xương: góc cúi người sẽ cộng dồn qua từng frame.
-        _culling = _animator.cullingMode;
-        _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        NPCAnimatorAwake.Hold(_animator, this);
         IsActive = true;
     }
 
@@ -193,7 +191,7 @@ public class TeammateCuffingMotion : MonoBehaviour
         _subject = null;
         ReturnProp();
         if (_holder != null) _holder.Unstow();
-        if (_animator != null && (_npc == null || !_npc.IsDead)) _animator.cullingMode = _culling;
+        NPCAnimatorAwake.Release(_animator, this); // chết: NPCRagdoll còn giữ
     }
 
     private void OnDisable() => Abort();

@@ -128,6 +128,7 @@ public class NPCWeaponHolder : MonoBehaviour
     private bool _hasAimPoint;
     private float _aimWeight;
     private float _wallSuppress; // 1 = đang tránh tường: không chỉnh nòng bằng thân trên
+    private float _pitchWeight = 1f; // 0 = súng đang hạ bằng tay (đường bắn bị chắn): thân trên chỉ xoay ngang, không gập lưng
     private float AimCorrectionWeightNow => _aimWeight * (1f - _wallSuppress);
     private bool _wasAiming;
     private float _aimStart;
@@ -557,11 +558,21 @@ public class NPCWeaponHolder : MonoBehaviour
         // Sát tường (NPCWeaponWallAvoid đang hạ súng): thôi xoay thân trên đưa nòng về mục tiêu, để súng hạ yên.
         bool wall = _wallAvoid != null && _wallAvoid.isActiveAndEnabled && _wallAvoid.Lowering;
         _wallSuppress = Mathf.MoveTowards(_wallSuppress, wall ? 1f : 0f, Time.deltaTime / 0.15f);
+        // Đạn bay theo nòng: đang giơ súng thì xương phải chạy tiếp cả khi khuất camera (nghi phạm sau lưng người chơi).
+        // Hạ súng xong hẳn mới thả, để pose đứng yên lúc khuất không phải pose đang chỉnh dở.
+        if (aimingNow) NPCAnimatorAwake.Hold(_animator, this);
+        else if (_aimWeight <= 0f) NPCAnimatorAwake.Release(_animator, this);
         UpdateLineOfFire(aimingNow);
+        // Đường bắn bị chắn: tay hạ súng (NPCWeaponWallAvoid), góc chúc nòng không lấy từ cột sống. Hạ là thôi ngay, nâng xong
+        // mới chỉnh dần lại.
+        bool armsLower = ArmsCanLower && (LowReadyPitch > 0f || _wallAvoid.LowReady);
+        _pitchWeight = armsLower ? 0f : Mathf.MoveTowards(_pitchWeight, 1f, Time.deltaTime / 0.15f);
 
         float targetIk = !dead && _leftHandIK && WantsLeftHandIK() ? 1f : 0f;
         _ikWeight = Mathf.MoveTowards(_ikWeight, targetIk, Time.deltaTime / Mathf.Max(0.01f, _ikBlendTime));
     }
+
+    private void OnDisable() => NPCAnimatorAwake.Release(_animator, this);
 
     // Chạy sau Animator: tay phải (và súng) đã ở tư thế của frame này.
     private void LateUpdate()
@@ -707,6 +718,24 @@ public class NPCWeaponHolder : MonoBehaviour
     /// </summary>
     public Vector3 LookPointFor(Vector3 wanted) => IsAiming && IsLineOfFireBlocked && _losCorner ? ResolvedAimPoint : wanted;
 
+    /// <summary>
+    /// Nòng cần chúc xuống bấy nhiêu độ so với phương ngang vì đường bắn bị chắn và không có góc khuất nào để chĩa; 0 = không
+    /// cần hạ. NPCWeaponWallAvoid đọc số này rồi hạ súng bằng cánh tay phải.
+    /// </summary>
+    public float LowReadyPitch
+    {
+        get
+        {
+            if (!_aimAtTarget || !IsLineOfFireBlocked || !_losLow) return 0f;
+            Vector3 d = _losGoal - LineOfFireOrigin();
+            return Mathf.Clamp(Mathf.Atan2(-d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg, 0f, MaxLowReadyPitch);
+        }
+    }
+    private const float MaxLowReadyPitch = 70f;
+
+    /// <summary>NPCWeaponWallAvoid đang chạy nên hạ súng bằng tay được (không có thì thân trên phải tự cúi).</summary>
+    private bool ArmsCanLower => _wallAvoid != null && _wallAvoid.isActiveAndEnabled;
+
     /// <summary>Tên vật chắn đường bắn gần nhất (chẩn đoán / test).</summary>
     public string LineOfFireBlocker { get; private set; }
 
@@ -788,17 +817,20 @@ public class NPCWeaponHolder : MonoBehaviour
         LineOfFireBlock = kind;
         if (keep) return _losGoal;
         _losCorner = false;
+        _losLow = true;
         _losGoalAt = Time.time;
         if (person) return LowReady(origin, raw);
         if (TryCornerAim(origin, raw, out Vector3 corner))
         {
             _losCorner = true;
+            _losLow = false;
             return corner;
         }
         return LowReady(origin, raw);
     }
 
     private float _losGoalAt = float.NegativeInfinity;
+    private bool _losLow; // đang hạ nòng xuống sàn (không phải chĩa góc khuất)
     private bool _losCorner; // điểm đang chĩa lệch xa hướng mục tiêu (góc khuất / hạ nòng dọc tường): quay cả người theo
 
     /// <summary>
@@ -814,7 +846,7 @@ public class NPCWeaponHolder : MonoBehaviour
         float len = d.magnitude - stopShort;
         if (len <= 0.05f) return false;
         SwatPlayerHealth targetPlayer = target != null ? SwatPlayerHealth.Of(target) : null;
-        int n = Physics.RaycastNonAlloc(from, d.normalized, s_FireHits, len, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        int n = Physics.RaycastNonAlloc(from, d.normalized, s_FireHits, len, NPCHitboxes.SolidLayers, QueryTriggerInteraction.Ignore);
         float nearest = float.MaxValue;
         for (int i = 0; i < n; i++)
         {
@@ -962,15 +994,24 @@ public class NPCWeaponHolder : MonoBehaviour
         if (_weapon == null || _weapon.Muzzle == null || IsStowed || !AnimatorWritesBones()) return;
         Transform muzzle = _weapon.Muzzle;
         Vector3 aim = AimPointNow();
-        if ((aim - muzzle.position).sqrMagnitude < 0.25f) return; // quá sát: hướng không xác định
+        // Súng hạ bằng tay thì điểm ngắm trên sàn được phép sát đầu nòng: chỉ dùng hướng ngang của nó.
+        if (_pitchWeight >= 1f && (aim - muzzle.position).sqrMagnitude < 0.25f) return; // quá sát: hướng không xác định
 
         Quaternion headRot = _head != null ? _head.rotation : Quaternion.identity;
         Vector3 animForward = muzzle.forward;
         // Lặp: đầu nòng nằm xa trục xoay (cột sống), xoay xong thì hướng từ đầu nòng tới điểm ngắm đổi theo (mục tiêu gần
         // đổi nhiều, có thể vọt qua). Lần nào sai số không giảm thì giảm bước. Giới hạn theo góc xoay THỰC so với anim.
         float weight = AimCorrectionWeightNow;
+        if (_pitchWeight < 1f)
+        {
+            // Hướng ngang lấy từ ngực: điểm trên sàn có thể nằm lùi sau đầu nòng.
+            Vector3 flatAim = Flat(aim - LineOfFireOrigin()), flatGun = Flat(muzzle.forward);
+            if (flatAim.sqrMagnitude > 1e-4f && flatGun.sqrMagnitude > 1e-4f)
+                ApplySpineRotation(Vector3.SignedAngle(flatGun, flatAim, Vector3.up) * weight, Vector3.up);
+            weight *= _pitchWeight;
+        }
         float gain = 1f, lastError = float.MaxValue;
-        for (int iter = 0; iter < 12; iter++)
+        for (int iter = 0; iter < 12 && weight > 0f; iter++)
         {
             Vector3 want = aim - muzzle.position;
             float error = Vector3.Angle(muzzle.forward, want);
