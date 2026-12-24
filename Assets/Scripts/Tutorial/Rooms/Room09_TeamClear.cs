@@ -12,11 +12,21 @@ public class Room09_TeamClear : TutorialRoomBase
     [Tooltip("Vùng của phòng tiếp theo, bước vào thì bật Far Casting. Để trống = bật ngay khi xong phòng 9.")]
     [SerializeField] TutorialArea nextRoomArea;
 
+    bool cleared;
+
+    // Nghe từ khi vào scene: đội có thể dọn cửa A trước khi phòng 9 bắt đầu, tín hiệu không phát lại
+    // và cửa đã mở thì lệnh ném choáng rồi dọn bị từ chối.
+    void OnEnable() =>
+        OnSignal<GameObject>(SQUAD_ROOM_CLEAR, door => cleared |= doorA && IsFrom(door, doorA.gameObject));
+
     protected override IEnumerator Script()
     {
         Debug.Log("[Room9] Script() bắt đầu chạy", this);
-        Say(TutorialLine.R9_BANG_CLEAR);
-        yield return WaitSignal<GameObject>(SQUAD_ROOM_CLEAR, door => IsFrom(door, doorA.gameObject));
+        if (!cleared)
+        {
+            Say(TutorialLine.R9_BANG_CLEAR);
+            yield return WaitFor(() => cleared);
+        }
         Debug.Log("[Room9] Xong bước chờ SquadRoomClear", this);
         // Coroutine riêng để không giữ chân Script(): phòng vẫn hoàn thành và mở cửa ngay
         StartCoroutine(EnableFarCastingInNextRoom());

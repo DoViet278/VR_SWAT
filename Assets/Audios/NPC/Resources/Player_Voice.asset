@@ -113,18 +113,18 @@ MonoBehaviour:
     Events:
     - AnnouncedComply
     Volume: 1
-    Pitch: {x: 0.96, y: 1.04}
+    Pitch: {x: 1, y: 1}
     Priority: 2
-    InterruptSamePriority: 0
+    InterruptSamePriority: 1
     Cooldown: 1
   - Name: ShoutArmed
     Line: 46
     Events:
     - AnnouncedComplyWithGun
     Volume: 1
-    Pitch: {x: 0.96, y: 1.04}
+    Pitch: {x: 1, y: 1}
     Priority: 2
-    InterruptSamePriority: 0
+    InterruptSamePriority: 1
     Cooldown: 1
   - Name: PickingLock
     Line: 47

@@ -22,7 +22,7 @@ public class Room01_Start : TutorialRoomBase
         // Highlight(null);
         Say(CONST.TutorialLine.R1_OPEN_DOOR);
         doorStep = true;
-        yield return WaitDoor(firstDoor, DoorGoal.OpenedPastAngle, 45f);
+        yield return WaitDoorOpen(firstDoor);
         doorStep = false;
         Outline(firstDoor, false);
     }

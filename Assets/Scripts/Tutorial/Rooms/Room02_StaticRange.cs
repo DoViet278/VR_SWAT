@@ -6,7 +6,8 @@ using static CONST;
 // Phòng 2: mỗi khẩu súng có 1 LightTarget riêng, bắn đủ phát (mặc định 3) để sáng hết đèn. Thứ tự nào cũng được.
 // Bia do script điều khiển: vào scene thì tắt hết (Disarm). Phòng 2 bắt đầu thì Arm cả 3 bia,
 // mỗi bia chỉ đếm phát bắn từ đúng khẩu súng của nó. Xong cả 3 bia thì mở cửa.
-// Lời dẫn: đang cầm khẩu nào chưa xong thì bảo bắn khẩu đó, không cầm thì bảo cầm khẩu chưa xong đầu tiên.
+// Lời dẫn: câu hướng dẫn chỉ đọc một lần lúc bắt đầu, cầm/thả súng không đọc lại (chỉ nhắc lại sau remindAfter giây).
+// Súng đang cầm hết đạn lần đầu thì đọc cách nạp đạn: một lần cho súng dùng băng, một lần cho shotgun.
 public class Room02_StaticRange : TutorialRoomBase
 {
     [System.Serializable]
@@ -50,19 +51,11 @@ public class Room02_StaticRange : TutorialRoomBase
         OnSignal<global::Gun>(WEAPON_GRABBED, _ => RefreshGunOutlines());
         OnSignal<global::Gun>(WEAPON_RELEASED, _ => RefreshGunOutlines());
         RefreshGunOutlines();
+        Say(TutorialLine.R2_SHOOT3);
         while (!AllDone())
         {
-            Gun held = HeldUnfinished();
-            if (held == null)
-            {
-                Say(TutorialLine.R2_SHOOT3);
-                yield return WaitFor(() => HeldUnfinished() != null || AllDone(), TotalHits, TotalRequired(), "Lights");
-                continue;
-            }
-
-            Say(TutorialLine.R2_SHOOT3);
-            yield return WaitFor(() => held.target.IsCompleted || !IsHeldByHand(held),
-                                 TotalHits, TotalRequired(), "Lights");
+            int before = DoneCount();   // mỗi bia xong thì phát tiếng "ting" một lần
+            yield return WaitFor(() => DoneCount() > before, TotalHits, TotalRequired(), "Lights");
         }
 
         foreach (var g in guns)
@@ -82,10 +75,36 @@ public class Room02_StaticRange : TutorialRoomBase
             if (g.gun) Outline(g.gun, g.target != null && !g.target.IsCompleted && !IsHeldByHand(g));
     }
 
-    // Bia vừa xong thì súng đó hết outline
     protected override void OnWaitTick()
     {
+        SayReloadOnFirstEmpty();
+        // Bia vừa xong thì súng đó hết outline
         if (outlineGuns && lastDone != DoneCount()) { lastDone = DoneCount(); RefreshGunOutlines(); }
+    }
+
+    bool saidReloadMag, saidReloadShotgun;
+
+    void SayReloadOnFirstEmpty()
+    {
+        if (saidReloadMag && saidReloadShotgun) return;
+        var active = GunAmmoManager.ActiveGuns;
+        for (int i = 0; i < active.Count; i++)
+        {
+            var ammo = active[i];
+            // Đang rút băng ra (không có băng) thì chưa tính là hết đạn
+            if (!ammo.HasMagazine || ammo.TotalAmmo > 0 || !ammo.IsHeldByHand) continue;
+
+            var gun = ammo.GetComponentInParent<global::Gun>();
+            if (!gun) continue;
+            bool shotgun = gun.Type == WeaponType.Shotgun;
+            if (shotgun ? saidReloadShotgun : saidReloadMag) continue;
+            if (shotgun) saidReloadShotgun = true;
+            else saidReloadMag = true;
+
+            // Gọi thẳng Narrator, không qua Say(): câu nhắc lại định kỳ vẫn là R2_SHOOT3, không lặp câu nạp đạn
+            Narrator.Instance.Say(shotgun ? TutorialLine.R2_RELOAD_SHOTGUN : TutorialLine.R2_RELOAD_MAG, board);
+            return;
+        }
     }
 
     int lastDone = -1;
@@ -103,14 +122,6 @@ public class Room02_StaticRange : TutorialRoomBase
     {
         foreach (var g in guns)
             if (g.target != null && !g.target.IsCompleted) return g;
-        return null;
-    }
-
-    // Khẩu đang cầm trên tay mà bia của nó chưa xong
-    Gun HeldUnfinished()
-    {
-        foreach (var g in guns)
-            if (g.target != null && !g.target.IsCompleted && IsHeldByHand(g)) return g;
         return null;
     }
 

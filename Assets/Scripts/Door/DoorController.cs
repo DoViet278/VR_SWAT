@@ -29,6 +29,12 @@ namespace VRSwat.Doors
         [Tooltip("Vị trí ổ khóa: chỗ kit phá khóa và chỗ thanh tiến trình hiện ra. Để trống thì lấy gốc cửa.")]
         [SerializeField] Transform lockPoint;
 
+        [Header("Người chơi được mở bằng cách nào")]
+        [Tooltip("Tắt: người chơi không phá khóa cửa này bằng Lockpick được (dòng Use Lockpick bị xám). Đồng đội vẫn phá khóa được.")]
+        [SerializeField] bool allowPlayerLockpick = true;
+        [Tooltip("Tắt: không dán C4 lên cửa này được (dòng Use Breach Charge bị xám).")]
+        [SerializeField] bool allowBreachCharge = true;
+
         [Header("AI points (đặt cho phía đội thường tiến vào)")]
         public Transform stackLeft, stackRight;
         public Transform clearLeft, clearRight;
@@ -40,6 +46,8 @@ namespace VRSwat.Doors
         public UnityEngine.Object Occupant { get; private set; }
         public Vector3 HingeLocalPosition => transform.InverseTransformPoint(hinge.position);
         public Transform LockPoint => lockPoint ? lockPoint : transform;
+        public bool AllowPlayerLockpick => allowPlayerLockpick;
+        public bool AllowBreachCharge => allowBreachCharge;
 
         public event Action<DoorController, DoorState, DoorState> StateChanged; // (door, from, to)
         public event Action<DoorController> LockedRattle;                       // tay kéo cửa khóa

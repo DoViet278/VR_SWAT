@@ -6,8 +6,6 @@ using VRSwat.Doors;
 
 namespace VRSwat.Tutorial
 {
-    public enum DoorGoal { OpenedPastAngle, Rattled, Breached, Unlocked }
-
     // Lớp cha của 10 script phòng. Phòng con chỉ cần viết Script().
     public abstract class TutorialRoomBase : MonoBehaviour
     {
@@ -29,7 +27,6 @@ namespace VRSwat.Tutorial
         readonly List<Action> releasers = new List<Action>();
         string lastKey;
         GameObject highlighted;
-        bool skipWait;
         bool running;
 
         // ===== Mũi tên dẫn đường (TutorialPathGuide), phòng con override khi cần =====
@@ -80,8 +77,6 @@ namespace VRSwat.Tutorial
             Finish(false);
         }
 
-        public void SkipCurrentWait() => skipWait = true;   // phím N
-
         IEnumerator Run()
         {
             yield return Script();
@@ -130,8 +125,7 @@ namespace VRSwat.Tutorial
             lastKey = key;
             Narrator.Instance.SayIntro(key, board);
         }
-
-        protected void Note(string key) => Narrator.Instance.Interject(key, board);
+        
 
         // ===== Gợi ý =====
         protected void Highlight(GameObject go)
@@ -163,10 +157,8 @@ namespace VRSwat.Tutorial
         {
             float idle = 0f;
             int shown = -1;
-            skipWait = false;
             while (!done())
             {
-                if (skipWait) { skipWait = false; break; }
                 OnWaitTick();
                 if (count != null)
                 {
@@ -200,32 +192,13 @@ namespace VRSwat.Tutorial
             yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
             release();
         }
-
-        // Chờ signal có 1 tham số kiểu T; match lọc (null = nhận hết), ví dụ d => IsFrom(d, door.gameObject)
-        protected IEnumerator WaitSignal<T>(string id, Func<T, bool> match = null, int count = 1,
-                                            string label = "Progress")
-        {
-            int got = 0;
-            Action<T> h = v => { if (match == null || match(v)) got++; };
-            var release = Listen(id, h);
-            yield return WaitFor(() => got >= count, count > 1 ? () => got : (Func<int>)null, count, label);
-            release();
-        }
         
 
-        protected IEnumerator WaitDoor(DoorController door, DoorGoal goal, float minAngle = 45f)
+        // Chờ cửa mở: cửa tự chuyển sang Open khi quá openThreshold (5°), cả 2 chiều.
+        // Đọc State thay vì nghe StateChanged để cửa đã mở sẵn từ trước vẫn qua bước.
+        protected IEnumerator WaitDoorOpen(DoorController door)
         {
-            bool rattled = false;
-            Action<DoorController> onRattle = d => rattled = true;
-            door.LockedRattle += onRattle;
-            yield return WaitFor(() => goal switch
-            {
-                DoorGoal.OpenedPastAngle => Mathf.Abs(door.Angle) >= minAngle,   // cửa mở được cả 2 chiều (Angle âm)
-                DoorGoal.Rattled         => rattled,
-                DoorGoal.Breached        => door.State == DoorState.Breached,
-                _                        => door.State != DoorState.Locked
-            });
-            door.LockedRattle -= onRattle;
+            yield return WaitFor(() => door.State == DoorState.Open || door.State == DoorState.Breached);
         }
 
         protected IEnumerator WaitZone(TutorialArea area)
@@ -238,6 +211,7 @@ namespace VRSwat.Tutorial
 
         // Giống OnSignal nhưng nhận tham số của signal (vị trí nổ, NPC...); gọi kiểu OnSignal<Vector3>(...)
         protected void OnSignal<T>(string id, Action<T> action) => Listen(id, action);
+        protected void OnSignal(string id, Action action) => Listen(id, action);
         
 
         protected static bool IsFrom(UnityEngine.Object o, GameObject expected)

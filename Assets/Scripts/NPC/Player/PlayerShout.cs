@@ -67,7 +67,8 @@ public class PlayerShout : MonoBehaviour
     [SerializeField] private float _radius = 15f;
     [Tooltip("Trong bán kính này nghe thấy kể cả qua tường / cửa.")]
     [SerializeField] private float _throughWallsRadius = 5f;
-    [SerializeField] private float _cooldown = 1f;
+    [Tooltip("Giây giữa hai lần hô. Bằng độ dài clip câu hô (1.5 s) để lần hô nào được tính cũng có tiếng.")]
+    [SerializeField] private float _cooldown = 1.5f;
 
     [Header("Phản hồi")]
     [Tooltip("Rung tay cầm mỗi lần hô. 0 = tắt.")]

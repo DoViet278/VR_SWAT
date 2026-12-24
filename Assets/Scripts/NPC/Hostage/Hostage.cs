@@ -399,14 +399,14 @@ public class Hostage : NPCAgentBase, IComplianceReceiver
 
     /// <summary>
     /// Bị hô "Police! Get on the ground!" (người chơi hoặc đồng đội, qua Compliance.Order đã lọc khoảng cách / tường).
-    /// Như SWAT 4: phải hô đủ số lần (random ShoutsToComply..ShoutsToComplyMax) mới giơ tay; đang bị choáng thì giơ tay
-    /// ngay. Trả true nếu lần này chịu giơ tay.
+    /// Như SWAT 4: phải hô đủ số lần (random ShoutsToComply..ShoutsToComplyMax) mới giơ tay; đang bị choáng thì chịu
+    /// ngay lần đầu. Trả true nếu lần này chịu giơ tay (0-1 giây sau mới quỳ).
     /// </summary>
     public bool ReceiveComplianceOrder(Vector3 issuerPosition, GameObject issuer = null)
     {
         if (IsDead || IsSurrendered || ComplyOrdered) return false;
         NotifyThreat();
-        if (IsHeld)
+        if (IsHeld && !_heldBy.IsComplying) // kẻ giữ vừa chịu hàng trong lượt hô này: coi như đã được tự do
         {
             Say(VoiceLine.Pleading); // đang bị khống chế: không dám giơ tay
             return false;
@@ -415,8 +415,7 @@ public class Hostage : NPCAgentBase, IComplianceReceiver
         if (stunned || ++_shoutsHeard >= _shoutsNeeded)
         {
             ComplyOrdered = true;
-            // Graph đang dừng vì choáng: tự giơ tay luôn (graph chạy lại sẽ vào nhánh chờ còng).
-            if (stunned) Surrender();
+            ComplyAfterDelay(); // tự quỳ sau 0-1 giây, kể cả khi graph đang dừng vì choáng
             return true;
         }
         if (!Say(VoiceLine.Pleading)) Say(VoiceLine.Scared); // chưa chịu giơ tay: van xin / hoảng lên
@@ -471,6 +470,9 @@ public class Hostage : NPCAgentBase, IComplianceReceiver
         _nextScaredVoice = Time.time + Random.Range(_scaredVoiceInterval.x, Mathf.Max(_scaredVoiceInterval.x, _scaredVoiceInterval.y));
 
     // ---------- Đầu hàng / còng (khuôn chung ở NPCAgentBase.Surrender / Restrain / Flinch) ----------
+
+    /// <summary>Còn bị giữ thì đợi kẻ giữ buông / quỳ trước.</summary>
+    protected override bool ComplyBlocked => IsHeld;
 
     /// <summary>Giơ tay: thôi sợ, không còn "thấy" người chơi (graph chuyển sang nhánh chờ còng).</summary>
     protected override void BeforeSurrender()

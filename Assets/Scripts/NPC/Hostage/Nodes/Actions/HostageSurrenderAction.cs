@@ -15,7 +15,7 @@ public partial class HostageSurrenderAction : Action
     {
         Hostage h = HostageNodeUtils.Of(Self, GameObject);
         if (h == null || h.IsDead) return Status.Failure;
-        h.Surrender();
+        SurrenderIfReady(h);
         return Status.Running;
     }
 
@@ -24,6 +24,13 @@ public partial class HostageSurrenderAction : Action
     {
         Hostage h = HostageNodeUtils.Of(Self, GameObject);
         if (h == null || h.IsDead) return Status.Failure;
+        SurrenderIfReady(h);
         return h.IsRestrained ? Status.Success : Status.Running;
+    }
+
+    // Vừa bị hô (IsComplying): Hostage tự quỳ khi hết 0-1 giây chờ.
+    private static void SurrenderIfReady(Hostage h)
+    {
+        if (!h.IsSurrendered && !h.IsComplying) h.Surrender();
     }
 }

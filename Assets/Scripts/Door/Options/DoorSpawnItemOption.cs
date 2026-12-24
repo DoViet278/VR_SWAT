@@ -61,6 +61,13 @@ namespace VRSwat.Doors
             if (!base.CanUse(ctx) || prefab == null)
                 return false;
 
+            // Cửa cấm cách này (vd. phòng tutorial phải mở bằng cách khác): dòng bị xám.
+            if (!ctx.Door.AllowPlayerLockpick && prefab.GetComponent<LockpickKit>() != null)
+                return false;
+
+            if (!ctx.Door.AllowBreachCharge && prefab.GetComponent<BreachCharge>() != null)
+                return false;
+
             if (oneAtATime && spawned != null)
                 return false;
 

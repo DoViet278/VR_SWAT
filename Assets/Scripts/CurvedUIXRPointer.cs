@@ -2,6 +2,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using CurvedUI;
@@ -106,9 +107,22 @@ namespace VRSwat.UI
         /// <summary>
         /// Scene có CurvedUI mà chưa ai thêm script này thì tự tạo một cái, khỏi phải nhớ gắn tay.
         /// Scene không có CurvedUIInputModule thì không làm gì.
+        ///
+        /// RuntimeInitializeOnLoadMethod chỉ chạy MỘT lần khi bấm Play, còn pointer bị huỷ theo scene cũ, nên phải
+        /// nghe thêm sceneLoaded để tạo lại sau khi restart, chết rồi chơi lại hoặc chuyển scene.
         /// </summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
+        {
+            // Project tắt Reload Domain nên event static còn sống qua các lần Play: gỡ trước để không đăng ký trùng.
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            EnsurePointer();
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => EnsurePointer();
+
+        private static void EnsurePointer()
         {
             if (FindFirstObjectByType<CurvedUIInputModule>(FindObjectsInactive.Include) == null)
                 return;

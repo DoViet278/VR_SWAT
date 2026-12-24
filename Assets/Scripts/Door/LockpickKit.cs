@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
 namespace VRSwat.Doors
@@ -86,6 +88,31 @@ namespace VRSwat.Doors
         /// <summary>Đang có tay cầm kit.</summary>
         public bool IsHeld => Held;
 
+        /// <summary>Đang nằm trong tay người chơi (không tính socket của túi đồ).</summary>
+        public bool IsHeldByHand
+        {
+            get
+            {
+                if (interactable == null)
+                    return false;
+
+                var selecting = interactable.interactorsSelecting;
+
+                for (int i = 0; i < selecting.Count; i++)
+                {
+                    if (!(selecting[i] is XRSocketInteractor))
+                        return true;
+                }
+
+                return false;
+            }
+        }
+
+        private static readonly List<LockpickKit> all = new List<LockpickKit>();
+
+        /// <summary>Mọi kit đang bật trong scene, kể cả kit do menu cửa sinh ra lúc chạy.</summary>
+        public static IReadOnlyList<LockpickKit> All => all;
+
         public UnlockProgressBar ProgressBar
         {
             get => progressBar;
@@ -130,6 +157,9 @@ namespace VRSwat.Doors
 
         private void OnEnable()
         {
+            if (!all.Contains(this))
+                all.Add(this);
+
             if (interactable == null)
                 return;
 
@@ -140,6 +170,8 @@ namespace VRSwat.Doors
 
         private void OnDisable()
         {
+            all.Remove(this);
+
             if (interactable != null)
             {
                 interactable.activated.RemoveListener(OnTriggerPressed);
@@ -276,7 +308,7 @@ namespace VRSwat.Doors
             {
                 DoorController door = doors[i];
 
-                if (door == null || door.State != DoorState.Locked)
+                if (door == null || door.State != DoorState.Locked || !door.AllowPlayerLockpick)
                     continue;
 
                 Vector3 lockPos = door.LockPoint.position;

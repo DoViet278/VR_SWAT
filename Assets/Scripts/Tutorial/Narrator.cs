@@ -16,8 +16,6 @@ namespace VRSwat.Tutorial
 
         readonly Dictionary<string, TutorialLines.Line> map = new Dictionary<string, TutorialLines.Line>();
         readonly Dictionary<string, AudioClip> clipCache = new Dictionary<string, AudioClip>();
-        string lastKey;
-        TutorialBoard lastBoard;
         float speakingUntil;
         float holdUntil;                  // đang đọc lời giới thiệu: câu hướng dẫn mới phải xếp hàng
         string pendingKey;                // câu hướng dẫn chờ đọc sau lời giới thiệu (chỉ giữ 1 câu)
@@ -43,8 +41,6 @@ namespace VRSwat.Tutorial
         
         public void Say(string key, TutorialBoard board)
         {
-            lastKey = key;
-            lastBoard = board;
             var line = Find(key);
             if (Time.time < holdUntil)
             {
@@ -67,8 +63,6 @@ namespace VRSwat.Tutorial
         public void SayIntro(string key, TutorialBoard board)
         {
             hasPending = false;
-            lastKey = key;
-            lastBoard = board;
             ShowAndPlay(key, Find(key), board);
             holdUntil = speakingUntil;
         }
@@ -88,21 +82,7 @@ namespace VRSwat.Tutorial
             if (board) board.SetInstruction(line != null ? line.text : key);
             Play(line);
         }
-
-        // Câu chen ngang (phản ứng hành động người chơi): hiện dòng ghi chú vàng + giọng ngay, không thay câu hướng dẫn chính.
-        // Nếu chen vào lúc đang giới thiệu thì cắt giới thiệu; câu hướng dẫn đang chờ sẽ đọc (kèm chữ) sau câu chen.
-        public void Interject(string key, TutorialBoard board)
-        {
-            var line = Find(key);
-            if (board) board.SetNote(line != null ? line.text : key);
-            Play(line);
-            holdUntil = hasPending ? speakingUntil : 0f;
-        }
-
-        public void Replay()
-        {
-            if (lastKey != null) Say(lastKey, lastBoard);
-        }
+        
 
         public void Stop()
         {
@@ -112,8 +92,6 @@ namespace VRSwat.Tutorial
             pendingKey = null;
             pendingLine = null;
             pendingBoard = null;
-            lastKey = null;
-            lastBoard = null;
             if (voiceSource) voiceSource.Stop();
         }
 

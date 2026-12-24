@@ -46,20 +46,43 @@ namespace VRSwat.Mission
             titleText.enableAutoSizing = true;
             titleText.fontSizeMin = 44;
             titleText.fontSizeMax = 72;
-            reasonText.text = outcome switch
-            {
-                MissionOutcome.PlayerDied => "YOU WERE KILLED IN ACTION",
-                MissionOutcome.HostageDied => "A HOSTAGE WAS KILLED",
-                MissionOutcome.OfficerDied => "OFFICER DOWN  //  TEAMMATE KILLED",
-                _ => "ALL OBJECTIVES COMPLETE"
-            };
+            reasonText.text = ReasonOf(outcome);
             statusText.color = Color.white;
             statusText.text = IsFailed
                 ? $"TOTAL SCORE  {score}"
                 : $"TOTAL SCORE  {score}     TIME  {playTime}";
-            float delay = outcome == MissionOutcome.PlayerDied ? playerDeathDelay : IsFailed ? allyDeathDelay : 0f;
-            StartCoroutine(ShowAfter(delay, board, rank));
+            StartCoroutine(ShowAfter(DelayOf(outcome), board, rank));
         }
+
+        /// <summary>Thua trong tutorial: chỉ có lý do và các nút, không có điểm, thời gian, bảng xếp hạng.</summary>
+        public void ShowTrainingFailed(MissionOutcome outcome)
+        {
+            if (finished) return;
+            finished = true;
+            IsFailed = true;
+            titleText.text = "TRAINING FAILED";
+            titleText.enableAutoSizing = true;
+            titleText.fontSizeMin = 44;
+            titleText.fontSizeMax = 72;
+            reasonText.text = ReasonOf(outcome);
+            statusText.text = "";
+            StartCoroutine(ShowAfter(DelayOf(outcome), null, -1));
+        }
+
+        static string ReasonOf(MissionOutcome outcome) => outcome switch
+        {
+            MissionOutcome.PlayerDied => "YOU WERE KILLED IN ACTION",
+            MissionOutcome.HostageDied => "A HOSTAGE WAS KILLED",
+            MissionOutcome.OfficerDied => "OFFICER DOWN  //  TEAMMATE KILLED",
+            _ => "ALL OBJECTIVES COMPLETE"
+        };
+
+        float DelayOf(MissionOutcome outcome) => outcome switch
+        {
+            MissionOutcome.PlayerDied => playerDeathDelay,
+            MissionOutcome.Won => 0f,
+            _ => allyDeathDelay
+        };
 
         IEnumerator ShowAfter(float delay, MissionLeaderboard board, int rank)
         {
@@ -71,7 +94,7 @@ namespace VRSwat.Mission
                 eye = Camera.main;
             }
 
-            var leaderboard = BuildLeaderboard(board, rank);
+            var leaderboard = board != null ? BuildLeaderboard(board, rank) : null;   // tutorial không có xếp hạng
             anchor.Follow(eye.transform, panel.transform, leaderboard);
             ResultsOverlay.Show(eye, anchor);
             panel.SetActive(true);

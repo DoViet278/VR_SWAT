@@ -11,7 +11,7 @@ namespace VRSwat.Restraints
     /// Còng tay cầm trên tay người chơi: cầm (grab) còng, lại sát người cần còng, chĩa còng về
     /// phía người đó rồi bóp cò -> gọi hàm còng.
     ///
-    /// Còng được cả con tin (<see cref="HostageCuffable"/>) và nghi phạm đã / sắp đầu hàng
+    /// Còng được cả con tin (<see cref="HostageCuffable"/>) và nghi phạm đã đầu hàng
     /// (<see cref="NPCCuffable"/>): cùng một cặp còng, cùng một nhịp bóp cò, chỉ khác chỗ hạ cánh
     /// (<c>HostageCuffable.CuffNow</c> hay <c>NPCCuffable.CuffNow</c>).
     ///
@@ -82,8 +82,8 @@ namespace VRSwat.Restraints
                  "bao giờ ăn.")]
         [SerializeField] private bool requireAim;
 
-        [Tooltip("Con tin / nghi phạm chưa đầu hàng thì ép nó đầu hàng rồi còng luôn. Tắt thì " +
-                 "phải hô hàng (phím F / nút hô) cho nó quỳ giơ tay trước, chưa quỳ mà bóp cò là trượt.")]
+        [Tooltip("Chỉ áp cho con tin: chưa đầu hàng thì ép quỳ rồi còng luôn. Tắt thì phải hô (phím F / nút hô) " +
+                 "cho con tin quỳ giơ tay trước. Nghi phạm thì luôn phải đầu hàng trước mới còng được.")]
         [SerializeField] private bool forceSurrender = true;
 
         [Tooltip("Ép đầu hàng thì chờ bấy nhiêu giây rồi mới khoá còng, cho kịp thấy nhịp quỳ " +
@@ -293,7 +293,7 @@ namespace VRSwat.Restraints
                 return target.Hostage.CuffNow(cuffsPrefab, forceSurrender, surrenderDelay);
 
             return target.Enemy != null
-                   && target.Enemy.CuffNow(cuffsPrefab, forceSurrender, surrenderDelay);
+                   && target.Enemy.CuffNow(cuffsPrefab); // không ép: nghi phạm phải đầu hàng trước
         }
 
         /// <summary>
@@ -393,14 +393,14 @@ namespace VRSwat.Restraints
                          new CuffTargetRef(cuffable), ref best, ref bestDistance, ref bestDot);
             }
 
-            // Nghi phạm: cùng điều kiện, cùng cách tính điểm. Cảnh sát (đồng đội) bỏ qua, và
-            // teammate vốn không có NPCCuffable nên lọc hai lần cho chắc.
+            // Nghi phạm: cùng cách chọn, nhưng phải đầu hàng rồi mới nhận (không ép như con tin). Cảnh sát
+            // (đồng đội) bỏ qua, và teammate vốn không có NPCCuffable nên lọc hai lần cho chắc.
             foreach (NPC npc in NPC.Active)
             {
                 if (npc == null || npc.IsPolice || !npc.TryGetComponent(out NPCCuffable cuffable))
                     continue;
 
-                if (!cuffable.IsCuffable && !(forceSurrender && cuffable.CanForceSurrender))
+                if (!cuffable.IsCuffable)
                     continue;
 
                 if (cuffable.IsAICuffing)
@@ -491,7 +491,7 @@ namespace VRSwat.Restraints
                 missingCuffable = c == null;
                 state = c == null
                     ? null
-                    : StateOf(hostage.IsDead, hostage.IsRestrained, hostage.IsSurrendered,
+                    : StateOf(hostage.IsDead, hostage.IsRestrained, hostage.IsSurrendered || forceSurrender,
                               c.IsAICuffing);
             }
 
@@ -533,13 +533,12 @@ namespace VRSwat.Restraints
                    $"Khoảng cách {bestDistance:0.00} m (cần <= {maxDistance:0.00}){aim}.";
         }
 
-        private string StateOf(bool dead, bool restrained, bool surrendered, bool aiCuffing) =>
+        private static string StateOf(bool dead, bool restrained, bool ready, bool aiCuffing) =>
             dead ? "ĐÃ CHẾT"
             : restrained ? "ĐÃ BỊ CÒNG RỒI"
             : aiCuffing ? "đồng đội AI đang còng"
-            : !surrendered && !forceSurrender
-                ? "CHƯA ĐẦU HÀNG (hô hàng cho nó quỳ giơ tay trước, hoặc bật Force Surrender " +
-                  "trên cặp còng)"
+            : !ready
+                ? "CHƯA ĐẦU HÀNG (hô hàng cho nó quỳ giơ tay trước)"
             : "còng được";
 
         private void SendHaptic(float amplitude, float duration)

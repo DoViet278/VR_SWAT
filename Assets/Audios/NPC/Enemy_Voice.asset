@@ -71,7 +71,7 @@ MonoBehaviour:
     - AnnouncedNonCompliant
     Volume: 1
     Pitch: {x: 0.96, y: 1.04}
-    Priority: 1
+    Priority: 2
     InterruptSamePriority: 0
     Cooldown: 5
   - Name: Threaten
